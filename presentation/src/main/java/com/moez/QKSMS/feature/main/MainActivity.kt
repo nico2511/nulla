@@ -48,6 +48,7 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.androidxcompat.drawerOpen
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
+import dev.octoshrimpy.quik.common.util.EdgeToEdge
 import dev.octoshrimpy.quik.common.util.extensions.autoScrollToStart
 import dev.octoshrimpy.quik.common.util.extensions.dismissKeyboard
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
@@ -163,7 +164,9 @@ class MainActivity : QkThemedActivity(), MainView {
             val status = getColorCompat(R.color.ramsGreen)
             it.syncingProgress.progressTintList = ColorStateList.valueOf(status)
             it.syncingProgress.indeterminateTintList = ColorStateList.valueOf(status)
+            EdgeToEdge.applyNavigationBarInsets(it.root)
         }
+        EdgeToEdge.applyNavigationBarInsets(snackbarBinding.root)
 
         toggle.syncState()
         showBackButton(false)

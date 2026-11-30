@@ -1,0 +1,106 @@
+/*
+ * Copyright (C) 2026 nico2511
+ *
+ * Shared window insets for edge-to-edge (status bar, cutout, nav bar, IME).
+ */
+package dev.octoshrimpy.quik.common.util
+
+import android.app.Activity
+import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
+import android.view.View
+import androidx.annotation.IdRes
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updatePadding
+import dev.octoshrimpy.quik.R
+import kotlin.math.max
+
+object EdgeToEdge {
+
+    fun enable(activity: Activity) {
+        val window = activity.window
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        window.statusBarColor = Color.TRANSPARENT
+        window.navigationBarColor = Color.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        val lightBars = !isNightConfiguration(activity)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = lightBars
+            isAppearanceLightNavigationBars = lightBars
+        }
+    }
+
+    fun attachDefault(activity: Activity) {
+        applyToolbarInsets(activity, R.id.toolbar)
+        activity.findViewById<View>(R.id.nullaDock)?.let { applyNavigationBarInsets(it) }
+        applyDrawerInsets(activity)
+        if (activity.findViewById<View>(R.id.messageBackground) != null) {
+            activity.findViewById<View>(R.id.contentView)?.let { applyBottomNavigationAndIme(it) }
+        }
+    }
+
+    fun applyToolbarInsets(activity: Activity, @IdRes toolbarId: Int = R.id.toolbar) {
+        val toolbar = activity.findViewById<View>(toolbarId) ?: return
+        val baseTop = toolbar.paddingTop
+        val baseStart = toolbar.paddingStart
+        val baseEnd = toolbar.paddingEnd
+        ViewCompat.setOnApplyWindowInsetsListener(toolbar) { view, insets ->
+            val top = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            view.updatePadding(
+                left = baseStart,
+                top = baseTop + top,
+                right = baseEnd,
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(toolbar)
+    }
+
+    fun applyNavigationBarInsets(view: View, baseBottom: Int = view.paddingBottom) {
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            v.updatePadding(bottom = baseBottom + bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(view)
+    }
+
+    fun applyBottomNavigationAndIme(view: View, baseBottom: Int = view.paddingBottom) {
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            v.updatePadding(bottom = baseBottom + max(nav, ime))
+            insets
+        }
+        ViewCompat.requestApplyInsets(view)
+    }
+
+    private fun applyDrawerInsets(activity: Activity) {
+        val drawer = activity.findViewById<View>(R.id.drawerScroll) ?: return
+        val baseTop = drawer.paddingTop
+        val baseBottom = drawer.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(drawer) { view, insets ->
+            val top = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            view.updatePadding(top = baseTop + top, bottom = baseBottom + bottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(drawer)
+    }
+
+    private fun isNightConfiguration(activity: Activity): Boolean {
+        return activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+    }
+}
