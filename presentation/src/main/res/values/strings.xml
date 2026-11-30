@@ -62,6 +62,13 @@
     <string name="nulla_maintenant_calm_meta">Read · %1$s</string>
     <string name="thread_day_today">Today</string>
     <string name="thread_day_yesterday">Yesterday</string>
+    <string name="compose_memory_label">MEMORY</string>
+    <string name="compose_chip_later">Later</string>
+    <string name="compose_chip_position">Location</string>
+    <string name="compose_chip_agenda">%1$s → Calendar</string>
+    <string name="compose_sim_chip">SIM %1$d</string>
+    <string name="compose_location_permission_denied">Location permission is required to insert your position.</string>
+    <string name="compose_location_inserted">Location inserted</string>
     <string name="nulla_screen_personnes">People</string>
     <string name="nulla_screen_services">Services</string>
     <string name="main_menu_move_to_people">Move to People</string>

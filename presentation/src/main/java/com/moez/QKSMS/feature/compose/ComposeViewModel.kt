@@ -68,6 +68,7 @@ import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.ConversationInboxClassifier
+import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.MaintenantPolicy
@@ -75,6 +76,7 @@ import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.getText
+import io.realm.RealmResults
 import dev.octoshrimpy.quik.repository.ContactRepository
 import dev.octoshrimpy.quik.repository.ConversationRepository
 import dev.octoshrimpy.quik.repository.MessageRepository
@@ -248,6 +250,36 @@ class ComposeViewModel @Inject constructor(
                 }
                 .switchMap { messages -> messages.asObservable() }
                 .subscribe(messages::onNext)
+
+        disposables += messages
+            .filter { messageList ->
+                val realm = messageList as? RealmResults<*> ?: return@filter true
+                realm.isLoaded && realm.isValid
+            }
+            .observeOn(Schedulers.computation())
+            .map { messageList ->
+                val texts = messageList.map { it.getText() }.asReversed()
+                var imageCount = 0
+                for (message in messageList) {
+                    imageCount += message.parts.count { part -> part.type.startsWith("image") }
+                }
+                val base = ConversationMemoryExtractor.fromMessageTexts(texts)
+                val capsules = ConversationMemoryExtractor.mergeWithMms(base, imageCount)
+                val rendezVous = capsules.firstOrNull {
+                    it.kind == ConversationMemoryExtractor.Kind.RENDEZ_VOUS
+                }
+                val agendaLabel = rendezVous
+                    ?.valueText
+                    ?.substringBefore(" ·")
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { time -> context.getString(R.string.compose_chip_agenda, time) }
+                Pair(capsules, agendaLabel)
+            }
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe { (capsules, agendaLabel) ->
+                newState { copy(memoryCapsules = capsules, agendaChipLabel = agendaLabel) }
+            }
 
         disposables += conversation
                 .map { conversation -> conversation.getTitle() }

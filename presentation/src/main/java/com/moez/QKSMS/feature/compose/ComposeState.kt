@@ -21,6 +21,7 @@ package dev.octoshrimpy.quik.feature.compose
 import dev.octoshrimpy.quik.compat.SubscriptionInfoCompat
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.Recipient
 import io.realm.RealmResults
@@ -62,4 +63,6 @@ data class ComposeState(
     val replyProLocked: Boolean = false,
     val moveToPeople: Boolean = false,
     val moveToServices: Boolean = false,
+    val memoryCapsules: List<ConversationMemoryExtractor.Capsule> = emptyList(),
+    val agendaChipLabel: String? = null,
 )

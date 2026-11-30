@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="52dp"
+    android:layout_marginEnd="8dp"
+    android:background="@drawable/rams_memory_capsule"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingStart="11dp"
+    android:paddingTop="7dp"
+    android:paddingEnd="11dp"
+    android:paddingBottom="7dp">
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/memoryKey"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter"
+        android:textColor="@color/ramsTextMeta"
+        android:textSize="10.5sp"
+        tools:text="digicode" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/memoryValue"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="@font/inter_medium"
+        android:maxLines="1"
+        android:textColor="@color/textPrimary"
+        android:textSize="13.5sp"
+        android:textStyle="bold"
+        tools:text="4829B" />
+</LinearLayout>
