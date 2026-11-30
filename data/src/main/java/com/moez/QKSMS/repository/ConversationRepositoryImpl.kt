@@ -98,7 +98,11 @@ class ConversationRepositoryImpl @Inject constructor(
         dockMode: NullaDockMode,
     ): RealmResults<Conversation> {
         val realm = Realm.getDefaultInstance()
-        var query = getConversationsBase(realm, unreadAtTop, archived)
+        val effectiveUnreadAtTop = when (dockMode) {
+            NullaDockMode.MAINTENANT -> true
+            else -> unreadAtTop
+        }
+        var query = getConversationsBase(realm, effectiveUnreadAtTop, archived)
         query = when (dockMode) {
             NullaDockMode.PERSONNES ->
                 query.equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
