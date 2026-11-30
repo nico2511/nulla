@@ -18,7 +18,9 @@
  */
 package dev.octoshrimpy.quik.feature.main
 
+import dev.octoshrimpy.quik.common.widget.NullaDockView
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.SearchResult
 import dev.octoshrimpy.quik.repository.SyncRepository
 import io.realm.RealmResults
@@ -26,8 +28,9 @@ import io.realm.RealmResults
 data class MainState(
     val hasError: Boolean = false,
     val page: MainPage = Inbox(),
+    val dockMode: NullaDockMode = NullaDockMode.MAINTENANT,
+    val dockBadges: NullaDockView.BadgeCounts = NullaDockView.BadgeCounts(),
     val drawerOpen: Boolean = false,
-    val upgraded: Boolean = true,
     val showRating: Boolean = false,
     val syncing: SyncRepository.SyncProgress = SyncRepository.SyncProgress.Idle,
     val defaultSms: Boolean = true,
@@ -43,6 +46,8 @@ data class Inbox(
     val addContact: Boolean = false,
     val markPinned: Boolean = true,
     val markRead: Boolean = false,
+    val moveToPeople: Boolean = false,
+    val moveToServices: Boolean = false,
     val data: RealmResults<Conversation>? = null,
     val selected: Int = 0
 ) : MainPage()

@@ -28,6 +28,7 @@ import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
+import android.view.ViewGroup
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.core.app.ActivityCompat
@@ -49,6 +50,7 @@ import dev.octoshrimpy.quik.common.androidxcompat.drawerOpen
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
 import dev.octoshrimpy.quik.common.util.extensions.autoScrollToStart
 import dev.octoshrimpy.quik.common.util.extensions.dismissKeyboard
+import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.scrapViews
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
@@ -62,6 +64,7 @@ import dev.octoshrimpy.quik.databinding.MainSyncingBinding
 import dev.octoshrimpy.quik.feature.changelog.ChangelogDialog
 import dev.octoshrimpy.quik.feature.conversations.ConversationItemTouchCallback
 import dev.octoshrimpy.quik.feature.conversations.ConversationsAdapter
+import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.manager.ChangelogManager
 import dev.octoshrimpy.quik.repository.SyncRepository
 import io.reactivex.Observable
@@ -88,13 +91,15 @@ class MainActivity : QkThemedActivity(), MainView {
     override val onNewIntentIntent: Subject<Intent> = PublishSubject.create()
     override val activityResumedIntent: Subject<Boolean> = PublishSubject.create()
     override val queryChangedIntent by lazy { binding.toolbarSearch.textChanges() }
-    override val composeIntent by lazy { binding.compose.clicks() }
+    override val composeIntent by lazy { binding.nullaDock.composeClicks }
+    override val dockModeIntent by lazy { binding.nullaDock.modeSelected }
     override val drawerToggledIntent: Observable<Boolean> by lazy {
         binding.drawerLayout.drawerOpen(Gravity.START)
     }
     override val homeIntent: Subject<Unit> = PublishSubject.create()
     override val navigationIntent: Observable<NavItem> by lazy {
-        Observable.merge(listOf(
+        Observable.merge(
+            listOf(
                 backPressedSubject,
                 binding.drawer.inbox.clicks().map { NavItem.INBOX },
                 binding.drawer.archived.clicks().map { NavItem.ARCHIVED },
@@ -104,12 +109,10 @@ class MainActivity : QkThemedActivity(), MainView {
                 binding.drawer.messageUtils.clicks().map { NavItem.MESSAGE_UTILS },
                 binding.drawer.settings.clicks().map { NavItem.SETTINGS },
                 binding.drawer.about.clicks().map { NavItem.ABOUT },
-//                plus.clicks().map { NavItem.PLUS },
-//                help.clicks().map { NavItem.HELP },
-                binding.drawer.invite.clicks().map { NavItem.INVITE }))
+                binding.drawer.invite.clicks().map { NavItem.INVITE })
+        )
     }
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
-//    override val plusBannerIntent by lazy { plusBanner.clicks() }
     override val dismissRatingIntent by lazy { binding.drawer.rateDismiss.clicks() }
     override val rateIntent by lazy { binding.drawer.rateOkay.clicks() }
     override val conversationsSelectedIntent by lazy { conversationsAdapter.selectionChanges }
@@ -144,6 +147,13 @@ class MainActivity : QkThemedActivity(), MainView {
         super.onCreate(savedInstanceState)
         binding = MainActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        consumeBackPress {
+            backPressedSubject.onNext(NavItem.BACK)
+            true
+        }
+        // The large screen title and the selection label live in custom views.
+        // Leave the default action-bar title off so "0 selected" does not show.
+        supportActionBar?.setDisplayShowTitleEnabled(false)
         viewModel.bindView(this)
         onNewIntentIntent.onNext(intent)
 
@@ -154,11 +164,14 @@ class MainActivity : QkThemedActivity(), MainView {
         }
 
         syncingBinding = MainSyncingBinding.bind(binding.syncing.inflate()).also {
-            it.syncingProgress.progressTintList = ColorStateList.valueOf(theme.blockingFirst().theme)
-            it.syncingProgress.indeterminateTintList = ColorStateList.valueOf(theme.blockingFirst().theme)
+            val accent = colors.accentColor()
+            it.syncingProgress.progressTintList = ColorStateList.valueOf(accent)
+            it.syncingProgress.indeterminateTintList = ColorStateList.valueOf(accent)
         }
 
         toggle.syncState()
+        toggle.isDrawerIndicatorEnabled = false
+        showBackButton(false)
         binding.toolbar.setNavigationOnClickListener {
             dismissKeyboard()
             homeIntent.onNext(Unit)
@@ -174,12 +187,15 @@ class MainActivity : QkThemedActivity(), MainView {
         theme
                 .autoDisposable(scope())
                 .subscribe { theme ->
-                    // Set the color for the drawer icons
+                    val accent = theme.theme
+                    tintAccentMarks(binding.drawer.root, accent)
+                    binding.drawer.rateOkay.setTextColor(accent)
                     val states = arrayOf(
                             intArrayOf(android.R.attr.state_activated),
                             intArrayOf(-android.R.attr.state_activated))
 
-                    ColorStateList(states, intArrayOf(theme.theme,
+                    ColorStateList(states, intArrayOf(
+                        resolveThemeColor(android.R.attr.textColorPrimary),
                         resolveThemeColor(android.R.attr.textColorSecondary)
                     ))
                         .let { tintList ->
@@ -187,19 +203,14 @@ class MainActivity : QkThemedActivity(), MainView {
                             binding.drawer.archivedIcon.imageTintList = tintList
                         }
 
-                    // Miscellaneous views
-                    listOf(binding.drawer.plusBadge1, binding.drawer.plusBadge2).forEach { badge ->
-                        badge.setBackgroundTint(theme.theme)
-                        badge.setTextColor(theme.textPrimary)
-                    }
-                    syncingBinding.syncingProgress.progressTintList = ColorStateList.valueOf(theme.theme)
-                    syncingBinding.syncingProgress.indeterminateTintList = ColorStateList.valueOf(theme.theme)
-                    binding.drawer.plusIcon.setTint(theme.theme)
-                    binding.drawer.rateIcon.setTint(theme.theme)
-                    binding.compose.setBackgroundTint(theme.theme)
-
-                    // Set the FAB compose icon color
-                    binding.compose.setTint(theme.textPrimary)
+                    // The + button and sync chrome stay signal red. The theme
+                    // picker no longer recolors them.
+                    syncingBinding.syncingProgress.progressTintList =
+                        ColorStateList.valueOf(accent)
+                    syncingBinding.syncingProgress.indeterminateTintList =
+                        ColorStateList.valueOf(accent)
+                    binding.drawer.rateIcon.setTint(accent)
+                    conversationsAdapter.notifyDataSetChanged()
                 }
     }
 
@@ -235,17 +246,42 @@ class MainActivity : QkThemedActivity(), MainView {
             else -> true
         }
 
+        val moveToPeople = when (state.page) {
+            is Inbox -> state.page.moveToPeople
+            else -> false
+        }
+
+        val moveToServices = when (state.page) {
+            is Inbox -> state.page.moveToServices
+            else -> false
+        }
+
         val selectedConversations = when (state.page) {
             is Inbox -> state.page.selected
             is Archived -> state.page.selected
             else -> 0
         }
+        val showSearch = (state.page is Inbox && selectedConversations == 0) || state.page is Searching
+        binding.toolbarSearch.setVisible(showSearch)
+        binding.screenTitle.setVisible(selectedConversations == 0)
+        binding.toolbarTitle.setVisible(selectedConversations > 0)
+        binding.emptyMark.setVisible(state.page !is Searching)
+        if (selectedConversations == 0) {
+            binding.screenTitle.setText(
+                when (state.page) {
+                    is Archived -> R.string.title_archived
+                    is Inbox -> when (state.dockMode) {
+                        NullaDockMode.MAINTENANT -> R.string.nulla_screen_maintenant
+                        NullaDockMode.PERSONNES -> R.string.nulla_screen_personnes
+                        NullaDockMode.SERVICES -> R.string.nulla_screen_services
+                    }
+                    else -> R.string.main_screen_title
+                }
+            )
+        }
 
-        binding.toolbarSearch.setVisible(state.page is Inbox &&
-                state.page.selected == 0 ||
-                state.page is Searching
-        )
-        binding.toolbarTitle.setVisible(binding.toolbarSearch.visibility != View.VISIBLE)
+        binding.nullaDock.setActiveMode(state.dockMode)
+        binding.nullaDock.setBadges(state.dockBadges)
 
         binding.toolbar.menu.apply {
             findItem(R.id.select_all)?.isVisible =
@@ -264,16 +300,14 @@ class MainActivity : QkThemedActivity(), MainView {
                     selectedConversations > 1
             findItem(R.id.block)?.isVisible = selectedConversations != 0
             findItem(R.id.rename)?.isVisible = selectedConversations == 1
+            findItem(R.id.move_to_people)?.isVisible = moveToPeople
+            findItem(R.id.move_to_services)?.isVisible = moveToServices
         }
 
-        listOf(binding.drawer.plusBadge1, binding.drawer.plusBadge2).forEach { badge ->
-            badge.isVisible = drawerBadgesExperiment.variant && !state.upgraded
-        }
-//        plus.isVisible = state.upgraded
-        binding.drawer.plusBanner.isVisible = !state.upgraded
         binding.drawer.rateLayout.setVisible(state.showRating)
 
-        binding.compose.setVisible(state.page is Inbox || state.page is Archived)
+        val showDock = state.page is Inbox
+        binding.nullaDock.setVisible(showDock)
         conversationsAdapter.emptyView = binding.empty.takeIf {
             state.page is Inbox || state.page is Archived
         }
@@ -287,7 +321,13 @@ class MainActivity : QkThemedActivity(), MainView {
                     binding.recyclerView.adapter = conversationsAdapter
                 conversationsAdapter.updateData(state.page.data)
                 itemTouchHelper.attachToRecyclerView(binding.recyclerView)
-                binding.empty.setText(R.string.inbox_empty_text)
+                binding.emptyMessage.setText(
+                    when (state.dockMode) {
+                        NullaDockMode.MAINTENANT -> R.string.inbox_empty_maintenant
+                        NullaDockMode.PERSONNES -> R.string.inbox_empty_personnes
+                        NullaDockMode.SERVICES -> R.string.inbox_empty_services
+                    }
+                )
             }
 
             is Searching -> {
@@ -295,7 +335,7 @@ class MainActivity : QkThemedActivity(), MainView {
                 if (binding.recyclerView.adapter !== searchAdapter) binding.recyclerView.adapter = searchAdapter
                 searchAdapter.data = state.page.data ?: listOf()
                 itemTouchHelper.attachToRecyclerView(null)
-                binding.empty.setText(R.string.inbox_search_empty_text)
+                binding.emptyMessage.setText(R.string.inbox_search_empty_text)
             }
 
             is Archived -> {
@@ -308,7 +348,7 @@ class MainActivity : QkThemedActivity(), MainView {
                     binding.recyclerView.adapter = conversationsAdapter
                 conversationsAdapter.updateData(state.page.data)
                 itemTouchHelper.attachToRecyclerView(null)
-                binding.empty.setText(R.string.archived_empty_text)
+                binding.emptyMessage.setText(R.string.archived_empty_text)
             }
 
             else -> {}
@@ -316,6 +356,7 @@ class MainActivity : QkThemedActivity(), MainView {
 
         binding.drawer.inbox.isActivated = state.page is Inbox
         binding.drawer.archived.isActivated = state.page is Archived
+        binding.sprocket.setVisible(state.page is Archived)
 
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START) && !state.drawerOpen)
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -389,14 +430,11 @@ class MainActivity : QkThemedActivity(), MainView {
     override fun onDestroy() =
         super.onDestroy().also { disposables.dispose() }
 
-    override fun showBackButton(show: Boolean) =
-        toggle.let {
-            it.onDrawerSlide(binding.drawer.root, if (show) 1f else 0f)
-            it.drawerArrowDrawable.color = when (show) {
-                true -> resolveThemeColor(android.R.attr.textColorSecondary)
-                false -> resolveThemeColor(android.R.attr.textColorPrimary)
-            }
-        }
+    override fun showBackButton(show: Boolean) {
+        toggle.isDrawerIndicatorEnabled = false
+        binding.toolbar.setNavigationIcon(if (show) R.drawable.qd_back else R.drawable.qd_menu)
+        binding.toolbar.navigationIcon?.setTint(resolveThemeColor(android.R.attr.textColorSecondary))
+    }
 
     override fun requestDefaultSms() =
         externalNavigator.showDefaultSmsDialog(this)
@@ -481,14 +519,22 @@ class MainActivity : QkThemedActivity(), MainView {
     override fun onOptionsItemSelected(item: MenuItem) =
         optionsItemIntent.onNext(item.itemId).let { true }
 
-    override fun onBackPressed() = backPressedSubject.onNext(NavItem.BACK)
+    private fun tintAccentMarks(root: View, color: Int) {
+        if (root.tag == "accentMark") {
+            root.backgroundTintList = ColorStateList.valueOf(color)
+        }
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) {
+                tintAccentMarks(root.getChildAt(index), color)
+            }
+        }
+    }
 
     override fun drawerToggled(opened: Boolean) {
         if (opened) {
             dismissKeyboard()
             if (!binding.drawer.inbox.isInTouchMode)
                 binding.drawer.inbox.requestFocus()
-        } else
-            binding.toolbarSearch.requestFocus()
+        }
     }
 }

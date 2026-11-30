@@ -19,6 +19,8 @@
 package dev.octoshrimpy.quik.repository
 
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.SearchResult
 import io.reactivex.Completable
@@ -28,6 +30,12 @@ import io.realm.RealmResults
 interface ConversationRepository {
 
     fun getConversations(unreadAtTop: Boolean, archived: Boolean = false): RealmResults<Conversation>
+
+    fun getConversations(
+        unreadAtTop: Boolean,
+        archived: Boolean = false,
+        dockMode: NullaDockMode,
+    ): RealmResults<Conversation>
 
     fun getConversationsSnapshot(unreadAtTop: Boolean): List<Conversation>
 
@@ -94,5 +102,11 @@ interface ConversationRepository {
     fun markUnblocked(vararg threadIds: Long)
 
     fun deleteConversations(vararg threadIds: Long)
+
+    fun setInboxBucketOverride(conversationIds: List<Long>, bucket: InboxBucket): Completable
+
+    fun refreshInboxBucketsWithoutOverride()
+
+    fun countDockBadge(dockMode: NullaDockMode): Int
 
 }

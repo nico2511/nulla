@@ -36,14 +36,18 @@ import dev.octoshrimpy.quik.interactor.MarkUnpinned
 import dev.octoshrimpy.quik.interactor.MarkUnread
 import dev.octoshrimpy.quik.interactor.MigratePreferences
 import dev.octoshrimpy.quik.interactor.SpeakThreads
+import dev.octoshrimpy.quik.interactor.SetConversationInboxBucket
 import dev.octoshrimpy.quik.interactor.SyncContacts
 import dev.octoshrimpy.quik.interactor.SyncMessages
 import dev.octoshrimpy.quik.listener.ContactAddedListener
-import dev.octoshrimpy.quik.manager.BillingManager
 import dev.octoshrimpy.quik.manager.ChangelogManager
 import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.manager.RatingManager
+import dev.octoshrimpy.quik.common.widget.NullaDockView
+import dev.octoshrimpy.quik.model.ConversationInboxClassifier
 import dev.octoshrimpy.quik.model.EmojiSyncNeeded
+import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.SyncLog
 import dev.octoshrimpy.quik.repository.ConversationRepository
 import dev.octoshrimpy.quik.repository.EmojiReactionRepository
@@ -63,7 +67,6 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 class MainViewModel @Inject constructor(
-    billingManager: BillingManager,
     contactAddedListener: ContactAddedListener,
     markAllSeen: MarkAllSeen,
     migratePreferences: MigratePreferences,
@@ -87,30 +90,57 @@ class MainViewModel @Inject constructor(
     private val ratingManager: RatingManager,
     private val reactions: EmojiReactionRepository,
     private val syncContacts: SyncContacts,
-    private val syncMessages: SyncMessages
+    private val syncMessages: SyncMessages,
+    private val setConversationInboxBucket: SetConversationInboxBucket,
 ) : QkViewModel<MainView, MainState>(
-    MainState(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get())))
+    MainState(
+        page = Inbox(
+            data = conversationRepo.getConversations(
+                prefs.unreadAtTop.get(),
+                dockMode = NullaDockMode.MAINTENANT,
+            )
+        ),
+    )
 ) {
     private var lastArchivedThreadIds = listOf<Long>(0)
 
+    private fun loadDockBadges() = NullaDockView.BadgeCounts(
+        maintenant = conversationRepo.countDockBadge(NullaDockMode.MAINTENANT),
+        personnes = conversationRepo.countDockBadge(NullaDockMode.PERSONNES),
+        services = conversationRepo.countDockBadge(NullaDockMode.SERVICES),
+    )
+
+    private fun inboxData(dockMode: NullaDockMode) =
+        conversationRepo.getConversations(
+            unreadAtTop = prefs.unreadAtTop.get() && dockMode != NullaDockMode.MAINTENANT,
+            dockMode = dockMode,
+        )
+
+    private fun refreshDockBadges() {
+        newState { copy(dockBadges = loadDockBadges()) }
+    }
+
     init {
+        newState { copy(dockBadges = loadDockBadges()) }
         disposables += deleteConversations
         disposables += markAllSeen
         disposables += markArchived
         disposables += markUnarchived
         disposables += migratePreferences
+        disposables += setConversationInboxBucket
         disposables += syncContacts
         disposables += syncMessages
 
         // Show the syncing UI
         disposables += syncRepository.syncProgress
-                .sample(16, TimeUnit.MILLISECONDS)
-                .distinctUntilChanged()
-                .subscribe { syncing -> newState { copy(syncing = syncing) } }
-
-        // Update the upgraded status
-        disposables += billingManager.upgradeStatus
-                .subscribe { upgraded -> newState { copy(upgraded = upgraded) } }
+            .sample(16, TimeUnit.MILLISECONDS)
+            .distinctUntilChanged()
+            .subscribe { syncing ->
+                newState { copy(syncing = syncing) }
+                if (syncing is SyncRepository.SyncProgress.Idle) {
+                    refreshDockBadges()
+                }
+            }
 
         // Show the rating UI
         disposables += ratingManager.shouldShowRating
@@ -175,11 +205,11 @@ class MainViewModel @Inject constructor(
             .withLatestFrom(state) { _, state ->
                 if (state.page is Inbox)
                     newState {
-                        copy(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get())))
+                        copy(page = Inbox(data = inboxData(dockMode)))
                     }
                 else if (state.page is Archived)
                     newState {
-                        copy(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get(), true)))
+                        copy(page = Archived(data = conversationRepo.getConversations(prefs.unreadAtTop.get(), true)))
                     }
             }
             .autoDisposable(view.scope())
@@ -271,7 +301,7 @@ class MainViewModel @Inject constructor(
                 .map { query -> query.trim() }
                 .withLatestFrom(state) { query, state ->
                     if (query.isEmpty() && state.page is Searching) {
-                        newState { copy(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get()))) }
+                        newState { copy(page = Inbox(data = inboxData(dockMode))) }
                     }
                     query
                 }
@@ -306,6 +336,19 @@ class MainViewModel @Inject constructor(
                 .autoDisposable(view.scope())
                 .subscribe { navigator.showCompose() }
 
+        view.dockModeIntent
+            .withLatestFrom(state) { mode, state ->
+                newState {
+                    copy(
+                        dockMode = mode,
+                        page = Inbox(data = inboxData(mode)),
+                    )
+                }
+                refreshDockBadges()
+            }
+            .autoDisposable(view.scope())
+            .subscribe()
+
         view.homeIntent
                 .withLatestFrom(state) { _, state ->
                     when {
@@ -328,42 +371,57 @@ class MainViewModel @Inject constructor(
             .subscribe { open -> newState { copy(drawerOpen = open) } }
 
         view.navigationIntent
-                .withLatestFrom(state) { drawerItem, state ->
-                    newState { copy(drawerOpen = false) }
-                    when (drawerItem) {
-                        NavItem.BACK -> when {
-                            state.drawerOpen -> Unit
-                            state.page is Searching -> view.clearSearch()
-                            state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
-                            state.page is Archived && state.page.selected > 0 -> view.clearSelection()
-                            state.page !is Inbox -> {
-                                newState { copy(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get()))) }
+            .withLatestFrom(state) { drawerItem, state ->
+                newState { copy(drawerOpen = false) }
+                when (drawerItem) {
+                    NavItem.BACK -> when {
+                        state.drawerOpen -> Unit
+                        state.page is Searching -> view.clearSearch()
+                        state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
+                        state.page is Archived && state.page.selected > 0 -> view.clearSelection()
+                        state.page !is Inbox -> {
+                            newState {
+                                copy(page = Inbox(data = inboxData(dockMode)))
                             }
-                            else -> newState { copy(hasError = true) }
                         }
-                        NavItem.BACKUP -> navigator.showBackup()
-                        NavItem.SCHEDULED -> navigator.showScheduled(null)
-                        NavItem.BLOCKING -> navigator.showBlockedConversations()
-                        NavItem.MESSAGE_UTILS -> navigator.showMessageUtils()
-                        NavItem.SETTINGS -> navigator.showSettings()
-                        NavItem.ABOUT -> navigator.showAbout()
-//                        NavItem.PLUS -> navigator.showQksmsPlusActivity("main_menu")
-//                        NavItem.HELP -> navigator.showSupport()
-                        NavItem.INVITE -> externalNavigator.showInvite()
-                        else -> Unit
+
+                        else -> newState { copy(hasError = true) }
                     }
-                    drawerItem
+
+                    NavItem.BACKUP -> navigator.showBackup()
+                    NavItem.SCHEDULED -> navigator.showScheduled(null)
+                    NavItem.BLOCKING -> navigator.showBlockedConversations()
+                    NavItem.MESSAGE_UTILS -> navigator.showMessageUtils()
+                    NavItem.SETTINGS -> navigator.showSettings()
+                    NavItem.ABOUT -> navigator.showAbout()
+                    NavItem.INVITE -> externalNavigator.showInvite()
+                    else -> Unit
                 }
-                .distinctUntilChanged()
-                .doOnNext { drawerItem ->
-                    when (drawerItem) {
-                        NavItem.INBOX -> newState { copy(page = Inbox(data = conversationRepo.getConversations(prefs.unreadAtTop.get()))) }
-                        NavItem.ARCHIVED -> newState { copy(page = Archived(data = conversationRepo.getConversations(prefs.unreadAtTop.get(), true))) }
-                        else -> Unit
+                drawerItem
+            }
+            .distinctUntilChanged()
+            .doOnNext { drawerItem ->
+                when (drawerItem) {
+                    NavItem.INBOX -> newState {
+                        copy(page = Inbox(data = inboxData(dockMode)))
                     }
+
+                    NavItem.ARCHIVED -> newState {
+                        copy(
+                            page = Archived(
+                                data = conversationRepo.getConversations(
+                                    prefs.unreadAtTop.get(),
+                                    true
+                                )
+                            )
+                        )
+                    }
+
+                    else -> Unit
                 }
-                .autoDisposable(view.scope())
-                .subscribe()
+            }
+            .autoDisposable(view.scope())
+            .subscribe()
 
         view.optionsItemIntent
             .filter { itemId -> itemId == R.id.select_all }
@@ -467,12 +525,39 @@ class MainViewModel @Inject constructor(
             .autoDisposable(view.scope())
             .subscribe { conversation -> view.showRenameDialog(conversation.name) }
 
-//        view.plusBannerIntent
-//                .autoDisposable(view.scope())
-//                .subscribe {
-//                    newState { copy(drawerOpen = false) }
-//                    navigator.showQksmsPlusActivity("main_banner")
-//                }
+        view.optionsItemIntent
+            .filter { itemId -> itemId == R.id.move_to_people }
+            .withLatestFrom(view.conversationsSelectedIntent) { _, ids -> ids }
+            .doOnNext { view.clearSelection() }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { ids ->
+                setConversationInboxBucket.execute(
+                    SetConversationInboxBucket.Params(ids, InboxBucket.PEOPLE)
+                )
+                refreshDockBadges()
+            }
+
+        view.optionsItemIntent
+            .filter { itemId -> itemId == R.id.move_to_services }
+            .withLatestFrom(view.conversationsSelectedIntent) { _, ids -> ids }
+            .doOnNext { view.clearSelection() }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { ids ->
+                setConversationInboxBucket.execute(
+                    SetConversationInboxBucket.Params(ids, InboxBucket.SERVICES)
+                )
+                refreshDockBadges()
+            }
+
+        view.activityResumedIntent
+            .filter { it }
+            .observeOn(Schedulers.io())
+            .autoDisposable(view.scope())
+            .subscribe { refreshDockBadges() }
 
         view.rateIntent
                 .autoDisposable(view.scope())
@@ -500,10 +585,23 @@ class MainViewModel @Inject constructor(
                         else -> true
                     }
                     val selected = selection.size
+                    val single = conversations.singleOrNull()
+                    val canReclassify = single != null &&
+                        !ConversationInboxClassifier.isGroupConversation(single)
+                    val effective = single?.let { ConversationInboxClassifier.effectiveBucket(it) }
+                    val moveToPeople = canReclassify && effective == InboxBucket.SERVICES
+                    val moveToServices = canReclassify && effective == InboxBucket.PEOPLE
 
                     when (state.page) {
                         is Inbox -> {
-                            val page = state.page.copy(addContact = add, markPinned = pin, markRead = read, selected = selected)
+                            val page = state.page.copy(
+                                addContact = add,
+                                markPinned = pin,
+                                markRead = read,
+                                selected = selected,
+                                moveToPeople = moveToPeople,
+                                moveToServices = moveToServices,
+                            )
                             newState { copy(page = page) }
                         }
 
