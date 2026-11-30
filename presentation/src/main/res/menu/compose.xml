@@ -124,4 +124,16 @@
         android:visible="false"
         app:showAsAction="always" />
 
+    <item
+        android:id="@+id/move_to_people"
+        android:title="@string/main_menu_move_to_people"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/move_to_services"
+        android:title="@string/main_menu_move_to_services"
+        android:visible="false"
+        app:showAsAction="never" />
+
 </menu>
