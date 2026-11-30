@@ -90,11 +90,13 @@ class Preferences @Inject constructor(
     }
 
     /**
-     * Offline cache of the Quickdot Pro entitlement. Only
+     * Offline cache of the Nulla Pro entitlement. Only
      * [dev.octoshrimpy.quik.util.ProBillingHook.grant] and [revoke][dev.octoshrimpy.quik.util.ProBillingHook.revoke]
      * should write it. A Play query that cannot reach the store leaves this as-is.
      */
-    val quickdotPro = rxPrefs.getBoolean("quickdotPro", false)
+    val nullaPro = rxPrefs.getBoolean("nullaPro", false)
+
+    private val legacyQuickdotPro = rxPrefs.getBoolean("quickdotPro", false)
 
     /**
      * Legacy: one conversation id for free-tier styling. Migrated into
@@ -155,6 +157,10 @@ class Preferences @Inject constructor(
     val autoDeduplicate = rxPrefs.getBoolean("autoDeduplicateMessages", false)
 
     init {
+        if (!nullaPro.get() && legacyQuickdotPro.get()) {
+            nullaPro.set(true)
+        }
+
         // Migrate from old night mode preference to new one, now that we support android Q night mode
         val nightModeSummary = rxPrefs.getInteger("nightModeSummary")
         if (nightModeSummary.isSet) {

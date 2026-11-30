@@ -30,7 +30,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * One-time product `quickdot_pro`. Cold start and every return to the
+ * One-time product `nulla_pro`. Cold start and every return to the
  * foreground call [queryPurchasesAsync][BillingClient.queryPurchasesAsync]
  * for in-app purchases. A PURCHASED row unlocks every conversation only
  * after its signature matches [BuildConfig.PLAY_LICENSE_KEY] (SHA1withRSA).
@@ -225,7 +225,7 @@ class PlayProBillingClient @Inject constructor(
             val details = detailsResult.productDetailsList
                 .firstOrNull { it.productId == PRODUCT_ID }
             if (details == null) {
-                Timber.w("quickdot_pro is not available. Create and activate it in Play Console.")
+                Timber.w("nulla_pro is not available. Create and activate it in Play Console.")
                 if (pendingActivity?.get() != null) {
                     toast(R.string.settings_pro_product_missing)
                     pendingActivity = null
@@ -318,7 +318,7 @@ class PlayProBillingClient @Inject constructor(
             BuildConfig.DEBUG
         )
         if (!accepted && key.isNotBlank()) {
-            Timber.w("Rejected quickdot_pro. The purchase signature did not verify.")
+            Timber.w("Rejected nulla_pro. The purchase signature did not verify.")
         }
         return accepted
     }
@@ -449,6 +449,6 @@ class PlayProBillingClient @Inject constructor(
     }
 
     companion object {
-        const val PRODUCT_ID = "quickdot_pro"
+        const val PRODUCT_ID = "nulla_pro"
     }
 }

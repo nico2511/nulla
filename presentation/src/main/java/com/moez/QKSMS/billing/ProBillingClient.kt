@@ -4,7 +4,7 @@ import android.app.Activity
 import io.reactivex.Observable
 
 /**
- * Play purchase and restore for Quickdot Pro. The FOSS flavor's implementation
+ * Play purchase and restore for Nulla Pro. The FOSS flavor's implementation
  * does not link Play Billing. Neither implementation gates SMS.
  */
 interface ProBillingClient {

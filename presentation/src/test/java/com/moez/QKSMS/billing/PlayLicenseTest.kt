@@ -12,7 +12,7 @@ class PlayLicenseTest {
 
     @Test
     fun signedPurchaseVerifies() {
-        val json = """{"orderId":"GPA.1","productId":"quickdot_pro","purchaseState":0}"""
+        val json = """{"orderId":"GPA.1","productId":"nulla_pro","purchaseState":0}"""
         val keys = rsaKey()
         val signature = sign(json, keys)
         val license = licenseKey(keys)
@@ -22,14 +22,14 @@ class PlayLicenseTest {
 
     @Test
     fun tamperedJsonDoesNotVerify() {
-        val json = """{"orderId":"GPA.1","productId":"quickdot_pro"}"""
+        val json = """{"orderId":"GPA.1","productId":"nulla_pro"}"""
         val keys = rsaKey()
         assertFalse(verifyPlayPurchase(json + " ", sign(json, keys), licenseKey(keys)))
     }
 
     @Test
     fun wrongLicenseKeyDoesNotVerify() {
-        val json = """{"productId":"quickdot_pro"}"""
+        val json = """{"productId":"nulla_pro"}"""
         val signedBy = rsaKey()
         val other = rsaKey()
         assertFalse(verifyPlayPurchase(json, sign(json, signedBy), licenseKey(other)))
@@ -38,7 +38,7 @@ class PlayLicenseTest {
     @Test
     fun blankSignatureOrJsonDoesNotVerify() {
         val keys = rsaKey()
-        val json = """{"productId":"quickdot_pro"}"""
+        val json = """{"productId":"nulla_pro"}"""
         val license = licenseKey(keys)
         assertFalse(verifyPlayPurchase(json, "", license))
         assertFalse(verifyPlayPurchase("", sign(json, keys), license))
@@ -47,7 +47,7 @@ class PlayLicenseTest {
 
     @Test
     fun missingKeySkipsOnlyDebugAndFailsClosedInRelease() {
-        val json = """{"productId":"quickdot_pro"}"""
+        val json = """{"productId":"nulla_pro"}"""
         val keys = rsaKey()
         val signature = sign(json, keys)
         assertTrue(purchaseMayUnlock(json, signature, "", allowMissingKey = true))
@@ -58,7 +58,7 @@ class PlayLicenseTest {
 
     @Test
     fun presentKeyStillRejectsABadSignatureInDebug() {
-        val json = """{"productId":"quickdot_pro"}"""
+        val json = """{"productId":"nulla_pro"}"""
         val keys = rsaKey()
         assertFalse(
             purchaseMayUnlock(json, "AAAA", licenseKey(keys), allowMissingKey = true)
@@ -67,7 +67,7 @@ class PlayLicenseTest {
 
     @Test
     fun licenseKeyMayContainWhitespace() {
-        val json = """{"productId":"quickdot_pro"}"""
+        val json = """{"productId":"nulla_pro"}"""
         val keys = rsaKey()
         val license = licenseKey(keys)
         val wrapped = license.chunked(32).joinToString("\n")

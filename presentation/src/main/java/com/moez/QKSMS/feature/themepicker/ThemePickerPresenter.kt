@@ -35,7 +35,7 @@ class ThemePickerPresenter @Inject constructor(
 
         val themeChanges = if (threadId != 0L) {
             prefs.keyChanges.filter { key ->
-                key == "theme" || key == "quickdotPro" || key == "thread_theme_$threadId"
+                key == "theme" || key == "nullaPro" || key == "quickdotPro" || key == "thread_theme_$threadId"
             }.startWith("")
         } else {
             globalTheme.asObservable().map { }
@@ -45,7 +45,7 @@ class ThemePickerPresenter @Inject constructor(
                 .autoDisposable(view.scope())
                 .subscribe { refreshThemePreview(view) }
 
-        prefs.quickdotPro.asObservable()
+        prefs.nullaPro.asObservable()
                 .autoDisposable(view.scope())
                 .subscribe {
                     view.showProNote(showProNote())

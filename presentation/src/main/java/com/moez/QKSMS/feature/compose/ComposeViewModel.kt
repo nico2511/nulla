@@ -318,8 +318,8 @@ class ComposeViewModel @Inject constructor(
     override fun bindView(view: ComposeView) {
         super.bindView(view)
 
-        prefs.quickdotPro.asObservable()
-            .startWith(prefs.quickdotPro.get())
+        prefs.nullaPro.asObservable()
+            .startWith(prefs.nullaPro.get())
             .autoDisposable(view.scope())
             .subscribe { refreshReplyProLocked() }
 
@@ -675,7 +675,7 @@ class ComposeViewModel @Inject constructor(
 
         // Theme changes
         prefs.keyChanges
-                .filter { key -> key.contains("theme") || key == "quickdotPro" }
+                .filter { key -> key.contains("theme") || key == "nullaPro" || key == "quickdotPro" }
                 .doOnNext { view.themeChanged() }
                 .autoDisposable(view.scope())
                 .subscribe()

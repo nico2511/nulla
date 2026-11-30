@@ -238,16 +238,16 @@ class Colors @Inject constructor(
         if (threadId == 0L) {
             return Observable.combineLatest(
                 prefs.theme().asObservable(),
-                prefs.quickdotPro.asObservable(),
+                prefs.nullaPro.asObservable(),
             ) { color, proUnlocked ->
                 Theme(paintedAccent(color, proUnlocked), this@Colors)
             }
         }
         return Observable.combineLatest(
             prefs.theme().asObservable(),
-            prefs.quickdotPro.asObservable(),
+            prefs.nullaPro.asObservable(),
             prefs.keyChanges.filter { key ->
-                key == "theme" || key == "quickdotPro" || key == "thread_theme_$threadId"
+                key == "theme" || key == "nullaPro" || key == "quickdotPro" || key == "thread_theme_$threadId"
             }.startWith(""),
         ) { _, proUnlocked, _ ->
             themeForThread(threadId)

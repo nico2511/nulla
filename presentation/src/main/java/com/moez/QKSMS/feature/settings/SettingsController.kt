@@ -140,7 +140,7 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
 
     override fun messageLinkHandlingSelected(): Observable<Int> = messageLinkHandlingDialog.adapter.menuItemClicks
 
-    override fun proCardClicks(): Observable<*> = binding.quickdotPro.clicks()
+    override fun proCardClicks(): Observable<*> = binding.nullaPro.clicks()
 
     override fun render(state: SettingsState) {
         val accent = colors.paintedAccent(state.theme)

@@ -1,6 +1,18 @@
-# Quickdot
+# Nulla
 
-Quickdot is an SMS messenger for Android. It is a fork of [Quik](https://github.com/octoshrimpy/quik), which continues [QKSMS](https://github.com/moezbhatti/qksms). Quik and QKSMS are free software under the GNU General Public License v3, and Quickdot is released under the same license.
+Nulla is an SMS messenger for Android. It is a **new product identity** (`app.nulla.sms`) built on the same codebase as [Quickdot](https://github.com/nico2511/quickdot), which is a fork of [Quik](https://github.com/quik-sms/quik) and continues [QKSMS](https://github.com/moezbhatti/qksms). Quik, QKSMS, and Quickdot are free software under the GNU General Public License v3; Nulla is released under the same license.
+
+## Relationship to Quickdot (upstream)
+
+- **Application id** : `app.nulla.sms` (distinct from Quickdot’s `app.quickdot.sms`).
+- **Packages Kotlin** : unchanged from Quickdot (`com.moez.QKSMS`, `dev.octoshrimpy.quik`, etc.) so merges from Quickdot stay practical.
+- **Git remote** : keep Quickdot as upstream when syncing fixes and features:
+
+```bash
+git remote add upstream https://github.com/nico2511/quickdot.git
+git fetch upstream
+# merge or rebase as needed onto your branch
+```
 
 ## Features
 
@@ -18,9 +30,20 @@ Quickdot is an SMS messenger for Android. It is a fork of [Quik](https://github.
 - Emoji reaction handling
 - and much, much more
 
+## Building from source
+
+**JDK 17** is required (Kotlin 1.8 + kapt fails on JDK 21’s module restrictions). Example:
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64   # adjust path on your OS
+./gradlew :presentation:assembleFossDebug -Dorg.gradle.java.home="$JAVA_HOME"
+```
+
+Set `sdk.dir` in `local.properties` to your Android SDK path. Debug APK name: `Nulla-v<version>-debug.apk` under `presentation/build/outputs/apk/foss/debug/`.
+
 ## Download
 
-Signed release builds are attached to [GitHub releases](https://github.com/nico2511/quickdot/releases) when a `v*` tag is pushed.
+Signed release builds for this repository will be attached to [GitHub releases](https://github.com/nico2511/nulla/releases) when tags are published.
 
 ## Reporting bugs
 
@@ -28,7 +51,7 @@ A great bug report contains a description of the problem and steps to reproduce 
 
 When reporting a bug, please make sure to provide the following information:
 - Steps to reproduce the issue
-- Quickdot version
+- Nulla version
 - Device / OS information
 
 ## Contributing
@@ -41,8 +64,8 @@ Translations live in `presentation/src/main/res`. See the [translation guideline
 
 A special thank you to Jake ([@klinker41](https://github.com/klinker41)) and Luke Klinker ([@klinker24](https://github.com/klinker24)) for their work on [android-smsmms](https://github.com/klinker41/android-smsmms).
 
-Quickdot is based on Quik by [Marcos Jones](https://github.com/octoshrimpy). Quik continues QKSMS, created and maintained by Moez [moezbhatti](https://github.com/moezbhatti).
+Nulla inherits Quickdot, based on Quik by [Marcos Jones](https://github.com/octoshrimpy). Quik continues QKSMS, created and maintained by Moez [moezbhatti](https://github.com/moezbhatti).
 
 ## License
 
-Quickdot is released under the **GNU General Public License v3.0 (GPLv3)**, the same license as Quik and QKSMS. The license text is in [LICENSE](LICENSE).
+Nulla is released under the **GNU General Public License v3.0 (GPLv3)**, the same license as Quik, QKSMS, and Quickdot. The license text is in [LICENSE](LICENSE).

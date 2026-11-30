@@ -38,7 +38,7 @@ android {
     productFlavors {
         play {
             dimension "distribution"
-            // Play Console listing. One-time product quickdot_pro.
+            // Play Console listing. One-time product nulla_pro.
             applicationId "app.nulla.sms"
             // Base64 X.509 license public key. Gradle property or env
             // PLAY_LICENSE_KEY. Empty in a release build fails closed:

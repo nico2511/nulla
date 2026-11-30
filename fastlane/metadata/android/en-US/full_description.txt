@@ -6,7 +6,7 @@ Quickdot brings a sharp, minimal monochrome dot-matrix style to everyday texting
 • Full Quickdot interface with the red accent everywhere
 • Send and receive messages without limits
 
-<b>Quickdot Pro</b> (one-time purchase on Google Play)
+<b>Nulla Pro</b> (one-time purchase on Google Play)
 • Custom accent colour across the app
 • Twelve preset accents plus a #RRGGBB hex picker with a contrast check
 • Per-conversation accents (bubbles, Send button, rules, avatars, notifications)
