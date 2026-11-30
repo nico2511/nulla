@@ -128,11 +128,13 @@ class CameraPillOverlay @JvmOverloads constructor(
         val location = IntArray(2)
         v.getLocationOnScreen(location)
         val width = if (v.width > 0) v.width else resources.displayMetrics.widthPixels
+        val offsetX = resources.getDimensionPixelOffset(R.dimen.camera_pill_offset_x)
         val placement = CameraCutoutPlacementCalculator.compute(
             cutoutRects = rects,
             overlayOriginScreenX = location[0],
             overlayOriginScreenY = location[1],
             overlayWidthPx = width,
+            horizontalOffsetPx = offsetX,
         )
         latestPlacement = placement
         positionPill(placement)

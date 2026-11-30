@@ -26,6 +26,38 @@ class CameraCutoutPlacementTest {
     }
 
     @Test
+    fun horizontalOffset_appliedAfterCutoutCenter() {
+        val placement = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = listOf(nothing3aCutout),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
+            horizontalOffsetPx = 12,
+        )
+        assertEquals(552f, placement.centerXInOverlay, 0.01f)
+        assertEquals(20f, placement.centerYInOverlay, 0.01f)
+    }
+
+    @Test
+    fun horizontalOffset_positiveMovesRight() {
+        val without = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = listOf(nothing3aCutout),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
+            horizontalOffsetPx = 0,
+        )
+        val withOffset = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = listOf(nothing3aCutout),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
+            horizontalOffsetPx = 8,
+        )
+        assertEquals(without.centerXInOverlay + 8, withOffset.centerXInOverlay, 0.01f)
+    }
+
+    @Test
     fun nothingPhone3a_subtractsOverlayScreenOrigin() {
         val placement = CameraCutoutPlacementCalculator.compute(
             cutoutRects = listOf(nothing3aCutout),

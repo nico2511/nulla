@@ -47,13 +47,15 @@ object CameraCutoutPlacementCalculator {
         overlayWidthPx: Int,
         ringMarginPx: Int = RING_MARGIN_PX,
         minTouchPx: Int = PILL_MIN_TOUCH_PX_FALLBACK,
+        /** Décalage horizontal après le calcul cutout (px) ; positif = vers la droite. */
+        horizontalOffsetPx: Int = 0,
     ): CameraCutoutPlacement {
         val cutout = selectCameraCutout(cutoutRects)
 
         if (cutout != null) {
             val ringDiameter = (cutout.width + ringMarginPx).coerceAtLeast(minTouchPx)
             return CameraCutoutPlacement(
-                centerXInOverlay = cutout.centerX - overlayOriginScreenX,
+                centerXInOverlay = cutout.centerX - overlayOriginScreenX + horizontalOffsetPx,
                 centerYInOverlay = cutout.centerY - overlayOriginScreenY,
                 ringDiameterPx = ringDiameter,
                 cutout = cutout,
