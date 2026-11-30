@@ -328,7 +328,6 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                     binding.scheduledSend.setBackgroundTint(accent)
                     binding.scheduledSend.setTint(textColorOnAccent(accent))
                     binding.scheduledAccentRule.setBackgroundTint(accent)
-                    binding.composeQuoteRule.setBackgroundTint(accent)
                     // Attach stays an outline. The menu behind it is monochrome.
                     // Red is reserved for send and failure.
                     binding.attach.backgroundTintList = null
