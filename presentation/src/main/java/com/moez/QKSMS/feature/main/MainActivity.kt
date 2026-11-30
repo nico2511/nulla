@@ -166,7 +166,6 @@ class MainActivity : QkThemedActivity(), MainView {
         }
 
         toggle.syncState()
-        toggle.isDrawerIndicatorEnabled = false
         showBackButton(false)
         binding.toolbar.setNavigationOnClickListener {
             dismissKeyboard()
@@ -258,22 +257,8 @@ class MainActivity : QkThemedActivity(), MainView {
         }
         val showSearch = (state.page is Inbox && selectedConversations == 0) || state.page is Searching
         binding.toolbarSearch.setVisible(showSearch)
-        binding.screenTitle.setVisible(selectedConversations == 0)
-        binding.toolbarTitle.setVisible(selectedConversations > 0)
+        binding.toolbarTitle.setVisible(binding.toolbarSearch.visibility != View.VISIBLE)
         binding.emptyMark.setVisible(state.page !is Searching)
-        if (selectedConversations == 0) {
-            binding.screenTitle.setText(
-                when (state.page) {
-                    is Archived -> R.string.title_archived
-                    is Inbox -> when (state.dockMode) {
-                        NullaDockMode.MAINTENANT -> R.string.nulla_screen_maintenant
-                        NullaDockMode.PERSONNES -> R.string.nulla_screen_personnes
-                        NullaDockMode.SERVICES -> R.string.nulla_screen_services
-                    }
-                    else -> R.string.main_screen_title
-                }
-            )
-        }
 
         binding.nullaDock.setActiveMode(state.dockMode)
         binding.nullaDock.setBadges(state.dockBadges)
@@ -311,7 +296,15 @@ class MainActivity : QkThemedActivity(), MainView {
         when (state.page) {
             is Inbox -> {
                 showBackButton(state.page.selected > 0)
-                title = getString(R.string.main_title_selected, state.page.selected)
+                title = when {
+                    state.page.selected > 0 ->
+                        getString(R.string.main_title_selected, state.page.selected)
+                    else -> when (state.dockMode) {
+                        NullaDockMode.MAINTENANT -> getString(R.string.nulla_screen_maintenant)
+                        NullaDockMode.PERSONNES -> getString(R.string.nulla_screen_personnes)
+                        NullaDockMode.SERVICES -> getString(R.string.nulla_screen_services)
+                    }
+                }
                 if (binding.recyclerView.adapter !== conversationsAdapter)
                     binding.recyclerView.adapter = conversationsAdapter
                 conversationsAdapter.updateData(state.page.data)
@@ -426,6 +419,8 @@ class MainActivity : QkThemedActivity(), MainView {
 
     override fun showBackButton(show: Boolean) =
         toggle.let {
+            it.isDrawerIndicatorEnabled = !show
+            it.syncState()
             it.onDrawerSlide(binding.drawer.root, if (show) 1f else 0f)
             it.drawerArrowDrawable.color = when (show) {
                 true -> resolveThemeColor(android.R.attr.textColorSecondary)

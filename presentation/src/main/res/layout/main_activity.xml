@@ -1,23 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  ~ Copyright (C) 2019 Moez Bhatti <moez.bhatti@gmail.com>
-  ~ Copyright (C) 2026 nico2511
-  ~
-  ~ This file is part of QKSMS.
-  ~
-  ~ QKSMS is free software: you can redistribute it and/or modify
-  ~ it under the terms of the GNU General Public License as published by
-  ~ the Free Software Foundation, either version 3 of the License, or
-  ~ (at your option) any later version.
-  ~
-  ~ QKSMS is distributed in the hope that it will be useful,
-  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
-  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-  ~ GNU General Public License for more details.
-  ~
-  ~ You should have received a copy of the GNU General Public License
-  ~ along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
-  -->
 <androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -33,6 +14,7 @@
             android:id="@+id/toolbar"
             style="@style/Toolbar"
             android:animateLayoutChanges="true"
+            android:elevation="0dp"
             app:contentInsetStartWithNavigation="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -44,22 +26,20 @@
                 android:layout_marginStart="12dp"
                 android:visibility="gone" />
 
-        </androidx.appcompat.widget.Toolbar>
+            <dev.octoshrimpy.quik.common.widget.QkEditText
+                android:id="@+id/toolbarSearch"
+                style="@style/SearchPill"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_marginBottom="8dp"
+                android:focusable="true"
+                android:nextFocusRight="@+id/recyclerView"
+                android:visibility="gone"
+                tools:visibility="visible" />
 
-        <dev.octoshrimpy.quik.common.widget.QkTextView
-            android:id="@+id/screenTitle"
-            style="@style/TextDisplay"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:paddingStart="24dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="24dp"
-            android:paddingBottom="16dp"
-            android:text="@string/main_screen_title"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/toolbar"
-            tools:text="Messages" />
+        </androidx.appcompat.widget.Toolbar>
 
         <LinearLayout
             android:id="@+id/empty"
@@ -70,8 +50,8 @@
             android:paddingStart="48dp"
             android:paddingEnd="48dp"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@id/bottomBar"
-            app:layout_constraintTop_toBottomOf="@id/screenTitle"
+            app:layout_constraintBottom_toTopOf="@id/nullaDock"
+            app:layout_constraintTop_toBottomOf="@id/toolbar"
             tools:visibility="visible">
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -101,34 +81,12 @@
             android:layout_height="0dp"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:paddingTop="4dp"
+            android:paddingTop="8dp"
             android:paddingBottom="8dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            app:layout_constraintBottom_toTopOf="@id/bottomBar"
-            app:layout_constraintTop_toBottomOf="@id/screenTitle"
+            app:layout_constraintBottom_toTopOf="@id/nullaDock"
+            app:layout_constraintTop_toBottomOf="@id/toolbar"
             tools:listitem="@layout/conversation_list_item" />
-
-        <LinearLayout
-            android:id="@+id/bottomBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bottom_bar_background"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="16dp"
-            android:paddingBottom="8dp"
-            app:layout_constraintBottom_toTopOf="@id/nullaDock">
-
-            <dev.octoshrimpy.quik.common.widget.QkEditText
-                android:id="@+id/toolbarSearch"
-                style="@style/SearchPill"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:focusable="true" />
-
-        </LinearLayout>
 
         <dev.octoshrimpy.quik.common.widget.NullaDockView
             android:id="@+id/nullaDock"
