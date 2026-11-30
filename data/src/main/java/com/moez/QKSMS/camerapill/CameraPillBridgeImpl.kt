@@ -1,0 +1,89 @@
+/*
+ * Copyright (C) 2026 nico2511
+ */
+package dev.octoshrimpy.quik.camerapill
+
+import android.content.Context
+import android.provider.Settings
+import dev.octoshrimpy.quik.manager.ActiveConversationManager
+import io.reactivex.Observable
+import io.reactivex.subjects.BehaviorSubject
+import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
+import javax.inject.Singleton
+
+@Singleton
+class CameraPillBridgeImpl @Inject constructor(
+    private val context: Context,
+    private val activeConversationManager: ActiveConversationManager,
+) : CameraPillBridge {
+
+    private val hosts = AtomicInteger(0)
+    private val controller = CameraPillController(
+        reduceMotion = { isReduceMotionEnabled() },
+    )
+    private val relay = BehaviorSubject.createDefault(controller.currentModel())
+
+    override val state: Observable<CameraPillController.UiModel> = relay.hide()
+
+    override fun setHostActive(active: Boolean) {
+        if (active) hosts.incrementAndGet() else hosts.decrementAndGet()
+    }
+
+    override fun dispatch(event: CameraPillEvent) {
+        if (!isActive()) return
+        controller.dispatch(event)
+        publish()
+    }
+
+    override fun notifyIncomingMessage(threadId: Long, displayName: String, body: String) {
+        if (!isActive()) return
+        if (activeConversationManager.getActiveConversation() == threadId) return
+
+        val otp = CameraPillOtp.extractCode(body)
+        if (otp != null) {
+            dispatch(CameraPillEvent.IncomingOtp(threadId, otp, body))
+        } else {
+            dispatch(
+                CameraPillEvent.IncomingMessage(
+                    threadId = threadId,
+                    initials = CameraPillOtp.initials(displayName),
+                    firstName = CameraPillOtp.firstName(displayName),
+                    snippet = body,
+                ),
+            )
+        }
+    }
+
+    override fun notifySendStarted() {
+        if (!isActive()) return
+        dispatch(CameraPillEvent.SendStarted)
+    }
+
+    override fun notifySendFinished(success: Boolean) {
+        if (!isActive()) return
+        if (success) {
+            dispatch(CameraPillEvent.SendSucceeded)
+        } else {
+            dispatch(CameraPillEvent.Dismiss)
+        }
+    }
+
+    override fun tick() {
+        controller.tick()
+        publish()
+    }
+
+    private fun isActive(): Boolean = hosts.get() > 0
+
+    private fun publish() {
+        relay.onNext(controller.currentModel())
+    }
+
+    private fun isReduceMotionEnabled(): Boolean =
+        Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) == 0f
+}

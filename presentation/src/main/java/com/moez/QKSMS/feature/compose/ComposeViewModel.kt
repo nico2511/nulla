@@ -68,6 +68,7 @@ import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.ConversationInboxClassifier
+import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.MaintenantPolicy
 import dev.octoshrimpy.quik.model.Message
@@ -121,6 +122,7 @@ class ComposeViewModel @Inject constructor(
     private val addScheduledMessage: AddScheduledMessage,
     private val actionDelayedMessage: ActionDelayedMessage,
     private val conversationRepo: ConversationRepository,
+    private val cameraPillBridge: CameraPillBridge,
     private val deleteMessages: DeleteMessages,
     private val markRead: MarkRead,
     private val messageDetailsFormatter: MessageDetailsFormatter,
@@ -1324,6 +1326,7 @@ class ComposeViewModel @Inject constructor(
 
                     // send message
                     else -> {
+                        cameraPillBridge.notifySendStarted()
                         sendNewMessage.execute(
                             SendNewMessage.Params(subId, 0, addresses, outgoing,
                                 sendAsGroup, state.attachments.toList(), delay)

@@ -40,6 +40,8 @@ import dev.octoshrimpy.quik.feature.conversationinfo.injection.ConversationInfoC
 import dev.octoshrimpy.quik.feature.themepicker.injection.ThemePickerComponent
 import dev.octoshrimpy.quik.listener.ContactAddedListener
 import dev.octoshrimpy.quik.listener.ContactAddedListenerImpl
+import dev.octoshrimpy.quik.camerapill.CameraPillBridge
+import dev.octoshrimpy.quik.camerapill.CameraPillBridgeImpl
 import dev.octoshrimpy.quik.manager.ActiveConversationManager
 import dev.octoshrimpy.quik.manager.ActiveConversationManagerImpl
 import dev.octoshrimpy.quik.manager.AlarmManager
@@ -139,6 +141,10 @@ class AppModule(private var application: Application) {
     @Provides
     fun provideActiveConversationManager(manager: ActiveConversationManagerImpl): ActiveConversationManager =
         manager
+
+    @Provides
+    @Singleton
+    fun provideCameraPillBridge(impl: CameraPillBridgeImpl): CameraPillBridge = impl
 
     @Provides
     fun provideAlarmManager(manager: AlarmManagerImpl): AlarmManager = manager

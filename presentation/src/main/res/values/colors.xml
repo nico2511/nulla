@@ -38,6 +38,11 @@
     <!-- Braun orange — actif / urgent (thème Rams). -->
     <color name="accent">#E8541E</color>
     <color name="ramsGreen">#2E7D52</color>
+
+    <color name="nulla_camera_pill_ink">#1A1A18</color>
+    <color name="nulla_camera_pill_ring">#331A1A18</color>
+    <color name="nulla_camera_pill_accent">#E8541E</color>
+    <color name="nulla_camera_success">#2E7D52</color>
     <color name="ramsBorder">#C8C6BE</color>
 
     <color name="textPrimary">#1A1A18</color>

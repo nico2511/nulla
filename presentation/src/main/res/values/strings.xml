@@ -37,6 +37,17 @@
     <string name="nulla_dock_personnes_tooltip">People</string>
     <string name="nulla_dock_services_cd">Services</string>
     <string name="nulla_dock_services_tooltip">Services</string>
+
+    <string name="camera_pill_rest_cd">Camera area indicator</string>
+    <string name="camera_pill_incoming_cd">New message from %1$s</string>
+    <string name="camera_pill_otp_cd">Verification code %1$s</string>
+    <string name="camera_pill_copy_cd">Copy code</string>
+    <string name="camera_pill_copied_cd">Copied</string>
+    <string name="camera_pill_sent_cd">Message sent</string>
+    <string name="camera_pill_sending_cd">Sending message</string>
+    <string name="camera_pill_reply">Reply</string>
+    <string name="camera_pill_reply_cd">Reply to conversation</string>
+    <string name="camera_pill_scrim_cd">Close preview</string>
     <string name="nulla_screen_maintenant">Now</string>
     <string name="nulla_screen_personnes">People</string>
     <string name="nulla_screen_services">Services</string>
