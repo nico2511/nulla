@@ -37,6 +37,8 @@
     <string name="nulla_dock_personnes_tooltip">People</string>
     <string name="nulla_dock_services_cd">Services</string>
     <string name="nulla_dock_services_tooltip">Services</string>
+    <string name="nulla_dock_compose_tooltip">New message</string>
+    <string name="nulla_dock_cd_unread">%1$s, %2$d unread</string>
 
     <string name="camera_pill_rest_cd">Camera area indicator</string>
     <string name="camera_pill_incoming_cd">New message from %1$s</string>

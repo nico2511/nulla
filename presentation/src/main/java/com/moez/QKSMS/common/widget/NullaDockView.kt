@@ -85,6 +85,10 @@ class NullaDockView @JvmOverloads constructor(
             segmentServices,
             context.getString(R.string.nulla_dock_services_tooltip)
         )
+        TooltipCompat.setTooltipText(
+            segmentCompose,
+            context.getString(R.string.nulla_dock_compose_tooltip),
+        )
 
         segmentMaintenant.setOnClickListener { selectMode(NullaDockMode.MAINTENANT) }
         segmentPersonnes.setOnClickListener { selectMode(NullaDockMode.PERSONNES) }
@@ -110,10 +114,25 @@ class NullaDockView @JvmOverloads constructor(
         bindBadge(badgeMaintenant, counts.maintenant)
         bindBadge(badgePersonnes, counts.personnes)
         bindBadge(badgeServices, counts.services)
+        segmentMaintenant.contentDescription =
+            segmentContentDescription(R.string.nulla_dock_maintenant_cd, counts.maintenant)
+        segmentPersonnes.contentDescription =
+            segmentContentDescription(R.string.nulla_dock_personnes_cd, counts.personnes)
+        segmentServices.contentDescription =
+            segmentContentDescription(R.string.nulla_dock_services_cd, counts.services)
+    }
+
+    private fun segmentContentDescription(labelRes: Int, unreadCount: Int): String {
+        val label = context.getString(labelRes)
+        return if (NullaDockBadges.shouldShowBadge(unreadCount)) {
+            context.getString(R.string.nulla_dock_cd_unread, label, unreadCount)
+        } else {
+            label
+        }
     }
 
     private fun bindBadge(label: QkTextView, count: Int) {
-        if (count <= 0) {
+        if (!NullaDockBadges.shouldShowBadge(count)) {
             label.isVisible = false
             return
         }
