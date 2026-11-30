@@ -1,7 +1,7 @@
 package dev.octoshrimpy.quik.billing
 
 /**
- * Pure UI state for the Quickdot Pro recap screen (unit-tested).
+ * Pure UI state for the Nulla Pro recap screen (unit-tested).
  */
 data class ProRecapScreenState(
     val statusTitle: String,

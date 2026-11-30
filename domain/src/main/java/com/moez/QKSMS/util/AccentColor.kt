@@ -59,7 +59,7 @@ const val WCAG_ACCENT_SURFACE_MIN_RATIO = 3.0
 
 /** Preset swatches shown on the theme screen (Signal first). */
 object AccentPresets {
-    const val SIGNAL = 0xFFE10600.toInt()
+    const val SIGNAL = 0xFFE8541E.toInt()
     const val COBALT = 0xFF2457C5.toInt()
     const val PINE = 0xFF1B7F4E.toInt()
     const val OXIDE = 0xFFC44914.toInt()

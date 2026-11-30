@@ -6,7 +6,7 @@ Quickdot habille vos SMS d’un style monochrome minimal en pointillés : formes
 • Interface Quickdot complète avec l’accent rouge partout
 • Envoi et réception de messages sans limite
 
-<b>Quickdot Pro</b> (achat unique sur Google Play)
+<b>Nulla Pro</b> (achat unique sur Google Play)
 • Couleur d’accent personnalisée dans toute l’application
 • Douze accents prédéfinis et sélecteur hex #RRGGBB avec contrôle de contraste
 • Accent par conversation (bulles, bouton Envoyer, règles, avatars, notifications)

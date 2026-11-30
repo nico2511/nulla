@@ -229,7 +229,6 @@ class MessagesAdapter @Inject constructor(
         val body: TextView
         val bubble: View
         val quote: View
-        val quoteRule: View
         val quoteName: TextView
         val quoteExcerpt: TextView
         val parts: androidx.recyclerview.widget.RecyclerView
@@ -248,7 +247,6 @@ class MessagesAdapter @Inject constructor(
             body = binding.body
             bubble = binding.bubble
             quote = binding.quote
-            quoteRule = binding.quoteRule
             quoteName = binding.quoteName
             quoteExcerpt = binding.quoteExcerpt
             parts = binding.parts
@@ -319,7 +317,6 @@ class MessagesAdapter @Inject constructor(
             body = binding.body
             bubble = binding.bubble
             quote = binding.quote
-            quoteRule = binding.quoteRule
             quoteName = binding.quoteName
             quoteExcerpt = binding.quoteExcerpt
             parts = binding.parts
@@ -468,7 +465,6 @@ class MessagesAdapter @Inject constructor(
 
         if (quoted != null) {
             quote.setVisible(true)
-            quoteRule.setBackgroundTint(accent)
             quoteName.text = quoted.name
             quoteExcerpt.text = quoted.excerpt
             if (isOutgoing) {

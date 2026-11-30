@@ -4,12 +4,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * PLAY BILLING HOOK — Quickdot Pro, 1 EUR, one-time unlock.
+ * PLAY BILLING HOOK — Nulla Pro, one-time unlock.
  *
  * Do not call [grant] or [revoke] from UI. The Play billing client calls
- * [grant] when Play reports `quickdot_pro` as PURCHASED and [revoke] when a
+ * [grant] when Play reports `nulla_pro` as PURCHASED and [revoke] when a
  * successful query does not (refund, no purchase, or still PENDING).
- * [Preferences.quickdotPro] is the offline cache: a failed or disconnected
+ * [Preferences.nullaPro] is the offline cache: a failed or disconnected
  * Play query must not clear it.
  *
  * SMS, MMS, notifications, and sending are never gated. Accent painting is
@@ -26,13 +26,13 @@ class ProBillingHook @Inject constructor(
 
     val enforcementEnabled: Boolean get() = enforcement.enabled
 
-    fun isUnlocked(): Boolean = prefs.quickdotPro.get()
+    fun isUnlocked(): Boolean = prefs.nullaPro.get()
 
     fun grant() {
-        prefs.quickdotPro.set(true)
+        prefs.nullaPro.set(true)
     }
 
     fun revoke() {
-        prefs.quickdotPro.set(false)
+        prefs.nullaPro.set(false)
     }
 }

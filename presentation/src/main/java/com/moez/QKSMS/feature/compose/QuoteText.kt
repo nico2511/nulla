@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2026 nico2511
  *
- * This file is part of Quickdot.
+ * This file is part of Nulla (fork of Quickdot).
  *
  * Quickdot is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by

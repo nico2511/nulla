@@ -53,7 +53,7 @@ class ProRecapPresenter @Inject constructor(
             )
 
         disposables += Observable.combineLatest(
-            prefs.quickdotPro.asObservable().startWith(prefs.quickdotPro.get()),
+            prefs.nullaPro.asObservable().startWith(prefs.nullaPro.get()),
             offer,
         ) { unlocked, state -> unlocked to state }
             .observeOn(AndroidSchedulers.mainThread())
