@@ -25,5 +25,13 @@ class RamsPaletteSpecTest {
         assertEquals(0xFF262624.toInt(), RamsPalette.DARK_SURFACE)
         assertEquals(0xFF3A3936.toInt(), RamsPalette.DARK_BORDER)
         assertEquals(0xFFECEBE6.toInt(), RamsPalette.DARK_INK)
+        assertEquals(0xFFB0B0B0.toInt(), RamsPalette.DARK_TEXT_META)
+        assertEquals(0xFFECEBE6.toInt(), RamsPalette.DARK_DOCK_INK)
+    }
+
+    @Test
+    fun lightMetaAndDockInk() {
+        assertEquals(0xFF5F5E58.toInt(), RamsPalette.LIGHT_TEXT_META)
+        assertEquals(0xFF1A1A18.toInt(), RamsPalette.LIGHT_DOCK_INK)
     }
 }

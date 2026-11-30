@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ramsBorder">#3A3936</color>
+    <color name="ramsTextMeta">#B0B0B0</color>
+    <color name="nullaDockInk">#ECEBE6</color>
     <color name="backgroundDark">#1C1C1A</color>
     <color name="surfaceDark">#262624</color>
     <color name="surfaceMuted">#3A3936</color>

@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.model.ComposeImeInsetsPolicy
 import dev.octoshrimpy.quik.model.EdgeToEdgeScrollPolicy
 import kotlin.math.max
 
@@ -48,7 +49,7 @@ object EdgeToEdge {
         val scrollContent = activity.findViewById<View>(R.id.contentView)
         when {
             activity.findViewById<View>(R.id.messageBackground) != null -> {
-                scrollContent?.let { applyBottomNavigationAndIme(it) }
+                scrollContent?.let { applyComposeBottomInsets(activity, it) }
             }
             scrollContent != null -> {
                 val density = scrollContent.resources.displayMetrics.density
@@ -91,6 +92,23 @@ object EdgeToEdge {
             insets
         }
         ViewCompat.requestApplyInsets(view)
+    }
+
+    private fun applyComposeBottomInsets(activity: Activity, root: View) {
+        val density = root.resources.displayMetrics.density
+        val baseBottom = (ComposeImeInsetsPolicy.ROOT_BOTTOM_BASE_DP * density).toInt()
+        val idleListPad = (ComposeImeInsetsPolicy.MESSAGE_LIST_PADDING_IDLE_DP * density).toInt()
+        val imeListPad = (ComposeImeInsetsPolicy.MESSAGE_LIST_PADDING_IME_DP * density).toInt()
+        val messageList = activity.findViewById<View>(R.id.messageList)
+        messageList?.updatePadding(bottom = idleListPad)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            v.updatePadding(bottom = baseBottom + max(nav, ime))
+            messageList?.updatePadding(bottom = if (ime > 0) imeListPad else idleListPad)
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     fun applyBottomNavigationAndIme(view: View, baseBottom: Int = view.paddingBottom) {

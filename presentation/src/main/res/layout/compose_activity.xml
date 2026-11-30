@@ -203,7 +203,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginBottom="12dp"
-        android:background="?android:attr/divider"
+        android:background="@color/ramsBorder"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@id/messageBackground"
         app:layout_goneMarginBottom="12dp" />
@@ -306,7 +306,7 @@
         android:id="@+id/scheduledSeparator"
         android:layout_width="0dp"
         android:layout_height="1dp"
-        android:background="?android:attr/divider"
+        android:background="@color/ramsBorder"
         app:layout_constraintBottom_toTopOf="@id/quoteBar"
         app:layout_constraintEnd_toEndOf="@id/messageBackground"
         app:layout_constraintStart_toStartOf="@id/messageBackground" />
@@ -466,7 +466,7 @@
         android:visibility="invisible"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@color/surfaceLight"
+        app:tint="?attr/nullaBubbleOutgoingText"
         tools:visibility="visible" />
 
     <ImageView
