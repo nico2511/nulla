@@ -3,6 +3,9 @@
  */
 package dev.octoshrimpy.quik.feature.camerapill
 
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import com.uber.autodispose.android.lifecycle.AndroidLifecycleScopeProvider
@@ -12,6 +15,9 @@ import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.repository.ConversationRepository
 import javax.inject.Inject
 
+/**
+ * Pastille dans le [android.view.Window.getDecorView] (plein écran), alignée sur le cutout écran.
+ */
 class CameraPillActivityDelegate @Inject constructor(
     private val bridge: CameraPillBridge,
     private val navigator: Navigator,
@@ -21,8 +27,25 @@ class CameraPillActivityDelegate @Inject constructor(
     private var overlay: CameraPillOverlay? = null
 
     fun attach(activity: AppCompatActivity) {
-        val pill = activity.findViewById<CameraPillOverlay>(R.id.cameraPillOverlay) ?: return
+        val decor = activity.window.decorView as ViewGroup
+        decor.findViewWithTag<ViewGroup>(TAG_OVERLAY)?.let { decor.removeView(it) }
+
+        val pill = CameraPillOverlay(activity).apply {
+            id = R.id.cameraPillOverlay
+            tag = TAG_OVERLAY
+            isClickable = false
+            isFocusable = false
+            clipChildren = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            elevation = 8f * resources.displayMetrics.density
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+        }
+        decor.addView(pill)
         overlay = pill
+
         val scope = AndroidLifecycleScopeProvider.from(activity, Lifecycle.Event.ON_DESTROY)
         pill.bind(
             bridge = bridge,
@@ -30,14 +53,24 @@ class CameraPillActivityDelegate @Inject constructor(
             onOpenThread = { threadId -> navigator.showConversation(threadId) },
             onReply = { threadId -> navigator.showConversation(threadId) },
             onOtpCopied = { threadId -> conversationRepo.dismissMaintenantOtp(threadId) },
-            onContentPadding = { /* insets EdgeToEdge only — no horizontal shrink */ },
+            onContentPadding = { /* EdgeToEdge only */ },
         )
         activity.lifecycle.addObserver(
             androidx.lifecycle.LifecycleEventObserver { _, event ->
-                if (event == Lifecycle.Event.ON_DESTROY) {
-                    pill.unbind()
+                when (event) {
+                    Lifecycle.Event.ON_DESTROY -> {
+                        pill.unbind()
+                        decor.removeView(pill)
+                        overlay = null
+                    }
+                    Lifecycle.Event.ON_RESUME -> pill.requestPlacementUpdate()
+                    else -> Unit
                 }
             },
         )
+    }
+
+    private companion object {
+        const val TAG_OVERLAY = "nulla_camera_pill_overlay"
     }
 }

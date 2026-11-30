@@ -11,6 +11,7 @@ import android.view.GestureDetector
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
@@ -21,6 +22,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.uber.autodispose.ScopeProvider
 import com.uber.autodispose.autoDisposable
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacement
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacementCalculator
 import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.camerapill.CameraPillController
@@ -39,12 +41,24 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private val binding = CameraPillOverlayBinding.inflate(LayoutInflater.from(context), this, true)
     private var bridge: CameraPillBridge? = null
-    private var placementCenterX: Int = 0
+    private var latestPlacement: CameraCutoutPlacement? = null
     private var openThread: ((Long) -> Unit)? = null
     private var replyThread: ((Long) -> Unit)? = null
     private var contentGuard: ((Int) -> Unit)? = null
     private var onOtpCopied: ((Long) -> Unit)? = null
     private var latest: CameraPillController.UiModel = CameraPillController.UiModel()
+    private var snackbarAnchor: View? = null
+
+    private val layoutChangeListener =
+        View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            ViewCompat.requestApplyInsets(this)
+        }
+
+    private val placementListener =
+        androidx.core.view.OnApplyWindowInsetsListener { v, insets ->
+        applyInsetsPlacement(v, insets)
+        insets
+    }
 
     init {
         isClickable = false
@@ -86,21 +100,43 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
-            val cutout = insets.displayCutout
-            val rects = cutout?.boundingRects.orEmpty().map {
-                CutoutRect(it.left, it.top, it.right, it.bottom)
-            }
-            val statusTop = insets.getInsets(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
-            ).top
-            val width = if (v.width > 0) v.width else resources.displayMetrics.widthPixels
-            val placement = CameraCutoutPlacementCalculator.compute(width, statusTop, rects)
-            placementCenterX = placement.pillCenterX
-            positionPill(placement.pillTop)
-            contentGuard?.invoke(placement.contentPaddingHorizontal)
-            insets
+        ViewCompat.setOnApplyWindowInsetsListener(this, placementListener)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        snackbarAnchor = (parent as? View)?.rootView?.findViewById(android.R.id.content)
+        addOnLayoutChangeListener(layoutChangeListener)
+        ViewCompat.requestApplyInsets(this)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeOnLayoutChangeListener(layoutChangeListener)
+        ViewCompat.setOnApplyWindowInsetsListener(this, null)
+        super.onDetachedFromWindow()
+    }
+
+    fun requestPlacementUpdate() {
+        ViewCompat.requestApplyInsets(this)
+    }
+
+    private fun applyInsetsPlacement(v: View, insets: WindowInsetsCompat) {
+        val cutout = insets.displayCutout
+        val rects = cutout?.boundingRects.orEmpty().map {
+            CutoutRect(it.left, it.top, it.right, it.bottom)
         }
+        val location = IntArray(2)
+        v.getLocationOnScreen(location)
+        val width = if (v.width > 0) v.width else resources.displayMetrics.widthPixels
+        val placement = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = rects,
+            overlayOriginScreenX = location[0],
+            overlayOriginScreenY = location[1],
+            overlayWidthPx = width,
+        )
+        latestPlacement = placement
+        positionPill(placement)
+        contentGuard?.invoke(placement.contentPaddingHorizontal)
     }
 
     fun bind(
@@ -155,6 +191,8 @@ class CameraPillOverlay @JvmOverloads constructor(
             )
             true
         }
+
+        requestPlacementUpdate()
     }
 
     fun unbind() {
@@ -165,39 +203,46 @@ class CameraPillOverlay @JvmOverloads constructor(
     private fun copyOtp(code: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         clipboard.setPrimaryClip(ClipData.newPlainText("otp", code))
-        Snackbar.make(this, R.string.camera_pill_copied_cd, Snackbar.LENGTH_SHORT).show()
+        val anchor = snackbarAnchor?.takeIf { it.isAttachedToWindow } ?: this
+        Snackbar.make(anchor, R.string.camera_pill_copied_cd, Snackbar.LENGTH_SHORT).show()
         bridge?.dispatch(CameraPillEvent.OtpCopied)
         latest.threadId.takeIf { it != 0L }?.let { onOtpCopied?.invoke(it) }
     }
 
-    private fun positionPill(top: Int) {
+    private fun positionPill(placement: CameraCutoutPlacement) {
+        val size = placement.ringDiameterPx
+        val left = (placement.centerXInOverlay - size / 2f).roundToInt()
+        val top = (placement.centerYInOverlay - size / 2f).roundToInt()
+
         binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
             gravity = Gravity.TOP or Gravity.START
-            width = ViewGroup.LayoutParams.WRAP_CONTENT
-            height = resources.getDimensionPixelSize(R.dimen.camera_pill_touch_height)
-            topMargin = top
-            leftMargin = 0
+            width = size
+            height = size
+            leftMargin = left.coerceAtLeast(0)
+            topMargin = top.coerceAtLeast(0)
         }
+        binding.cameraPillRing.updateLayoutParams<LayoutParams> {
+            width = ViewGroup.LayoutParams.MATCH_PARENT
+            height = ViewGroup.LayoutParams.MATCH_PARENT
+        }
+
         binding.cameraPillTouch.post {
-            val half = binding.cameraPillTouch.width / 2
-            binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
-                leftMargin = (placementCenterX - half).coerceAtLeast(0)
-            }
+            val cardTop = top + size + 8.dp
             binding.cameraPillCard.updateLayoutParams<LayoutParams> {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                topMargin = top + binding.cameraPillTouch.height + 8.dp
+                topMargin = cardTop.coerceAtLeast(0)
             }
         }
     }
 
     private fun render(model: CameraPillController.UiModel) {
-        updateOverlayFootprint(model.phase == CameraPillController.Phase.EXPANDED_CARD)
+        binding.cameraPillDismissScrim.isVisible =
+            model.phase == CameraPillController.Phase.EXPANDED_CARD
         binding.cameraPillBanner.isVisible = false
         binding.cameraPillOtpRow.isVisible = false
         binding.cameraPillSentCheck.isVisible = false
         binding.cameraPillSendProgress.isVisible = false
         binding.cameraPillCard.isVisible = false
-        binding.cameraPillDismissScrim.isVisible = false
         binding.cameraPillDot.isVisible = true
 
         when (model.phase) {
@@ -251,24 +296,12 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillRing.isVisible = false
                 binding.cameraPillBanner.isVisible = true
                 binding.cameraPillDot.isVisible = false
-                binding.cameraPillDismissScrim.isVisible = true
                 binding.cameraPillCard.isVisible = true
                 binding.cameraPillPreview.text = model.preview
                 binding.cameraPillReply.text = model.replyLabel
             }
         }
-    }
-
-  private fun updateOverlayFootprint(fullScreenScrim: Boolean) {
-        val parentParams = layoutParams as? MarginLayoutParams ?: return
-        if (fullScreenScrim) {
-            parentParams.width = LayoutParams.MATCH_PARENT
-            parentParams.height = LayoutParams.MATCH_PARENT
-        } else {
-            parentParams.width = LayoutParams.WRAP_CONTENT
-            parentParams.height = LayoutParams.WRAP_CONTENT
-        }
-        layoutParams = parentParams
+        latestPlacement?.let { positionPill(it) }
     }
 
     private val Int.dp: Int

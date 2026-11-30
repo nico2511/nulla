@@ -6,30 +6,66 @@ import org.junit.Test
 
 class CameraCutoutPlacementTest {
 
+    /** Nothing Phone 3a — cutout centré type bounding rect (1080 px large). */
+  private val nothing3aCutout = CutoutRect(left = 505, top = 0, right = 575, bottom = 40)
+
     @Test
-    fun withCutout_centersOnHole_andSymmetricPadding() {
-        val cutout = CutoutRect(left = 460, top = 0, right = 580, bottom = 80)
+    fun nothingPhone3a_centersOnCutoutRect_inOverlayCoordinates() {
         val placement = CameraCutoutPlacementCalculator.compute(
-            windowWidth = 1080,
-            statusBarTopInset = 80,
-            cutoutRects = listOf(cutout),
+            cutoutRects = listOf(nothing3aCutout),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
+            ringMarginPx = CameraCutoutPlacementCalculator.RING_MARGIN_PX,
         )
-        assertEquals(520, placement.pillCenterX)
-        assertEquals(0, placement.pillTop)
-        assertEquals(cutout, placement.cutout)
+        assertEquals(540f, placement.centerXInOverlay, 0.01f)
+        assertEquals(20f, placement.centerYInOverlay, 0.01f)
+        assertEquals(70 + CameraCutoutPlacementCalculator.RING_MARGIN_PX, placement.ringDiameterPx)
+        assertEquals(nothing3aCutout, placement.cutout)
         assertEquals(0, placement.contentPaddingHorizontal)
     }
 
     @Test
-    fun withoutCutout_fallsBackBelowStatusBar() {
+    fun nothingPhone3a_subtractsOverlayScreenOrigin() {
         val placement = CameraCutoutPlacementCalculator.compute(
-            windowWidth = 1080,
-            statusBarTopInset = 72,
-            cutoutRects = emptyList(),
+            cutoutRects = listOf(nothing3aCutout),
+            overlayOriginScreenX = 12,
+            overlayOriginScreenY = 36,
+            overlayWidthPx = 1080,
         )
-        assertEquals(540, placement.pillCenterX)
-        assertEquals(72, placement.pillTop)
-        assertNull(placement.cutout)
+        assertEquals(528f, placement.centerXInOverlay, 0.01f)
+        assertEquals(-16f, placement.centerYInOverlay, 0.01f)
+    }
+
+    @Test
+    fun withCutout_noSymmetricHorizontalPadding() {
+        val cutout = CutoutRect(left = 460, top = 0, right = 580, bottom = 80)
+        val placement = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = listOf(cutout),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
+        )
+        assertEquals(520f, placement.centerXInOverlay, 0.01f)
+        assertEquals(40f, placement.centerYInOverlay, 0.01f)
+        assertEquals(120 + CameraCutoutPlacementCalculator.RING_MARGIN_PX, placement.ringDiameterPx)
         assertEquals(0, placement.contentPaddingHorizontal)
+    }
+
+    @Test
+    fun withoutCutout_fallsBackToOverlayTopCenter() {
+        val placement = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = emptyList(),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
+        )
+        assertEquals(540f, placement.centerXInOverlay, 0.01f)
+        assertEquals(
+            CameraCutoutPlacementCalculator.PILL_MIN_TOUCH_PX_FALLBACK / 2f,
+            placement.centerYInOverlay,
+            0.01f,
+        )
+        assertNull(placement.cutout)
     }
 }

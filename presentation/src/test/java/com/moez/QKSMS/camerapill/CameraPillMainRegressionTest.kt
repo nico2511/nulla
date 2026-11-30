@@ -1,6 +1,7 @@
 package dev.octoshrimpy.quik.camerapill
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -13,27 +14,36 @@ class CameraPillMainRegressionTest {
     @Test
     fun cutoutPlacement_doesNotShrinkToolbarWithSymmetricPadding() {
         val placement = CameraCutoutPlacementCalculator.compute(
-            windowWidth = 1080,
-            statusBarTopInset = 80,
             cutoutRects = listOf(CutoutRect(left = 460, top = 0, right = 580, bottom = 80)),
+            overlayOriginScreenX = 0,
+            overlayOriginScreenY = 0,
+            overlayWidthPx = 1080,
         )
         assertEquals(0, placement.contentPaddingHorizontal)
-        assertTrue(placement.contentPaddingHorizontal < 108) // well below one inch of pad
     }
 
     @Test
-    fun mainActivity_overlayIsWrapContentNotFullScreen() {
-        val layout = File("src/main/res/layout/main_activity.xml")
-            .let { path ->
-                val fromPresentation = File(System.getProperty("user.dir") ?: ".")
-                if (fromPresentation.name == "presentation") path else File("presentation/$path")
-            }
-        val xml = layout.readText()
-        assertTrue(
-            "camera pill must not fill the whole main screen",
-            xml.contains("android:id=\"@+id/cameraPillOverlay\"") &&
-                xml.contains("android:layout_width=\"wrap_content\"") &&
-                !xml.contains("@+id/cameraPillOverlay\"\n            android:layout_width=\"0dp\""),
+    fun mainLayouts_noInlineCameraPillOverlay() {
+        val base = File(System.getProperty("user.dir") ?: ".")
+        val presentationRoot = if (base.name == "presentation") base else File(base, "presentation")
+        listOf("main_activity.xml", "compose_activity.xml").forEach { name ->
+            val xml = File(presentationRoot, "src/main/res/layout/$name").readText()
+            assertFalse(
+                "$name must not embed cameraPillOverlay (DecorView host)",
+                xml.contains("@+id/cameraPillOverlay"),
+            )
+        }
+    }
+
+    @Test
+    fun delegateSource_attachesToDecorView() {
+        val base = File(System.getProperty("user.dir") ?: ".")
+        val path = File(
+            if (base.name == "presentation") base else File(base, "presentation"),
+            "src/main/java/com/moez/QKSMS/feature/camerapill/CameraPillActivityDelegate.kt",
         )
+        val source = path.readText()
+        assertTrue(source.contains("window.decorView"))
+        assertTrue(source.contains("MATCH_PARENT"))
     }
 }

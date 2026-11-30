@@ -5,54 +5,76 @@ package dev.octoshrimpy.quik.camerapill
 
 /**
  * Géométrie de la pastille caméra (sans dépendance View).
+ * [CutoutRect] est en coordonnées écran / fenêtre (comme [android.view.DisplayCutout.getBoundingRects]).
  */
 data class CutoutRect(
     val left: Int,
     val top: Int,
     val right: Int,
     val bottom: Int,
-)
+) {
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+    val centerX: Float get() = (left + right) / 2f
+    val centerY: Float get() = (top + bottom) / 2f
+}
 
 data class CameraCutoutPlacement(
-    val pillCenterX: Int,
-    val pillTop: Int,
+    /** Centre pastille dans le repère de l'overlay (px). */
+    val centerXInOverlay: Float,
+    val centerYInOverlay: Float,
+    /** Diamètre de l'anneau repos = largeur du rect cutout + marge fixe. */
+    val ringDiameterPx: Int,
     val cutout: CutoutRect?,
-    /**
-     * Marge horizontale éventuelle pour le contenu sous la barre d'état.
-     * La pastille flotte dans le cutout : le reste de l'écran ne doit pas être rétréci
-     * par max(marge gauche, marge droite) des deux côtés (régression toolbar/liste vide).
-     */
-    val contentPaddingHorizontal: Int,
+    val contentPaddingHorizontal: Int = 0,
 )
 
 object CameraCutoutPlacementCalculator {
 
     const val PILL_MIN_TOUCH_PX_FALLBACK = 48
 
-    fun compute(
-        windowWidth: Int,
-        statusBarTopInset: Int,
-        cutoutRects: List<CutoutRect>,
-    ): CameraCutoutPlacement {
-        val topCutout = cutoutRects
-            .filter { it.bottom > 0 && it.top <= statusBarTopInset + 80 }
-            .minByOrNull { it.top }
+    /** Marge fixe autour du trou (px), en plus de la largeur du bounding rect. */
+    const val RING_MARGIN_PX = 8
 
-        if (topCutout != null) {
-            val centerX = (topCutout.left + topCutout.right) / 2
+    /**
+     * @param overlayOriginScreenX [View.getLocationOnScreen] X de l'overlay
+     * @param overlayOriginScreenY [View.getLocationOnScreen] Y de l'overlay
+     */
+    fun compute(
+        cutoutRects: List<CutoutRect>,
+        overlayOriginScreenX: Int,
+        overlayOriginScreenY: Int,
+        overlayWidthPx: Int,
+        ringMarginPx: Int = RING_MARGIN_PX,
+        minTouchPx: Int = PILL_MIN_TOUCH_PX_FALLBACK,
+    ): CameraCutoutPlacement {
+        val cutout = selectCameraCutout(cutoutRects)
+
+        if (cutout != null) {
+            val ringDiameter = (cutout.width + ringMarginPx).coerceAtLeast(minTouchPx)
             return CameraCutoutPlacement(
-                pillCenterX = centerX,
-                pillTop = topCutout.top,
-                cutout = topCutout,
+                centerXInOverlay = cutout.centerX - overlayOriginScreenX,
+                centerYInOverlay = cutout.centerY - overlayOriginScreenY,
+                ringDiameterPx = ringDiameter,
+                cutout = cutout,
                 contentPaddingHorizontal = 0,
             )
         }
 
+        val centerX = overlayWidthPx / 2f
+        val centerY = minTouchPx / 2f
         return CameraCutoutPlacement(
-            pillCenterX = windowWidth / 2,
-            pillTop = statusBarTopInset,
+            centerXInOverlay = centerX,
+            centerYInOverlay = centerY,
+            ringDiameterPx = minTouchPx,
             cutout = null,
             contentPaddingHorizontal = 0,
         )
     }
+
+    /** Cutout le plus haut (trou caméra frontal typique). */
+    fun selectCameraCutout(rects: List<CutoutRect>): CutoutRect? =
+        rects
+            .filter { it.width > 0 && it.height > 0 }
+            .minByOrNull { it.top }
 }
