@@ -17,6 +17,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.updatePadding
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.model.EdgeToEdgeScrollPolicy
 import kotlin.math.max
 
 object EdgeToEdge {
@@ -44,8 +45,23 @@ object EdgeToEdge {
             applyNavigationBarInsets(dock, baseBottom)
         }
         applyDrawerInsets(activity)
-        if (activity.findViewById<View>(R.id.messageBackground) != null) {
-            activity.findViewById<View>(R.id.contentView)?.let { applyBottomNavigationAndIme(it) }
+        val scrollContent = activity.findViewById<View>(R.id.contentView)
+        when {
+            activity.findViewById<View>(R.id.messageBackground) != null -> {
+                scrollContent?.let { applyBottomNavigationAndIme(it) }
+            }
+            scrollContent != null -> {
+                val density = scrollContent.resources.displayMetrics.density
+                val baseBottom = (8 * density).toInt()
+                applyBottomNavigationAndIme(scrollContent, baseBottom)
+            }
+        }
+        val hasDock = activity.findViewById<View>(R.id.nullaDock) != null
+        if (EdgeToEdgeScrollPolicy.appliesRecyclerBottomInset(hasDock)) {
+            activity.findViewById<View>(R.id.recyclerView)?.let { list ->
+                val baseBottom = (8 * list.resources.displayMetrics.density).toInt()
+                applyBottomNavigationAndIme(list, baseBottom)
+            }
         }
     }
 

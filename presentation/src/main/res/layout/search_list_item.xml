@@ -24,7 +24,12 @@
     android:layout_height="wrap_content"
     android:background="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:minHeight="76dp"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp">
 
     <androidx.constraintlayout.widget.Group
         android:id="@+id/resultsHeader"
@@ -38,7 +43,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="?android:attr/divider"
+        android:background="@color/ramsBorder"
         app:layout_constraintTop_toTopOf="parent" />
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -46,12 +51,12 @@
         style="@style/TextStamp"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="4dp"
         android:layout_marginTop="16dp"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="4dp"
         android:text="@string/main_message_results_title"
         android:textAllCaps="true"
-        android:textColor="?android:attr/textColorSecondary"
+        android:textColor="@color/ramsTextMeta"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/resultsSeparator"
@@ -59,8 +64,8 @@
 
     <dev.octoshrimpy.quik.common.widget.GroupAvatarView
         android:id="@+id/avatars"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:layout_gravity="top"
         android:layout_marginStart="12dp"
         android:layout_marginTop="8dp"
@@ -73,7 +78,9 @@
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/title"
-        style="@style/TextPrimary"
+        android:fontFamily="@font/inter_medium"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="15.5sp"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
@@ -87,7 +94,9 @@
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/snippet"
-        style="@style/TextSecondary"
+        android:fontFamily="@font/inter"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="14sp"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
@@ -102,11 +111,13 @@
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/date"
-        style="@style/TextTertiary"
+        style="@style/TextStamp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="16dp"
+        android:layout_marginEnd="4dp"
         android:gravity="center_vertical"
+        android:textColor="@color/ramsTextMeta"
+        android:textSize="11.5sp"
         app:layout_constraintBottom_toBottomOf="@id/title"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="100"
