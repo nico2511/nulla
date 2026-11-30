@@ -28,8 +28,7 @@ enum class InboxBucket(val persistedValue: Int) {
 
 object ConversationInboxClassifier {
 
-    private const val SHORT_CODE_MAX_DIGITS = 6
-    private val RECENT_SERVICE_WINDOW_MS = 7L * 24 * 60 * 60 * 1000
+    const val SHORT_CODE_MAX_DIGITS = 6
 
     /**
      * Règle produit : les groupes restent toujours dans Personnes.
@@ -69,20 +68,21 @@ object ConversationInboxClassifier {
         return classifyAutomatically(conversation)
     }
 
-    fun appearsInMaintenant(
-        conversation: Conversation,
-        nowMillis: Long = System.currentTimeMillis(),
-    ): Boolean {
-        val bucket = effectiveBucket(conversation)
-        return when (bucket) {
-            InboxBucket.SERVICES -> {
-                val date = conversation.date
-                date > 0 && date >= nowMillis - RECENT_SERVICE_WINDOW_MS
-            }
-            InboxBucket.PEOPLE -> conversation.unread && !conversation.me
-            InboxBucket.NONE -> false
+    fun lastMessageIsIncoming(conversation: Conversation): Boolean =
+        conversation.lastMessage != null && !conversation.me
+
+    /**
+     * Maintenant : non lu, ou dernier message reçu (la personne attend une réponse).
+     */
+    fun appearsInMaintenant(conversation: Conversation): Boolean {
+        if (conversation.lastMessage == null) {
+            return false
         }
+        return appearsInMaintenant(conversation.unread, conversation.me)
     }
+
+    fun appearsInMaintenant(unread: Boolean, lastMessageFromMe: Boolean): Boolean =
+        unread || !lastMessageFromMe
 
     fun isAlphanumericSender(address: String): Boolean =
         address.any { it.isLetter() }

@@ -111,7 +111,10 @@ class MainViewModel @Inject constructor(
     )
 
     private fun inboxData(dockMode: NullaDockMode) =
-        conversationRepo.getConversations(prefs.unreadAtTop.get(), dockMode = dockMode)
+        conversationRepo.getConversations(
+            unreadAtTop = prefs.unreadAtTop.get() && dockMode != NullaDockMode.MAINTENANT,
+            dockMode = dockMode,
+        )
 
     private fun refreshDockBadges() {
         newState { copy(dockBadges = loadDockBadges()) }

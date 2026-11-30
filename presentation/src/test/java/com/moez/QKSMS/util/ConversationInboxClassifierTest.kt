@@ -23,6 +23,20 @@ class ConversationInboxClassifierTest {
     }
 
     @Test
+    fun shortCode_maxSixDigits() {
+        assertEquals(6, ConversationInboxClassifier.SHORT_CODE_MAX_DIGITS)
+        assertTrue(ConversationInboxClassifier.isShortCode("123456"))
+        assertFalse(ConversationInboxClassifier.isShortCode("1234567"))
+    }
+
+    @Test
+    fun maintenant_unreadOrLastMessageReceived() {
+        assertTrue(ConversationInboxClassifier.appearsInMaintenant(unread = true, lastMessageFromMe = true))
+        assertTrue(ConversationInboxClassifier.appearsInMaintenant(unread = false, lastMessageFromMe = false))
+        assertFalse(ConversationInboxClassifier.appearsInMaintenant(unread = false, lastMessageFromMe = true))
+    }
+
+    @Test
     fun classifyAddress_rules() {
         assertEquals(InboxBucket.SERVICES, classifyAddress("COLISSIMO", hasContact = false))
         assertEquals(InboxBucket.SERVICES, classifyAddress("38601", hasContact = false))

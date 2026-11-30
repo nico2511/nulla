@@ -62,10 +62,13 @@ import dev.octoshrimpy.quik.interactor.MarkRead
 import dev.octoshrimpy.quik.interactor.SendExistingMessage
 import dev.octoshrimpy.quik.interactor.SaveImage
 import dev.octoshrimpy.quik.interactor.SendNewMessage
+import dev.octoshrimpy.quik.interactor.SetConversationInboxBucket
 import dev.octoshrimpy.quik.manager.ActiveConversationManager
 import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.ConversationInboxClassifier
+import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.model.Recipient
@@ -132,6 +135,7 @@ class ComposeViewModel @Inject constructor(
     private val subscriptionManager: SubscriptionManagerCompat,
     private val saveImage: SaveImage,
     private val proBillingHook: ProBillingHook,
+    private val setConversationInboxBucket: SetConversationInboxBucket,
 ) : QkViewModel<ComposeView, ComposeState>(ComposeState(
         editingMode = threadId == 0L && addresses.isEmpty(),
         threadId = threadId,
@@ -248,6 +252,20 @@ class ComposeViewModel @Inject constructor(
                 .subscribe { title -> newState { copy(conversationtitle = title) } }
 
         disposables += conversation
+            .map { conv ->
+                val canReclassify = !ConversationInboxClassifier.isGroupConversation(conv)
+                val effective = ConversationInboxClassifier.effectiveBucket(conv)
+                Pair(
+                    canReclassify && effective == InboxBucket.SERVICES,
+                    canReclassify && effective == InboxBucket.PEOPLE,
+                )
+            }
+            .distinctUntilChanged()
+            .subscribe { (moveToPeople, moveToServices) ->
+                newState { copy(moveToPeople = moveToPeople, moveToServices = moveToServices) }
+            }
+
+        disposables += conversation
                 .map { conversation -> conversation.id }
                 .distinctUntilChanged()
                 .withLatestFrom(state) { id, state -> messageRepo.getMessages(id, state.query) }
@@ -308,6 +326,8 @@ class ComposeViewModel @Inject constructor(
                 val hasAny = liveResults.isNotEmpty()
                 newState { copy(hasScheduledMessages = hasAny) }
             }
+
+        disposables += setConversationInboxBucket
 
         // actions
         if (mode == "scheduling")
@@ -419,6 +439,30 @@ class ComposeViewModel @Inject constructor(
                 .withLatestFrom(conversation) { _, conversation -> conversation }
                 .autoDisposable(view.scope())
                 .subscribe { conversation -> navigator.showConversationInfo(conversation.id) }
+
+        view.optionsItemIntent
+            .filter { it == R.id.move_to_people }
+            .withLatestFrom(conversation) { _, conversation -> conversation }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { conversation ->
+                setConversationInboxBucket.execute(
+                    SetConversationInboxBucket.Params(listOf(conversation.id), InboxBucket.PEOPLE)
+                )
+            }
+
+        view.optionsItemIntent
+            .filter { it == R.id.move_to_services }
+            .withLatestFrom(conversation) { _, conversation -> conversation }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { conversation ->
+                setConversationInboxBucket.execute(
+                    SetConversationInboxBucket.Params(listOf(conversation.id), InboxBucket.SERVICES)
+                )
+            }
 
         // Copy the message contents
         view.optionsItemIntent
