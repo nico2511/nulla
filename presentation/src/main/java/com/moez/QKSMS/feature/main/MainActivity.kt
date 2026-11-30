@@ -300,8 +300,7 @@ class MainActivity : QkThemedActivity(), MainView {
             binding.maintenantChrome.maintenantSectionCount.text = chrome.peopleWaiting.toString()
             maintenantChromeBinder.bind(binding.maintenantChrome, chrome, binding.root)
             val hasSurface = chrome.otpCards.isNotEmpty() ||
-                chrome.peopleWaiting > 0 ||
-                chrome.calmTiles.isNotEmpty()
+                chrome.peopleWaiting > 0
             if (hasSurface && maintenantAdapter.itemCount == 0) {
                 binding.empty.isVisible = false
             }

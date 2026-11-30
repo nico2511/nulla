@@ -15,6 +15,7 @@ import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.databinding.MaintenantInboxChromeBinding
+import dev.octoshrimpy.quik.model.MaintenantCalmStripPolicy
 import dev.octoshrimpy.quik.model.MaintenantCalmTile
 import dev.octoshrimpy.quik.model.MaintenantOtpCard
 import dev.octoshrimpy.quik.model.MaintenantOtpFormatting
@@ -31,7 +32,15 @@ class MaintenantInboxChromeBinder @Inject constructor(
 
     fun bind(binding: MaintenantInboxChromeBinding, chrome: MaintenantChrome, snackbarAnchor: android.view.View) {
         bindOtpStack(binding, chrome.otpCards, snackbarAnchor)
-        bindCalmStrip(binding, chrome.calmTiles)
+        val calmTiles = if (MaintenantCalmStripPolicy.shouldShowCalmStrip(
+                chrome.peopleWaiting,
+                chrome.otpCards.size,
+            )) {
+            chrome.calmTiles
+        } else {
+            emptyList()
+        }
+        bindCalmStrip(binding, calmTiles)
     }
 
     private fun bindOtpStack(

@@ -47,6 +47,7 @@ import dev.octoshrimpy.quik.common.widget.NullaDockView
 import dev.octoshrimpy.quik.model.ConversationInboxClassifier
 import dev.octoshrimpy.quik.model.EmojiSyncNeeded
 import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.MaintenantCalmStripPolicy
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.SyncLog
 import dev.octoshrimpy.quik.repository.ConversationRepository
@@ -124,13 +125,22 @@ class MainViewModel @Inject constructor(
         val peopleWaiting = conversationRepo.countMaintenantInBucket(InboxBucket.PEOPLE)
         val serviceSignals = conversationRepo.countMaintenantInBucket(InboxBucket.SERVICES)
         val servicesSorted = conversationRepo.countDockBadge(NullaDockMode.SERVICES)
+        val otpCards = conversationRepo.snapshotMaintenantOtpCards()
+        val calmTiles = if (MaintenantCalmStripPolicy.shouldShowCalmStrip(
+                peopleWaiting,
+                otpCards.size,
+            )) {
+            conversationRepo.snapshotMaintenantCalmTiles()
+        } else {
+            emptyList()
+        }
         return MaintenantChrome(
             dateLabel = dateLabel,
             serviceSignals = serviceSignals,
             peopleWaiting = peopleWaiting,
             servicesSorted = servicesSorted,
-            otpCards = conversationRepo.snapshotMaintenantOtpCards(),
-            calmTiles = conversationRepo.snapshotMaintenantCalmTiles(),
+            otpCards = otpCards,
+            calmTiles = calmTiles,
         )
     }
 
