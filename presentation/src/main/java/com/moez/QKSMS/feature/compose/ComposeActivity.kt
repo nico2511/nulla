@@ -536,15 +536,27 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.toolbarTitle.ellipsize = TextUtils.TruncateAt.END
         }
 
-        binding.toolbarSubtitle.setVisible(state.query.isNotEmpty())
-        binding.toolbarSubtitle.text = getString(R.string.compose_subtitle_results, state.searchSelectionPosition,
-            state.searchResults)
+        val conversation = state.messages?.first?.takeIf { it.isValid }
+        val recipient = conversation?.recipients?.takeIf { it.isValid && it.size == 1 }?.firstOrNull()
+
+        val showSearchSubtitle = state.query.isNotEmpty()
+        val showAddressSubtitle = !state.editingMode &&
+            state.selectedMessages == 0 &&
+            state.query.isEmpty() &&
+            recipient != null
+        binding.toolbarSubtitle.setVisible(showSearchSubtitle || showAddressSubtitle)
+        binding.toolbarSubtitle.text = when {
+            showSearchSubtitle -> getString(
+                R.string.compose_subtitle_results,
+                state.searchSelectionPosition,
+                state.searchResults,
+            )
+            showAddressSubtitle -> recipient!!.address
+            else -> ""
+        }
 
         binding.toolbarTitle.setVisible(!state.editingMode)
         binding.chips.setVisible(state.editingMode)
-
-        val conversation = state.messages?.first?.takeIf { it.isValid }
-        val recipient = conversation?.recipients?.takeIf { it.isValid && it.size == 1 }?.firstOrNull()
         val showAvatar = recipient != null && !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
         binding.toolbarAvatar.setVisible(showAvatar)
         if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)

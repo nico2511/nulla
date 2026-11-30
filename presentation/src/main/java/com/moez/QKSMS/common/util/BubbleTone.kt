@@ -5,6 +5,7 @@
 package dev.octoshrimpy.quik.common.util
 
 import android.graphics.Color
+import dev.octoshrimpy.quik.theme.RamsPalette
 import dev.octoshrimpy.quik.util.accentContrastRatio
 import kotlin.math.max
 import kotlin.math.min
@@ -17,13 +18,13 @@ object BubbleTone {
      * Outgoing bubble: blend page-tinted base toward accent; dark/muted, not a flat accent swatch.
      */
     fun outgoingFill(accent: Int, night: Boolean): Int {
-        val base = if (night) 0xFF1B1B1B.toInt() else 0xFFF3F3F3.toInt()
+        val base = if (night) RamsPalette.DARK_INK else RamsPalette.LIGHT_INK
         return blendTowardReadableBody(base, accent)
     }
 
-    /** Incoming bubble body when using a custom accent: neutral fill (readable with theme primary). */
+    /** Incoming bubble body when using a custom accent: neutral Rams surface. */
     fun incomingFill(night: Boolean): Int =
-        if (night) 0xFF2A2A2A.toInt() else 0xFFF3F3F3.toInt()
+        if (night) RamsPalette.DARK_SURFACE else RamsPalette.LIGHT_SURFACE
 
     /** Body text on an outgoing bubble fill, at least [MIN_BODY_CONTRAST] when possible. */
     fun bodyTextForOutgoingFill(fill: Int): Int {

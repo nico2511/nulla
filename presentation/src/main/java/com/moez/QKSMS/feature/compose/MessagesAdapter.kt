@@ -374,6 +374,7 @@ class MessagesAdapter @Inject constructor(
 
         timestamp.apply {
             text = dateFormatter.getMessageTimestamp(message.date)
+                .uppercase(context.resources.configuration.locales[0])
             setVisible(
                     ((message.date - (previous?.date ?: 0))
                         .millisecondsToMinutes() >= BubbleUtils.TIMESTAMP_THRESHOLD) ||
@@ -451,7 +452,7 @@ class MessagesAdapter @Inject constructor(
                     isOutgoing && customOutgoingInk != null ->
                         customOutgoingInk
                     isOutgoing ->
-                        context.getColorCompat(R.color.bubbleOutgoingText)
+                        context.resolveThemeColor(R.attr.nullaBubbleOutgoingText)
                     // Body text stays the theme primary so it clears AA on the page.
                     else -> context.resolveThemeColor(android.R.attr.textColorPrimary)
                 })
@@ -464,7 +465,7 @@ class MessagesAdapter @Inject constructor(
             quoteExcerpt.text = quoted.excerpt
             if (isOutgoing) {
                 val ink = customOutgoingInk
-                    ?: context.getColorCompat(R.color.bubbleOutgoingText)
+                    ?: context.resolveThemeColor(R.attr.nullaBubbleOutgoingText)
                 quoteName.setTextColor(ink)
                 quoteExcerpt.setTextColor(ink.withAlpha(0xB3))
             } else {
@@ -491,7 +492,7 @@ class MessagesAdapter @Inject constructor(
                     isOutgoing && customOutgoingFill != null ->
                         setBackgroundTint(customOutgoingFill)
                     isOutgoing ->
-                        setBackgroundTint(context.getColorCompat(R.color.bubbleOutgoing))
+                        setBackgroundTint(context.resolveThemeColor(R.attr.nullaBubbleOutgoingFill))
                     bubbleCustom ->
                         setBackgroundTint(BubbleTone.incomingFill(night))
                 }
@@ -545,8 +546,8 @@ class MessagesAdapter @Inject constructor(
         speaker: Int
     ) {
         val quiet = context.resolveThemeColor(android.R.attr.textColorTertiary)
-        val failed = colors.accentForThread(message.threadId)
-        val delivered = context.getColorCompat(R.color.ramsGreen)
+        val failed = context.resolveThemeColor(R.attr.nullaStatusFailed)
+        val delivered = context.resolveThemeColor(R.attr.nullaStatusPositive)
         val groupName = !message.isMe() && (conversation?.recipients?.size ?: 0) > 1
         statusView.apply {
             setTextColor(when {
@@ -641,7 +642,7 @@ class MessagesAdapter @Inject constructor(
     }
 
     private fun dateRule(tint: Int): Drawable? {
-        return ContextCompat.getDrawable(context, R.drawable.dotted_rule_fine)?.mutate()?.also {
+        return ContextCompat.getDrawable(context, R.drawable.date_rule_line)?.mutate()?.also {
             it.setTint(tint)
             it.alpha = 140
         }

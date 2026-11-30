@@ -199,14 +199,24 @@
         app:layout_goneMarginBottom="12dp" />
 
     <View
+        android:id="@+id/composeInputTray"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="?attr/nullaComposePaper"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@id/attach" />
+
+    <View
         android:id="@+id/messageBackground"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="12dp"
         android:layout_marginEnd="8dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/rounded_rectangle_4dp"
-        android:backgroundTint="?attr/bubbleColor"
+        android:background="@drawable/compose_message_field"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/send"
         app:layout_constraintStart_toEndOf="@id/attach"
@@ -429,14 +439,14 @@
         android:layout_height="44dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/square_key"
-        android:backgroundTint="@color/accent"
+        android:backgroundTint="?attr/nullaBubbleOutgoingFill"
         android:contentDescription="@string/compose_send_cd"
         android:padding="10dp"
         android:src="@drawable/ic_send_black_24dp"
         android:visibility="invisible"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@color/white"
+        app:tint="?attr/nullaBubbleOutgoingText"
         tools:visibility="visible" />
 
     <ImageView
@@ -445,14 +455,14 @@
         android:layout_height="44dp"
         android:layout_marginEnd="8dp"
         android:background="@drawable/square_key"
-        android:backgroundTint="@color/accent"
+        android:backgroundTint="?attr/nullaBubbleOutgoingFill"
         android:contentDescription="@string/scheduled_send_cd"
         android:src="@drawable/ic_schedule_send_black_24dp"
         android:padding="10dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@color/white"
+        app:tint="?attr/nullaBubbleOutgoingText"
         tools:visibility="visible" />
 
     <androidx.appcompat.widget.Toolbar
@@ -488,25 +498,15 @@
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/toolbarTitle"
-                style="@style/ToolbarText"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:fontFamily="@font/inter_bold"
-                android:maxLines="1"
-                android:textAllCaps="true"
+                style="@style/ToolbarComposeTitle"
                 android:textDirection="ltr"
-                android:textStyle="bold"
-                app:fontFamily="@font/inter_bold"
                 tools:text="Moez Bhatti" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/toolbarSubtitle"
-                style="@style/ToolbarText"
-                android:textAllCaps="true"
-                android:textColor="?android:attr/textColorTertiary"
+                style="@style/ToolbarComposeSubtitle"
                 android:visibility="gone"
-                app:textSize="secondary"
-                tools:text="3 of 9 results" />
+                tools:text="+1 234 567 8901" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/chips"
@@ -526,8 +526,9 @@
     <View
         android:id="@+id/titleBarShadow"
         android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:background="@drawable/ab_shadow"
+        android:layout_height="0dp"
+        android:background="@android:color/transparent"
+        android:visibility="gone"
         app:layout_constraintTop_toBottomOf="@id/toolbar" />
 
     <androidx.constraintlayout.widget.Group
@@ -774,11 +775,11 @@
         android:layout_marginStart="12dp"
         android:background="@drawable/square_outline"
         android:contentDescription="@string/compose_attach_cd"
-        android:elevation="4dp"
         android:padding="10dp"
-        android:src="@drawable/ic_add_black_24dp"
+        android:src="@drawable/ic_add_outline_24dp"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintStart_toStartOf="parent"
+        app:tint="?android:attr/textColorPrimary"
         tools:backgroundTint="@color/tools_theme"
         tools:tint="@color/textPrimaryDark" />
 

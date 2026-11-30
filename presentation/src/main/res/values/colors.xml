@@ -66,7 +66,7 @@
 
     <!-- Outgoing bubbles are solid ink. Incoming bubbles use Braun orange stroke. -->
     <color name="bubbleOutgoing">#1A1A18</color>
-    <color name="bubbleOutgoingText">#FFFFFF</color>
+    <color name="bubbleOutgoingText">#ECEBE6</color>
     <color name="bubbleIncomingStroke">@color/ramsBorder</color>
     <color name="selectionWash">#1AE8541E</color>
     <color name="quoteExcerpt">#5C5C5C</color>

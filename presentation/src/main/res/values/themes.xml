@@ -53,6 +53,13 @@
         <item name="colorPrimaryDark">@color/surfaceLight</item>
         <item name="nullaDockSegmentActive">@color/surfaceMuted</item>
         <item name="nullaStatusPositive">@color/ramsGreen</item>
+        <item name="nullaStatusFailed">@color/accent</item>
+        <item name="nullaBubbleIncomingFill">@color/bubbleLight</item>
+        <item name="nullaBubbleIncomingStroke">@color/ramsBorder</item>
+        <item name="nullaBubbleOutgoingFill">@color/bubbleOutgoing</item>
+        <item name="nullaBubbleOutgoingText">@color/bubbleOutgoingText</item>
+        <item name="nullaComposePaper">@color/backgroundLight</item>
+        <item name="nullaQuoteSurface">@color/bubbleLight</item>
         <item name="selectableItemBackground">@drawable/ripple</item>
         <item name="switchThumbEnabled">@color/switchThumbEnabledLight</item>
         <item name="switchThumbDisabled">@color/switchThumbDisabledLight</item>

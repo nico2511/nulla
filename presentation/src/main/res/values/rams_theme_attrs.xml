@@ -2,4 +2,11 @@
 <resources>
     <attr name="nullaDockSegmentActive" format="color|reference" />
     <attr name="nullaStatusPositive" format="color|reference" />
+    <attr name="nullaStatusFailed" format="color|reference" />
+    <attr name="nullaBubbleIncomingFill" format="color|reference" />
+    <attr name="nullaBubbleIncomingStroke" format="color|reference" />
+    <attr name="nullaBubbleOutgoingFill" format="color|reference" />
+    <attr name="nullaBubbleOutgoingText" format="color|reference" />
+    <attr name="nullaComposePaper" format="color|reference" />
+    <attr name="nullaQuoteSurface" format="color|reference" />
 </resources>

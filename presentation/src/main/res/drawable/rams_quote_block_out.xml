@@ -2,11 +2,11 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#26FFFFFF" />
+            <solid android:color="?attr/nullaQuoteSurface" />
             <stroke
                 android:width="1dp"
-                android:color="#66C8C6BE" />
-            <corners android:radius="3dp" />
+                android:color="?attr/nullaBubbleIncomingStroke" />
+            <corners android:radius="4dp" />
         </shape>
     </item>
     <item
@@ -15,8 +15,8 @@
         <shape android:shape="rectangle">
             <solid android:color="@color/accent" />
             <corners
-                android:bottomLeftRadius="3dp"
-                android:topLeftRadius="3dp" />
+                android:bottomLeftRadius="4dp"
+                android:topLeftRadius="4dp" />
         </shape>
     </item>
 </layer-list>
