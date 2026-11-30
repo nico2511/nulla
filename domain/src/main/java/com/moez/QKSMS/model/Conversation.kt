@@ -45,6 +45,12 @@ open class Conversation(
 
     /** Correction utilisateur ; 0 = automatique. */
     var inboxBucketOverride: Int = InboxBucket.NONE.persistedValue,
+
+    /** Dénormalisé pour l’onglet Maintenant (voir [MaintenantPolicy]). */
+    @Index var inMaintenant: Boolean = false,
+
+    /** Dernier message OTP dont le code a été copié / acquitté pour sortir de Maintenant. */
+    var maintenantOtpDismissedMessageId: Long = 0L,
 ) : RealmObject() {
 
     val date: Long get() = lastMessage?.date ?: if (draft.isNotEmpty()) draftDate else 0

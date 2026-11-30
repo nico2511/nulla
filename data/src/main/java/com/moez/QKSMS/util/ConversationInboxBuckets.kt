@@ -15,6 +15,7 @@ object ConversationInboxBuckets {
     fun refreshBucket(realm: Realm, conversation: Conversation) {
         val effective = ConversationInboxClassifier.effectiveBucket(conversation)
         conversation.inboxBucket = effective.persistedValue
+        MaintenantIndex.refresh(realm, conversation)
     }
 
     fun refreshAllWithoutOverride(realm: Realm) {
@@ -22,6 +23,7 @@ object ConversationInboxBuckets {
             .equalTo("inboxBucketOverride", InboxBucket.NONE.persistedValue)
             .findAll()
             .forEach { conversation -> refreshBucket(realm, conversation) }
+        MaintenantIndex.refreshAll(realm)
     }
 
     fun setOverride(realm: Realm, conversationId: Long, override: InboxBucket) {

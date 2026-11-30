@@ -60,6 +60,7 @@ import dev.octoshrimpy.quik.receiver.MessageSentReceiver
 import dev.octoshrimpy.quik.receiver.SendDelayedMessageReceiver
 import dev.octoshrimpy.quik.receiver.SendDelayedMessageReceiver.Companion.MESSAGE_ID_EXTRA
 import dev.octoshrimpy.quik.util.ImageUtils
+import dev.octoshrimpy.quik.util.MaintenantIndex
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.Preferences
 import dev.octoshrimpy.quik.util.sha256
@@ -377,6 +378,7 @@ open class MessageRepositoryImpl @Inject constructor(
                         .let { messages ->
                             realm.executeTransaction {
                                 messages.forEach { it.seen = true; it.read = true }
+                                MaintenantIndex.refreshForConversationIds(realm, threadIds)
                             }
                         }
                 }.run {
@@ -396,6 +398,7 @@ open class MessageRepositoryImpl @Inject constructor(
 
                     realm.executeTransaction {
                         conversations.forEach { it.lastMessage?.read = false }
+                        MaintenantIndex.refreshForConversationIds(realm, threadIds)
                     }
                 }.run {
                     telephonyMarkSeenRead(null, false, threadIds)

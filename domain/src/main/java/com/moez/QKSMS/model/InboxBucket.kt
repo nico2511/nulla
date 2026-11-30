@@ -83,19 +83,6 @@ object ConversationInboxClassifier {
     fun lastMessageIsIncoming(conversation: Conversation): Boolean =
         conversation.lastMessage != null && !conversation.me
 
-    /**
-     * Maintenant : non lu, ou dernier message reçu (la personne attend une réponse).
-     */
-    fun appearsInMaintenant(conversation: Conversation): Boolean {
-        if (conversation.lastMessage == null) {
-            return false
-        }
-        return appearsInMaintenant(conversation.unread, conversation.me)
-    }
-
-    fun appearsInMaintenant(unread: Boolean, lastMessageFromMe: Boolean): Boolean =
-        unread || !lastMessageFromMe
-
     fun isAlphanumericSender(address: String): Boolean =
         address.any { it.isLetter() }
 

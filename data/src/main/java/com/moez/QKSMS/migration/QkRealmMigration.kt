@@ -39,7 +39,7 @@ class QkRealmMigration @Inject constructor(
 ) : RealmMigration {
 
     companion object {
-        const val SCHEMA_VERSION: Long = 16
+        const val SCHEMA_VERSION: Long = 17
     }
 
     @SuppressLint("ApplySharedPref")
@@ -323,6 +323,18 @@ class QkRealmMigration @Inject constructor(
                         }
                     }
                     conversationObj.setInt("inboxBucket", bucket.persistedValue)
+                }
+
+            version++
+        }
+
+        if (version == 16L) {
+            realm.schema.get("Conversation")
+                ?.addField("inMaintenant", Boolean::class.java, FieldAttribute.REQUIRED, FieldAttribute.INDEXED)
+                ?.addField("maintenantOtpDismissedMessageId", Long::class.java, FieldAttribute.REQUIRED)
+                ?.transform { conversationObj ->
+                    conversationObj.setBoolean("inMaintenant", false)
+                    conversationObj.setLong("maintenantOtpDismissedMessageId", 0L)
                 }
 
             version++

@@ -69,6 +69,7 @@ import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.ConversationInboxClassifier
 import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.MaintenantPolicy
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.model.Recipient
@@ -467,14 +468,14 @@ class ComposeViewModel @Inject constructor(
         // Copy the message contents
         view.optionsItemIntent
                 .filter { it == R.id.copy }
-                .withLatestFrom(view.messagesSelectedIntent) { _, messageIds ->
-                    ClipboardUtils.copy(
-                        context,
-                        messageIds
-                            .mapNotNull(messageRepo::getMessage)
-                            .sortedBy { it.date }
-                            .getText()
-                    )
+                .withLatestFrom(conversation, view.messagesSelectedIntent) { _, conversation, messageIds ->
+                    val messages = messageIds.mapNotNull(messageRepo::getMessage).sortedBy { it.date }
+                    val text = messages.getText()
+                    ClipboardUtils.copy(context, text)
+                    val copiedOtp = messages.any { MaintenantPolicy.containsOtpCode(it.getText()) }
+                    if (copiedOtp && InboxBucket.fromPersisted(conversation.inboxBucket) == InboxBucket.SERVICES) {
+                        conversationRepo.dismissMaintenantOtp(conversation.id)
+                    }
                 }
                 .autoDisposable(view.scope())
                 .subscribe { view.clearSelection() }

@@ -35,6 +35,7 @@ import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.SearchResult
 import dev.octoshrimpy.quik.util.ConversationInboxBuckets
+import dev.octoshrimpy.quik.util.MaintenantIndex
 import dev.octoshrimpy.quik.util.MaintenantQueries.filterMaintenant
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.tryOrNull
@@ -407,6 +408,8 @@ class ConversationRepositoryImpl @Inject constructor(
                             conversation.lastMessage = message
                             if (conversation.inboxBucketOverride == InboxBucket.NONE.persistedValue) {
                                 ConversationInboxBuckets.refreshBucket(realm, conversation)
+                            } else {
+                                MaintenantIndex.refresh(realm, conversation)
                             }
                         }
                     }
@@ -618,6 +621,22 @@ class ConversationRepositoryImpl @Inject constructor(
         Realm.getDefaultInstance().use { realm ->
             realm.executeTransaction {
                 ConversationInboxBuckets.refreshAllWithoutOverride(realm)
+            }
+        }
+    }
+
+    override fun refreshMaintenantFlags() {
+        Realm.getDefaultInstance().use { realm ->
+            realm.executeTransaction {
+                MaintenantIndex.refreshAll(realm)
+            }
+        }
+    }
+
+    override fun dismissMaintenantOtp(conversationId: Long) {
+        Realm.getDefaultInstance().use { realm ->
+            realm.executeTransaction {
+                MaintenantIndex.dismissOtpForLastMessage(realm, conversationId)
             }
         }
     }

@@ -55,6 +55,7 @@ import dev.octoshrimpy.quik.repository.MessageRepository
 import dev.octoshrimpy.quik.repository.ScheduledMessageRepository
 import dev.octoshrimpy.quik.repository.SyncRepository
 import dev.octoshrimpy.quik.util.Preferences
+import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.rxkotlin.plusAssign
 import io.reactivex.schedulers.Schedulers
@@ -186,6 +187,13 @@ class MainViewModel @Inject constructor(
 
         ratingManager.addSession()
         markAllSeen.execute(Unit)
+
+        disposables += Observable.interval(1, TimeUnit.MINUTES)
+            .observeOn(Schedulers.io())
+            .subscribe {
+                conversationRepo.refreshMaintenantFlags()
+                refreshDockBadges()
+            }
     }
 
     override fun bindView(view: MainView) {
@@ -211,6 +219,16 @@ class MainViewModel @Inject constructor(
                     newState {
                         copy(page = Archived(data = conversationRepo.getConversations(prefs.unreadAtTop.get(), true)))
                     }
+            }
+            .autoDisposable(view.scope())
+            .subscribe()
+
+        view.activityResumedIntent
+            .filter { resumed -> resumed }
+            .observeOn(Schedulers.io())
+            .doOnNext {
+                conversationRepo.refreshMaintenantFlags()
+                refreshDockBadges()
             }
             .autoDisposable(view.scope())
             .subscribe()

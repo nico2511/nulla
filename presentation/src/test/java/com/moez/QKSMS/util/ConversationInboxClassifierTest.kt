@@ -36,13 +36,6 @@ class ConversationInboxClassifierTest {
     }
 
     @Test
-    fun maintenant_unreadOrLastMessageReceived() {
-        assertTrue(ConversationInboxClassifier.appearsInMaintenant(unread = true, lastMessageFromMe = true))
-        assertTrue(ConversationInboxClassifier.appearsInMaintenant(unread = false, lastMessageFromMe = false))
-        assertFalse(ConversationInboxClassifier.appearsInMaintenant(unread = false, lastMessageFromMe = true))
-    }
-
-    @Test
     fun classifyFromAddress_productRules() {
         assertEquals(
             InboxBucket.SERVICES,

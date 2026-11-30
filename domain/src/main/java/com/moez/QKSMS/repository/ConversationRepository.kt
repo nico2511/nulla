@@ -107,6 +107,10 @@ interface ConversationRepository {
 
     fun refreshInboxBucketsWithoutOverride()
 
+    fun refreshMaintenantFlags()
+
+    fun dismissMaintenantOtp(conversationId: Long)
+
     fun countDockBadge(dockMode: NullaDockMode): Int
 
 }
