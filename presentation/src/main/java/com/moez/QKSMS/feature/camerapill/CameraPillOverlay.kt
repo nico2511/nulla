@@ -43,6 +43,7 @@ class CameraPillOverlay @JvmOverloads constructor(
     private var openThread: ((Long) -> Unit)? = null
     private var replyThread: ((Long) -> Unit)? = null
     private var contentGuard: ((Int) -> Unit)? = null
+    private var onOtpCopied: ((Long) -> Unit)? = null
     private var latest: CameraPillController.UiModel = CameraPillController.UiModel()
 
     init {
@@ -107,11 +108,13 @@ class CameraPillOverlay @JvmOverloads constructor(
         scopeProvider: ScopeProvider,
         onOpenThread: (Long) -> Unit,
         onReply: (Long) -> Unit,
+        onOtpCopied: (Long) -> Unit,
         onContentPadding: (Int) -> Unit,
     ) {
         this.bridge = bridge
         openThread = onOpenThread
         replyThread = onReply
+        this.onOtpCopied = onOtpCopied
         contentGuard = onContentPadding
 
         bridge.setHostActive(true)
@@ -164,6 +167,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         clipboard.setPrimaryClip(ClipData.newPlainText("otp", code))
         Snackbar.make(this, R.string.camera_pill_copied_cd, Snackbar.LENGTH_SHORT).show()
         bridge?.dispatch(CameraPillEvent.OtpCopied)
+        latest.threadId.takeIf { it != 0L }?.let { onOtpCopied?.invoke(it) }
     }
 
     private fun positionPill(top: Int) {
