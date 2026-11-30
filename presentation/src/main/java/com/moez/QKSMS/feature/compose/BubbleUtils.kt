@@ -37,8 +37,8 @@ object BubbleUtils {
     fun getBubble(emojiOnly: Boolean, canGroupWithPrevious: Boolean, canGroupWithNext: Boolean, isMe: Boolean): Int {
         return when {
             emojiOnly -> R.drawable.message_emoji
-            isMe -> R.drawable.message_out_only
-            else -> R.drawable.message_in_only
+            isMe -> R.drawable.message_out_rams
+            else -> R.drawable.message_in_rams
         }
     }
 

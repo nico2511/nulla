@@ -9,11 +9,11 @@ class BubbleUtilsRamsTest {
     @Test
     fun bubblesUseUniformRamsShapes() {
         assertEquals(
-            R.drawable.message_in_only,
+            R.drawable.message_in_rams,
             BubbleUtils.getBubble(emojiOnly = false, canGroupWithPrevious = true, canGroupWithNext = true, isMe = false),
         )
         assertEquals(
-            R.drawable.message_out_only,
+            R.drawable.message_out_rams,
             BubbleUtils.getBubble(emojiOnly = false, canGroupWithPrevious = false, canGroupWithNext = true, isMe = true),
         )
         assertEquals(R.drawable.message_emoji, BubbleUtils.getBubble(emojiOnly = true, canGroupWithPrevious = false, canGroupWithNext = false, isMe = false))
