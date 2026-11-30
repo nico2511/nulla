@@ -191,6 +191,7 @@ class CameraPillOverlay @JvmOverloads constructor(
     }
 
     private fun render(model: CameraPillController.UiModel) {
+        updateOverlayFootprint(model.phase == CameraPillController.Phase.EXPANDED_CARD)
         binding.cameraPillBanner.isVisible = false
         binding.cameraPillOtpRow.isVisible = false
         binding.cameraPillSentCheck.isVisible = false
@@ -256,6 +257,18 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillReply.text = model.replyLabel
             }
         }
+    }
+
+  private fun updateOverlayFootprint(fullScreenScrim: Boolean) {
+        val parentParams = layoutParams as? MarginLayoutParams ?: return
+        if (fullScreenScrim) {
+            parentParams.width = LayoutParams.MATCH_PARENT
+            parentParams.height = LayoutParams.MATCH_PARENT
+        } else {
+            parentParams.width = LayoutParams.WRAP_CONTENT
+            parentParams.height = LayoutParams.WRAP_CONTENT
+        }
+        layoutParams = parentParams
     }
 
     private val Int.dp: Int

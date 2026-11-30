@@ -17,7 +17,11 @@ data class CameraCutoutPlacement(
     val pillCenterX: Int,
     val pillTop: Int,
     val cutout: CutoutRect?,
-    /** Padding horizontal symétrique pour que le contenu ne passe pas sur la caméra. */
+    /**
+     * Marge horizontale éventuelle pour le contenu sous la barre d'état.
+     * La pastille flotte dans le cutout : le reste de l'écran ne doit pas être rétréci
+     * par max(marge gauche, marge droite) des deux côtés (régression toolbar/liste vide).
+     */
     val contentPaddingHorizontal: Int,
 )
 
@@ -36,14 +40,11 @@ object CameraCutoutPlacementCalculator {
 
         if (topCutout != null) {
             val centerX = (topCutout.left + topCutout.right) / 2
-            val spaceLeft = topCutout.left
-            val spaceRight = windowWidth - topCutout.right
-            val symmetricPad = maxOf(spaceLeft, spaceRight)
             return CameraCutoutPlacement(
                 pillCenterX = centerX,
                 pillTop = topCutout.top,
                 cutout = topCutout,
-                contentPaddingHorizontal = symmetricPad,
+                contentPaddingHorizontal = 0,
             )
         }
 

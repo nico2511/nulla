@@ -188,6 +188,12 @@ class MainViewModel @Inject constructor(
         ratingManager.addSession()
         markAllSeen.execute(Unit)
 
+        disposables += io.reactivex.Completable
+            .fromAction { conversationRepo.refreshMaintenantFlags() }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe { refreshDockBadges() }
+
         disposables += Observable.interval(1, TimeUnit.MINUTES)
             .observeOn(Schedulers.io())
             .subscribe {

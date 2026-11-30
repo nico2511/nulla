@@ -17,7 +17,7 @@ class CameraCutoutPlacementTest {
         assertEquals(520, placement.pillCenterX)
         assertEquals(0, placement.pillTop)
         assertEquals(cutout, placement.cutout)
-        assertEquals(500, placement.contentPaddingHorizontal)
+        assertEquals(0, placement.contentPaddingHorizontal)
     }
 
     @Test
