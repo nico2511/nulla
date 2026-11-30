@@ -30,7 +30,7 @@
             android:paddingStart="17dp"
             android:paddingTop="14dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="14dp">
+            android:paddingBottom="16dp">
 
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
@@ -99,28 +99,6 @@
                 android:textColor="?android:attr/textColorPrimary"
                 android:textSize="15.5sp"
                 tools:text="On se retrouve avant au café…" />
-
-            <LinearLayout
-                android:id="@+id/keys"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/rams_keys_segment"
-                android:orientation="horizontal">
-
-                <dev.octoshrimpy.quik.common.widget.QkTextView
-                    android:id="@+id/keyReply"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@drawable/rams_keys_on"
-                    android:fontFamily="@font/inter_medium"
-                    android:gravity="center"
-                    android:text="@string/nulla_maintenant_reply"
-                    android:textColor="@color/surfaceLight"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 

@@ -58,9 +58,8 @@ class NullaDockView @JvmOverloads constructor(
 
     init {
         orientation = HORIZONTAL
-        val pad = (6 * resources.displayMetrics.density).toInt()
-        setPadding(pad, pad, pad, pad)
-        setBackgroundResource(R.drawable.nulla_dock_frame)
+        setPadding(0, 0, 0, 0)
+        setBackgroundResource(R.drawable.nulla_dock_background)
         LayoutInflater.from(context).inflate(R.layout.nulla_dock, this, true)
 
         segmentMaintenant = findViewById(R.id.dockMaintenant)

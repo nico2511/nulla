@@ -172,9 +172,7 @@ class MainActivity : QkThemedActivity(), MainView {
             val status = getColorCompat(R.color.ramsGreen)
             it.syncingProgress.progressTintList = ColorStateList.valueOf(status)
             it.syncingProgress.indeterminateTintList = ColorStateList.valueOf(status)
-            EdgeToEdge.applyNavigationBarInsets(it.root)
         }
-        EdgeToEdge.applyNavigationBarInsets(snackbarBinding.root)
 
         toggle.syncState()
         showBackButton(false)

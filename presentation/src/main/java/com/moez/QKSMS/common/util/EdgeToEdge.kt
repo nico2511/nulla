@@ -39,7 +39,10 @@ object EdgeToEdge {
 
     fun attachDefault(activity: Activity) {
         applyToolbarInsets(activity, R.id.toolbar)
-        activity.findViewById<View>(R.id.nullaDock)?.let { applyNavigationBarInsets(it) }
+        activity.findViewById<View>(R.id.nullaDock)?.let { dock ->
+            val baseBottom = (8 * dock.resources.displayMetrics.density).toInt()
+            applyNavigationBarInsets(dock, baseBottom)
+        }
         applyDrawerInsets(activity)
         if (activity.findViewById<View>(R.id.messageBackground) != null) {
             activity.findViewById<View>(R.id.contentView)?.let { applyBottomNavigationAndIme(it) }

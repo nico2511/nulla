@@ -45,9 +45,6 @@ class MaintenantConversationsAdapter @Inject constructor(
                     binding.root.isActivated = isSelected(conversation.id)
                 }
             }
-            binding.keyReply.setOnClickListener {
-                getItem(adapterPosition)?.id?.let(navigator::showConversation)
-            }
             binding.root.setOnLongClickListener {
                 val conversation = getItem(adapterPosition) ?: return@setOnLongClickListener true
                 toggleSelection(conversation.id)
