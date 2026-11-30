@@ -13,10 +13,15 @@ class MaintenantPolicyTest {
     private val now = 1_700_000_000_000L
 
     @Test
-    fun personWaiting_lastIncomingOrUnread() {
-        val snapshot = peopleSnapshot(unread = false, lastMessageFromMe = false)
-        assertTrue(MaintenantPolicy.appearsInMaintenant(snapshot, now))
+    fun personUnread_appearsInMaintenant() {
+        assertTrue(MaintenantPolicy.appearsInMaintenant(peopleSnapshot(unread = true, lastMessageFromMe = false), now))
         assertTrue(MaintenantPolicy.appearsInMaintenant(peopleSnapshot(unread = true, lastMessageFromMe = true), now))
+    }
+
+    @Test
+    fun personRead_lastIncoming_excluded() {
+        val snapshot = peopleSnapshot(unread = false, lastMessageFromMe = false)
+        assertFalse(MaintenantPolicy.appearsInMaintenant(snapshot, now))
     }
 
     @Test

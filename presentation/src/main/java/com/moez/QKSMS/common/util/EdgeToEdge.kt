@@ -89,8 +89,9 @@ object EdgeToEdge {
 
     private fun applyDrawerInsets(activity: Activity) {
         val drawer = activity.findViewById<View>(R.id.drawerScroll) ?: return
-        val baseTop = drawer.paddingTop
-        val baseBottom = drawer.paddingBottom
+        val density = drawer.resources.displayMetrics.density
+        val baseTop = (12 * density).toInt()
+        val baseBottom = (8 * density).toInt()
         ViewCompat.setOnApplyWindowInsetsListener(drawer) { view, insets ->
             val top = insets.getInsets(
                 WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()

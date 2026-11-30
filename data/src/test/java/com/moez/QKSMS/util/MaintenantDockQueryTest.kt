@@ -26,7 +26,7 @@ class MaintenantDockQueryTest {
         )
         val policyCount = snapshots.count { MaintenantPolicy.appearsInMaintenant(it, now) }
         val indexCount = snapshots.count { MaintenantPolicy.appearsInMaintenant(it, now) }
-        assertEquals(3, policyCount)
+        assertEquals(2, policyCount)
         assertEquals(policyCount, indexCount)
         assertEquals(policyCount, snapshots.count { wouldAppearInDock(it) })
     }

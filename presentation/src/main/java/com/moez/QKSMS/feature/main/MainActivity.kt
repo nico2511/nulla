@@ -185,8 +185,15 @@ class MainActivity : QkThemedActivity(), MainView {
         conversationsAdapter.autoScrollToStart(binding.recyclerView)
         maintenantAdapter.autoScrollToStart(binding.recyclerView)
 
-        // Don't allow clicks to pass through the drawer layout
-        binding.drawer.root.clicks().autoDisposable(scope()).subscribe()
+        binding.drawerLayout.addDrawerListener(object : androidx.drawerlayout.widget.DrawerLayout.SimpleDrawerListener() {
+            override fun onDrawerOpened(drawerView: android.view.View) {
+                cameraPillDelegate.setHostObscured(true)
+            }
+
+            override fun onDrawerClosed(drawerView: android.view.View) {
+                cameraPillDelegate.setHostObscured(false)
+            }
+        })
 
         // Set the theme color tint to the recyclerView, progressbar, and FAB
         theme
@@ -575,10 +582,12 @@ class MainActivity : QkThemedActivity(), MainView {
     }
 
     override fun drawerToggled(opened: Boolean) {
+        cameraPillDelegate.setHostObscured(opened)
         if (opened) {
             dismissKeyboard()
-            if (!binding.drawer.inbox.isInTouchMode)
+            if (!binding.drawer.inbox.isInTouchMode) {
                 binding.drawer.inbox.requestFocus()
+            }
         }
     }
 }

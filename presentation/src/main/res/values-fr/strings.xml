@@ -79,6 +79,7 @@
     <string name="drawer_settings">Paramètres</string>
     <string name="drawer_help">Aide &amp; commentaires</string>
     <string name="drawer_invite">Inviter des amis</string>
+    <string name="drawer_plus_banner_summary">Accents personnalisés, citations en réponse, et plus encore</string>
     <string name="rate_title">Vous aimez Nulla ?</string>
     <string name="rate_summary">Partagez votre amour et laissez nous une étoile sur GitHub !</string>
     <string name="rate_okay">OK !</string>

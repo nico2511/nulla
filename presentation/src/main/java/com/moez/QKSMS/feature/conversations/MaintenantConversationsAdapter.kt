@@ -71,7 +71,8 @@ class MaintenantConversationsAdapter @Inject constructor(
 
         val lastMs = conversation.lastMessage?.date ?: conversation.date
         val minutes = TimeUnit.MILLISECONDS.toMinutes(System.currentTimeMillis() - lastMs).coerceAtLeast(0)
-        binding.waitLabel.isVisible = !conversation.me && minutes < 24 * 60
+        binding.waitLabel.isVisible =
+            conversation.unread && !conversation.me && minutes < 24 * 60
         binding.waitLabel.text = context.getString(R.string.nulla_maintenant_wait_minutes, minutes.toInt())
 
         binding.accentBar.setBackgroundColor(colors.accentForThread(conversation.id))

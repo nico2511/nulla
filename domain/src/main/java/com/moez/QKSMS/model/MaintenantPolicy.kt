@@ -9,7 +9,9 @@ import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
 
 /**
- * Règle produit onglet **Maintenant** : ce qui demande une action, sans doublon inutile.
+ * Règle produit onglet **Maintenant** :
+ * - **Personnes** : conversations non lues uniquement (lues = hors Maintenant, même si dernier message reçu).
+ * - **Services** : pile OTP &lt; [OTP_MAX_AGE_MS] non acquitté ; autres SMS service jamais.
  */
 object MaintenantPolicy {
 
@@ -53,9 +55,9 @@ object MaintenantPolicy {
             InboxBucket.NONE -> false
         }
 
-    /** Personnes : dernier message reçu ou conversation non lue (= en attente de réponse). */
+    /** Personnes : non lues uniquement. */
     private fun appearsInMaintenantPeople(snapshot: MaintenantConversationSnapshot): Boolean =
-        snapshot.unread || !snapshot.lastMessageFromMe
+        snapshot.unread
 
     /**
      * Services : uniquement OTP récent (< [OTP_MAX_AGE_MS]), non lu, non acquitté (lu / copie).

@@ -23,14 +23,14 @@
     android:id="@+id/drawerScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?android:attr/windowBackground"
-    android:clipToPadding="false">
+    android:background="@color/surfaceLight"
+    android:clipToPadding="false"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="8dp"
         android:paddingBottom="8dp">
 
         <LinearLayout
@@ -245,8 +245,7 @@
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/rounded_rectangle_outline_2dp"
-            android:backgroundTint="?android:attr/divider"
+            android:background="@drawable/nulla_rams_card"
             android:foreground="?attr/selectableItemBackground"
             android:padding="16dp">
 
@@ -305,8 +304,7 @@
             android:layout_marginStart="8dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/rounded_rectangle_outline_2dp"
-            android:backgroundTint="?android:attr/divider">
+            android:background="@drawable/nulla_rams_card">
 
             <ImageView
                 android:id="@+id/rateIcon"

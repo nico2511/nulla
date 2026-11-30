@@ -26,6 +26,11 @@ class CameraPillActivityDelegate @Inject constructor(
 
     private var overlay: CameraPillOverlay? = null
 
+    /** Masque la pastille pour ne pas capter les appuis (ex. tiroir navigation ouvert). */
+    fun setHostObscured(obscured: Boolean) {
+        overlay?.visibility = if (obscured) View.GONE else View.VISIBLE
+    }
+
     fun attach(activity: AppCompatActivity) {
         val decor = activity.window.decorView as ViewGroup
         decor.findViewWithTag<ViewGroup>(TAG_OVERLAY)?.let { decor.removeView(it) }
