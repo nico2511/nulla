@@ -365,40 +365,40 @@
     <string name="theme_style_conversation_done">This conversation uses its own accent</string>
     <string name="theme_reset_conversation_accent">Reset</string>
     <string name="theme_pro_note">Without Nulla Pro, the accent stays the default red. Pro unlocks custom colours, per-conversation accents, and reply quotes with a one-time purchase.</string>
-    <string name="qksms_plus_description_title" translatable="false">Support development, unlock everything</string>
-    <string name="qksms_plus_description_summary" translatable="false">You can save a starving developer for just %s</string>
-    <string name="qksms_plus_upgrade" translatable="false">Lifetime upgrade for %1$s %2$s</string>
-    <string name="qksms_plus_upgrade_b" translatable="false">Unlock for %1$s %2$s</string>
-    <string name="qksms_plus_upgrade_c" translatable="false">Unlock forever for %1$s %2$s</string>
-    <string name="qksms_plus_upgrade_d" translatable="false">One-time purchase of %1$s %2$s</string>
-    <string name="qksms_plus_upgrade_donate" translatable="false">Unlock + donate for %1$s %2$s</string>
-    <string name="qksms_plus_thanks_title" translatable="false">Thank you for supporting Nulla!</string>
-    <string name="qksms_plus_thanks_summary" translatable="false">You now have access to all Nulla Pro features</string>
-    <string name="qksms_plus_error" translatable="false">An error has occurred, please try again</string>
-    <string name="qksms_plus_free_title" translatable="false">Nulla Pro is free for F-Droid users! If you\'d like to support development, a donation would be highly appreciated.</string>
-    <string name="qksms_plus_donate" translatable="false">Donate via PayPal</string>
-    <string name="qksms_plus_coming_soon" translatable="false">Coming soon</string>
-    <string name="qksms_plus_themes_title" translatable="false">Premium themes</string>
-    <string name="qksms_plus_themes_summary" translatable="false">Unlock beautiful theme colors not available on the Material Design palette</string>
-    <string name="qksms_plus_emoji_title" translatable="false">Custom auto-emoji</string>
-    <string name="qksms_plus_emoji_summary" translatable="false">Create custom auto-emoji shortcuts</string>
-    <string name="qksms_plus_backup_title" translatable="false">Message backup</string>
-    <string name="qksms_plus_backup_summary" translatable="false">Automatically back up your messages. Never again worry about losing your history if you change phones or your phone gets lost</string>
-    <string name="qksms_plus_scheduled_title" translatable="false">Scheduled messages</string>
-    <string name="qksms_plus_scheduled_summary" translatable="false">Schedule messages to automatically be sent at a specific time and date</string>
-    <string name="qksms_plus_delayed_title" translatable="false">Delayed sending</string>
-    <string name="qksms_plus_delayed_summary" translatable="false">Wait a few seconds before sending your message</string>
-    <string name="qksms_plus_night_title" translatable="false">Automatic night mode</string>
-    <string name="qksms_plus_night_summary" translatable="false">Enable night mode based on the time of day</string>
-    <string name="qksms_plus_blacklist_title" translatable="false">Advanced blocking</string>
-    <string name="qksms_plus_blacklist_summary" translatable="false">Block messages that contain keywords or match patterns</string>
-    <string name="qksms_plus_forward_title" translatable="false">Auto-forward</string>
-    <string name="qksms_plus_forward_summary" translatable="false">Automatically forward messages from certain senders</string>
-    <string name="qksms_plus_respond_title" translatable="false">Auto-respond</string>
-    <string name="qksms_plus_respond_summary" translatable="false">Automatically respond to incoming messages with a preset response</string>
-    <string name="qksms_plus_more_title" translatable="false">More</string>
-    <string name="qksms_plus_more_summary" translatable="false">Nulla is under active development, and your purchase will include all future Nulla Pro features!</string>
-    <string name="title_qksms_plus" translatable="false">Nulla Pro</string>
+    <string name="qksms_plus_description_title">Support development, unlock everything</string>
+    <string name="qksms_plus_description_summary">You can save a starving developer for just %s</string>
+    <string name="qksms_plus_upgrade">Lifetime upgrade for %1$s %2$s</string>
+    <string name="qksms_plus_upgrade_b">Unlock for %1$s %2$s</string>
+    <string name="qksms_plus_upgrade_c">Unlock forever for %1$s %2$s</string>
+    <string name="qksms_plus_upgrade_d">One-time purchase of %1$s %2$s</string>
+    <string name="qksms_plus_upgrade_donate">Unlock + donate for %1$s %2$s</string>
+    <string name="qksms_plus_thanks_title">Thank you for supporting Nulla!</string>
+    <string name="qksms_plus_thanks_summary">You now have access to all Nulla Pro features</string>
+    <string name="qksms_plus_error">An error has occurred, please try again</string>
+    <string name="qksms_plus_free_title">Nulla Pro is free for F-Droid users! If you\'d like to support development, a donation would be highly appreciated.</string>
+    <string name="qksms_plus_donate">Donate via PayPal</string>
+    <string name="qksms_plus_coming_soon">Coming soon</string>
+    <string name="qksms_plus_themes_title">Premium themes</string>
+    <string name="qksms_plus_themes_summary">Unlock beautiful theme colors not available on the Material Design palette</string>
+    <string name="qksms_plus_emoji_title">Custom auto-emoji</string>
+    <string name="qksms_plus_emoji_summary">Create custom auto-emoji shortcuts</string>
+    <string name="qksms_plus_backup_title">Message backup</string>
+    <string name="qksms_plus_backup_summary">Automatically back up your messages. Never again worry about losing your history if you change phones or your phone gets lost</string>
+    <string name="qksms_plus_scheduled_title">Scheduled messages</string>
+    <string name="qksms_plus_scheduled_summary">Schedule messages to automatically be sent at a specific time and date</string>
+    <string name="qksms_plus_delayed_title">Delayed sending</string>
+    <string name="qksms_plus_delayed_summary">Wait a few seconds before sending your message</string>
+    <string name="qksms_plus_night_title">Automatic night mode</string>
+    <string name="qksms_plus_night_summary">Enable night mode based on the time of day</string>
+    <string name="qksms_plus_blacklist_title">Advanced blocking</string>
+    <string name="qksms_plus_blacklist_summary">Block messages that contain keywords or match patterns</string>
+    <string name="qksms_plus_forward_title">Auto-forward</string>
+    <string name="qksms_plus_forward_summary">Automatically forward messages from certain senders</string>
+    <string name="qksms_plus_respond_title">Auto-respond</string>
+    <string name="qksms_plus_respond_summary">Automatically respond to incoming messages with a preset response</string>
+    <string name="qksms_plus_more_title">More</string>
+    <string name="qksms_plus_more_summary">Nulla is under active development, and your purchase will include all future Nulla Pro features!</string>
+    <string name="title_qksms_plus">Nulla Pro</string>
     <string name="drawer_plus_banner_title" translatable="false">Nulla Pro</string>
     <string name="drawer_plus_banner_summary">Custom accents, reply quotes, and more</string>
     <string name="settings_pro_title">Nulla Pro</string>

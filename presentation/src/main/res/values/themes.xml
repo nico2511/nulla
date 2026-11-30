@@ -65,6 +65,7 @@
         <item name="switchThumbDisabled">@color/switchThumbDisabledLight</item>
         <item name="switchTrackEnabled">@color/switchTrackEnabledLight</item>
         <item name="switchTrackDisabled">@color/switchTrackDisabledLight</item>
+        <item name="actionModeStyle">@style/RamsActionMode</item>
         <item name="windowActionBar">false</item>
     </style>
 

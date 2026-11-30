@@ -252,6 +252,13 @@
         <item name="textSize">primary</item>
     </style>
 
+    <style name="RamsActionMode" parent="@style/Widget.AppCompat.ActionMode">
+        <item name="background">?attr/colorPrimary</item>
+        <item name="titleTextStyle">@style/ToolbarText</item>
+        <item name="subtitleTextStyle">@style/TextSecondary</item>
+        <item name="height">?attr/actionBarSize</item>
+    </style>
+
     <style name="DrawerRow">
         <item name="android:layout_height">48dp</item>
         <item name="android:layout_width">match_parent</item>
