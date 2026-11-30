@@ -47,7 +47,7 @@ class QkDialog @Inject constructor(private val context: Context, val adapter: Me
         recyclerView.adapter = adapter
         recyclerView.setPadding(top = 8.dpToPx(context), bottom = 8.dpToPx(context))
 
-        val dialog = AlertDialog.Builder(activity, R.style.QuickdotAlertDialog)
+        val dialog = AlertDialog.Builder(activity, R.style.RamsAlertDialog)
                 .setTitle(title)
                 .setView(recyclerView)
                 .create()

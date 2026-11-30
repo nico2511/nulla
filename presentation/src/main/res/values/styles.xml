@@ -91,7 +91,7 @@
 
     <!-- Framework popup and context menus are not QkTextViews, so they cannot pin.
          Point them at the bold file itself and do not ask for a synthetic bold. -->
-    <style name="TextAppearance.Quickdot.PopupMenu" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
+    <style name="TextAppearance.Rams.PopupMenu" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
         <item name="android:fontFamily">@font/inter_bold</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
         <item name="android:textSize">16sp</item>

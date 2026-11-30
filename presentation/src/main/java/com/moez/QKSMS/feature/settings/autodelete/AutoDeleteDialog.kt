@@ -26,7 +26,7 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.databinding.SettingsAutoDeleteDialogBinding
 
 class AutoDeleteDialog(context: Activity, listener: (Int) -> Unit) :
-    AlertDialog(context, R.style.QuickdotAlertDialog) {
+    AlertDialog(context, R.style.RamsAlertDialog) {
 
     private val layout = SettingsAutoDeleteDialogBinding.inflate(LayoutInflater.from(context))
 

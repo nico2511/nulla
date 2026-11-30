@@ -9,6 +9,12 @@ import org.junit.Test
 class AccentColorTest {
 
     @Test
+    fun migrateLegacyAccentMapsQuickdotRedToBraunOrange() {
+        assertEquals(AccentPresets.SIGNAL, AccentPresets.migrateLegacyAccent(0xFFE10600.toInt()))
+        assertEquals(AccentPresets.COBALT, AccentPresets.migrateLegacyAccent(AccentPresets.COBALT))
+    }
+
+    @Test
     fun parseAccentHexAcceptsHashAndPlain() {
         assertEquals(0xFFE10600.toInt(), parseAccentHex("#E10600"))
         assertEquals(0xFFE10600.toInt(), parseAccentHex("e10600"))

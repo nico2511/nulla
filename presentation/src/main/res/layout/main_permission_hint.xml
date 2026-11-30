@@ -71,7 +71,7 @@
         app:layout_constraintTop_toBottomOf="@id/snackbarTitle"
         app:textFont="body"
         app:textSize="secondary"
-        tools:text="Make Quickdot your default SMS app" />
+        tools:text="Make Nulla your default SMS app" />
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/snackbarButton"

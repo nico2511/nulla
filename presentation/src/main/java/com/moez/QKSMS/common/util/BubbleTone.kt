@@ -13,17 +13,22 @@ object BubbleTone {
 
     private const val MIN_BODY_CONTRAST = 4.5
 
+    /** Rams surfaces — keep in sync with bubbleLight / bubbleDark. */
+    private const val SURFACE_LIGHT = 0xFFF7F6F2.toInt()
+    private const val SURFACE_DARK = 0xFF2A2926.toInt()
+    private const val INK_OUTGOING_NIGHT = 0xFF1A1A18.toInt()
+
     /**
      * Outgoing bubble: blend page-tinted base toward accent; dark/muted, not a flat accent swatch.
      */
     fun outgoingFill(accent: Int, night: Boolean): Int {
-        val base = if (night) 0xFF1B1B1B.toInt() else 0xFFF3F3F3.toInt()
+        val base = if (night) INK_OUTGOING_NIGHT else SURFACE_LIGHT
         return blendTowardReadableBody(base, accent)
     }
 
     /** Incoming bubble body when using a custom accent: neutral fill (readable with theme primary). */
     fun incomingFill(night: Boolean): Int =
-        if (night) 0xFF2A2A2A.toInt() else 0xFFF3F3F3.toInt()
+        if (night) SURFACE_DARK else SURFACE_LIGHT
 
     /** Body text on an outgoing bubble fill, at least [MIN_BODY_CONTRAST] when possible. */
     fun bodyTextForOutgoingFill(fill: Int): Int {

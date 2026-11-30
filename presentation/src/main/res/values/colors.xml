@@ -96,13 +96,13 @@
     <color name="tools_theme">@color/accent</color>
 
     <array name="random_colors">
-        <item>#06C9AF</item>
-        <item>#6DC966</item>
-        <item>#F1AF28</item>
-        <item>#FF8963</item>
-        <item>#FF6969</item>
-        <item>#5D99FF</item>
-        <item>#8899EC</item>
+        <item>#E8541E</item>
+        <item>#2E7D52</item>
+        <item>#5C5C5C</item>
+        <item>#8A6E52</item>
+        <item>#6B7A8A</item>
+        <item>#7A5C4A</item>
+        <item>#4A5C6B</item>
     </array>
 
     <array name="material_red">

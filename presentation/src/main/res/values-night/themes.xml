@@ -19,6 +19,13 @@
   -->
 <resources>
 
+    <style name="AppLaunchTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:navigationBarColor">@color/backgroundDark</item>
+        <item name="android:statusBarColor">@color/backgroundDark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/backgroundDark</item>
+    </style>
+
     <style name="AppTheme" parent="AppBaseTheme">
         <item name="android:windowLightStatusBar">false</item>
     </style>
@@ -34,13 +41,13 @@
         <item name="android:windowBackground">@color/backgroundDark</item>
         <item name="android:windowContentTransitions">true</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
-        <item name="android:contextPopupMenuStyle">@style/Widget.Quickdot.PopupMenu</item>
-        <item name="android:popupMenuStyle">@style/Widget.Quickdot.PopupMenu</item>
-        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="popupMenuStyle">@style/Widget.Quickdot.PopupMenu</item>
-        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
+        <item name="android:contextPopupMenuStyle">@style/Widget.Rams.PopupMenu</item>
+        <item name="android:popupMenuStyle">@style/Widget.Rams.PopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="popupMenuStyle">@style/Widget.Rams.PopupMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
         <item name="homeAsUpIndicator">@drawable/qd_back</item>
         <item name="bubbleColor">@color/bubbleDark</item>
         <item name="colorAccent">@color/accent</item>
@@ -52,8 +59,8 @@
         <item name="switchTrackEnabled">@color/switchTrackEnabledDark</item>
         <item name="switchTrackDisabled">@color/switchTrackDisabledDark</item>
         <item name="windowActionBar">false</item>
-        <item name="alertDialogTheme">@style/QuickdotAlertDialog</item>
-        <item name="android:alertDialogTheme">@style/QuickdotAlertDialog</item>
+        <item name="alertDialogTheme">@style/RamsAlertDialog</item>
+        <item name="android:alertDialogTheme">@style/RamsAlertDialog</item>
     </style>
 
     <style name="AppThemeDialog" parent="Theme.AppCompat.Dialog">
@@ -68,21 +75,21 @@
         <item name="colorPrimaryDark">@color/backgroundDark</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
         <item name="windowActionBar">false</item>
-        <item name="alertDialogTheme">@style/QuickdotAlertDialog</item>
-        <item name="android:alertDialogTheme">@style/QuickdotAlertDialog</item>
+        <item name="alertDialogTheme">@style/RamsAlertDialog</item>
+        <item name="android:alertDialogTheme">@style/RamsAlertDialog</item>
     </style>
 
-    <style name="Widget.Quickdot.PopupMenu" parent="Widget.AppCompat.PopupMenu">
+    <style name="Widget.Rams.PopupMenu" parent="Widget.AppCompat.PopupMenu">
         <item name="android:popupBackground">@color/backgroundDark</item>
     </style>
 
     <style name="PopupTheme" parent="ThemeOverlay.AppCompat">
         <item name="android:colorBackground">@color/backgroundDark</item>
         <item name="android:textColor">@color/textPrimaryDark</item>
-        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
     </style>
 
     <!-- Black theme -->
@@ -104,15 +111,15 @@
 
     <style name="PopupTheme.Black">
         <item name="android:colorBackground">@color/black</item>
-        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
+        <item name="android:textAppearanceLargePopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="android:textAppearanceSmallPopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
         <item name="bubbleColor">@color/bubbleBlack</item>
-        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
-        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Quickdot.PopupMenu</item>
+        <item name="textAppearanceLargePopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
+        <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.Rams.PopupMenu</item>
     </style>
 
-    <style name="QuickdotAlertDialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
-        <item name="android:windowBackground">@drawable/quickdot_dialog_bg</item>
+    <style name="RamsAlertDialog" parent="ThemeOverlay.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/rams_dialog_bg</item>
         <item name="android:colorBackground">@color/dialogSurface</item>
         <item name="android:textColorPrimary">@color/textPrimaryDark</item>
         <item name="android:textColorSecondary">@color/textSecondaryDark</item>
@@ -121,13 +128,13 @@
         <item name="colorPrimary">@color/dialogSurface</item>
         <item name="android:fontFamily">@font/inter</item>
         <item name="fontFamily">@font/inter</item>
-        <item name="buttonBarPositiveButtonStyle">@style/QuickdotDialogButton</item>
-        <item name="buttonBarNegativeButtonStyle">@style/QuickdotDialogButton</item>
-        <item name="buttonBarNeutralButtonStyle">@style/QuickdotDialogButton</item>
-        <item name="android:windowTitleStyle">@style/QuickdotDialogTitle</item>
+        <item name="buttonBarPositiveButtonStyle">@style/RamsDialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/RamsDialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/RamsDialogButton</item>
+        <item name="android:windowTitleStyle">@style/RamsDialogTitle</item>
     </style>
 
-    <style name="QuickdotDialogTitleText" parent="TextAppearance.AppCompat.Title">
+    <style name="RamsDialogTitleText" parent="TextAppearance.AppCompat.Title">
         <item name="android:fontFamily">@font/inter_bold</item>
         <item name="fontFamily">@font/inter_bold</item>
         <item name="android:textAllCaps">false</item>
@@ -135,7 +142,7 @@
         <item name="android:textSize">20sp</item>
     </style>
 
-    <style name="QuickdotDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
+    <style name="RamsDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
         <item name="android:fontFamily">@font/space_mono</item>
         <item name="fontFamily">@font/space_mono</item>
         <item name="android:letterSpacing">0.06</item>

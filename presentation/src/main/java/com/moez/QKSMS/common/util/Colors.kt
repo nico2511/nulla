@@ -68,7 +68,7 @@ class Colors @Inject constructor(
 
     fun snapAccent(color: Int): Int {
         AccentPaint.canonicalize(color)?.let { return it }
-        return AccentPresets.snapTowardPreset(color)
+        return AccentPresets.snapTowardPreset(AccentPresets.migrateLegacyAccent(color))
     }
 
     fun isPresetAccent(color: Int): Boolean = AccentPresets.isPreset(snapAccent(color))

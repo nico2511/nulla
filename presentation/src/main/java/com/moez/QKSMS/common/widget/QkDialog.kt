@@ -27,7 +27,7 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkAdapter
 import dev.octoshrimpy.quik.databinding.QkDialogBinding
 
-class QkDialog(private val context: Activity) : AlertDialog(context, R.style.QuickdotAlertDialog) {
+class QkDialog(private val context: Activity) : AlertDialog(context, R.style.RamsAlertDialog) {
 
     private val view = QkDialogBinding.inflate(LayoutInflater.from(context))
 

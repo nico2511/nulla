@@ -141,14 +141,17 @@ class AvatarView @JvmOverloads constructor(
         if (calmHeader) {
             return Colors.Theme(context.getColorCompat(R.color.headerAvatar), colors)
         }
-        if (threadId != 0L) {
-            return colors.themeForThread(threadId)
-        }
         val key = recipient?.address ?: address
         if (speakerInk && !key.isNullOrBlank()) {
             return Colors.Theme(colors.speakerInk(key), colors)
         }
-        return if (monochrome) colors.neutral() else colors.theme(recipient)
+        if (monochrome) {
+            return colors.neutral()
+        }
+        if (threadId != 0L) {
+            return colors.themeForThread(threadId)
+        }
+        return colors.theme(recipient)
     }
 
     override fun onFinishInflate() {
