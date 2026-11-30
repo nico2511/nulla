@@ -113,36 +113,29 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bottom_bar_background"
-            android:gravity="center_vertical|end"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="16dp"
             android:paddingTop="12dp"
             android:paddingEnd="16dp"
-            android:paddingBottom="16dp"
-            app:layout_constraintBottom_toTopOf="@id/bottom">
+            android:paddingBottom="8dp"
+            app:layout_constraintBottom_toTopOf="@id/nullaDock">
 
             <dev.octoshrimpy.quik.common.widget.QkEditText
                 android:id="@+id/toolbarSearch"
                 style="@style/SearchPill"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_weight="1"
-                android:focusable="true"
-                android:nextFocusRight="@id/compose" />
-
-            <ImageView
-                android:id="@+id/compose"
-                android:layout_width="52dp"
-                android:layout_height="52dp"
-                android:layout_marginStart="12dp"
-                android:background="@drawable/square_ripple"
-                android:contentDescription="@string/main_fab_cd"
-                android:padding="14dp"
-                android:src="@drawable/qd_add"
-                app:tint="@color/white"
-                tools:backgroundTint="@color/accent" />
+                android:focusable="true" />
 
         </LinearLayout>
+
+        <dev.octoshrimpy.quik.common.widget.NullaDockView
+            android:id="@+id/nullaDock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bottom_bar_background"
+            app:layout_constraintBottom_toTopOf="@id/bottom" />
 
         <View
             android:id="@+id/sprocket"

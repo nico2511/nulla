@@ -29,9 +29,12 @@ import dev.octoshrimpy.quik.mapper.CursorToConversation
 import dev.octoshrimpy.quik.mapper.CursorToRecipient
 import dev.octoshrimpy.quik.model.Contact
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.Message
+import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.SearchResult
+import dev.octoshrimpy.quik.util.ConversationInboxBuckets
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.tryOrNull
 import io.reactivex.Completable
@@ -86,6 +89,36 @@ class ConversationRepositoryImpl @Inject constructor(
     ): RealmResults<Conversation> =
         getConversationsBase(Realm.getDefaultInstance(), unreadAtTop, archived)
             .findAllAsync()
+
+    override fun getConversations(
+        unreadAtTop: Boolean,
+        archived: Boolean,
+        dockMode: NullaDockMode,
+    ): RealmResults<Conversation> {
+        val realm = Realm.getDefaultInstance()
+        var query = getConversationsBase(realm, unreadAtTop, archived)
+        val recentCutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
+        query = when (dockMode) {
+            NullaDockMode.PERSONNES ->
+                query.equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+            NullaDockMode.SERVICES ->
+                query.equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+            NullaDockMode.MAINTENANT ->
+                query
+                    .beginGroup()
+                    .beginGroup()
+                    .equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+                    .greaterThan("lastMessage.date", recentCutoff)
+                    .endGroup()
+                    .or()
+                    .beginGroup()
+                    .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+                    .equalTo("lastMessage.read", false)
+                    .endGroup()
+                    .endGroup()
+        }
+        return query.findAllAsync()
+    }
 
     override fun getConversationsSnapshot(unreadAtTop: Boolean): List<Conversation> =
         Realm.getDefaultInstance().use { realm ->
@@ -383,6 +416,9 @@ class ConversationRepositoryImpl @Inject constructor(
                     realm.executeTransaction {
                         conversationAndMessages.forEach { (conversation, message) ->
                             conversation.lastMessage = message
+                            if (conversation.inboxBucketOverride == InboxBucket.NONE.persistedValue) {
+                                ConversationInboxBuckets.refreshBucket(realm, conversation)
+                            }
                         }
                     }
                 }
@@ -531,7 +567,10 @@ class ConversationRepositoryImpl @Inject constructor(
                                 .findFirst()
                         }
 
-                        realm.executeTransaction { it.insertOrUpdate(conversation) }
+                        realm.executeTransaction {
+                            ConversationInboxBuckets.refreshBucket(it, conversation)
+                            it.insertOrUpdate(conversation)
+                        }
                     }
                 }
         }
@@ -565,9 +604,66 @@ class ConversationRepositoryImpl @Inject constructor(
                     if (recipients.size <= 1) false
                     else sendAsGroup
             }
-            realm.executeTransaction { it.copyToRealmOrUpdate(conversation) }
+            realm.executeTransaction {
+                ConversationInboxBuckets.refreshBucket(it, conversation)
+                it.copyToRealmOrUpdate(conversation)
+            }
             return conversation
         }
     }
+
+    override fun setInboxBucketOverride(
+        conversationIds: List<Long>,
+        bucket: InboxBucket,
+    ): Completable = Completable.fromAction {
+        Realm.getDefaultInstance().use { realm ->
+            realm.executeTransaction {
+                conversationIds.forEach { id ->
+                    ConversationInboxBuckets.setOverride(realm, id, bucket)
+                }
+            }
+        }
+    }.subscribeOn(Schedulers.io())
+
+    override fun refreshInboxBucketsWithoutOverride() {
+        Realm.getDefaultInstance().use { realm ->
+            realm.executeTransaction {
+                ConversationInboxBuckets.refreshAllWithoutOverride(realm)
+            }
+        }
+    }
+
+    override fun countDockBadge(dockMode: NullaDockMode): Int =
+        Realm.getDefaultInstance().use { realm ->
+            var query = realm.where(Conversation::class.java)
+                .notEqualTo("id", 0L)
+                .equalTo("archived", false)
+                .equalTo("blocked", false)
+                .isNotEmpty("recipients")
+                .isNotNull("lastMessage")
+            val recentCutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(7)
+            query = when (dockMode) {
+                NullaDockMode.PERSONNES ->
+                    query
+                        .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+                        .equalTo("lastMessage.read", false)
+                NullaDockMode.SERVICES ->
+                    query.equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+                NullaDockMode.MAINTENANT ->
+                    query
+                        .beginGroup()
+                        .beginGroup()
+                        .equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+                        .greaterThan("lastMessage.date", recentCutoff)
+                        .endGroup()
+                        .or()
+                        .beginGroup()
+                        .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+                        .equalTo("lastMessage.read", false)
+                        .endGroup()
+                        .endGroup()
+            }
+            query.count().toInt()
+        }
 
 }
