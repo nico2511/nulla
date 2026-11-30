@@ -36,20 +36,32 @@ object ConversationInboxClassifier {
     fun isGroupConversation(conversation: Conversation): Boolean =
         conversation.recipients.size > 1
 
-    fun classifyAutomatically(conversation: Conversation): InboxBucket {
-        if (isGroupConversation(conversation)) {
+    fun classifyAutomatically(conversation: Conversation): InboxBucket =
+        classifyFromAddress(
+            address = conversation.recipients.firstOrNull()?.address.orEmpty(),
+            hasContact = conversation.recipients.firstOrNull()?.contact != null,
+            recipientCount = conversation.recipients.size,
+        )
+
+    /**
+     * Classement automatique sur [address] (expéditeur brut), indépendamment du nom affiché.
+     */
+    fun classifyFromAddress(
+        address: String,
+        hasContact: Boolean,
+        recipientCount: Int = 1,
+    ): InboxBucket {
+        if (recipientCount > 1) {
             return InboxBucket.PEOPLE
         }
-        val recipient = conversation.recipients.firstOrNull() ?: return InboxBucket.SERVICES
-        val address = recipient.address
+        if (recipientCount == 0) {
+            return InboxBucket.SERVICES
+        }
         if (isAlphanumericSender(address)) {
             return InboxBucket.SERVICES
         }
         if (isShortCode(address)) {
-            return InboxBucket.SERVICES
-        }
-        if (recipient.contact == null) {
-            return InboxBucket.SERVICES
+            return if (hasContact) InboxBucket.PEOPLE else InboxBucket.SERVICES
         }
         return InboxBucket.PEOPLE
     }
@@ -88,8 +100,11 @@ object ConversationInboxClassifier {
         address.any { it.isLetter() }
 
     fun isShortCode(address: String): Boolean {
+        if (isAlphanumericSender(address)) {
+            return false
+        }
         val digits = address.filter { it.isDigit() }
-        if (digits.length != address.length || digits.isEmpty()) {
+        if (digits.isEmpty()) {
             return false
         }
         return digits.length <= SHORT_CODE_MAX_DIGITS

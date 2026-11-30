@@ -46,6 +46,7 @@ import dev.octoshrimpy.quik.model.PhoneNumber
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.SyncLog
 import dev.octoshrimpy.quik.interactor.DeduplicateMessages
+import dev.octoshrimpy.quik.util.ConversationInboxBuckets
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.tryOrNull
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -233,6 +234,8 @@ class SyncRepositoryImpl @Inject constructor(
                     }
                 }
 
+                ConversationInboxBuckets.refreshAllWithoutOverride(realm)
+
                 syncProgress.onNext(SyncRepository.SyncProgress.ParsingEmojis(0, 0, true))
 
                 // Now that we have all the messages, we can scan for emoji reactions
@@ -374,6 +377,7 @@ class SyncRepositoryImpl @Inject constructor(
                 }
 
                 realm.insertOrUpdate(recipients)
+                ConversationInboxBuckets.refreshAllWithoutOverride(realm)
             }
 
         }

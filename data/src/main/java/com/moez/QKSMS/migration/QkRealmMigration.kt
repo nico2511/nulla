@@ -310,20 +310,16 @@ class QkRealmMigration @Inject constructor(
                     conversationObj.setInt("inboxBucketOverride", InboxBucket.NONE.persistedValue)
                     val recipients = conversationObj.getList("recipients")
                     val bucket = when {
-                        recipients.size > 1 -> InboxBucket.PEOPLE
                         recipients.isEmpty() -> InboxBucket.SERVICES
                         else -> {
                             val recipient = recipients.first()!!
                             val address = recipient.getString("address") ?: ""
                             val hasContact = recipient.getObject("contact") != null
-                            when {
-                                ConversationInboxClassifier.isAlphanumericSender(address) ->
-                                    InboxBucket.SERVICES
-                                ConversationInboxClassifier.isShortCode(address) ->
-                                    InboxBucket.SERVICES
-                                !hasContact -> InboxBucket.SERVICES
-                                else -> InboxBucket.PEOPLE
-                            }
+                            ConversationInboxClassifier.classifyFromAddress(
+                                address = address,
+                                hasContact = hasContact,
+                                recipientCount = recipients.size,
+                            )
                         }
                     }
                     conversationObj.setInt("inboxBucket", bucket.persistedValue)

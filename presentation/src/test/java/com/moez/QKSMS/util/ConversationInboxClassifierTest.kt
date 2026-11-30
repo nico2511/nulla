@@ -12,13 +12,19 @@ class ConversationInboxClassifierTest {
     @Test
     fun alphanumericSender_isDetected() {
         assertTrue(ConversationInboxClassifier.isAlphanumericSender("LaBanque"))
+        assertTrue(ConversationInboxClassifier.isAlphanumericSender("AMAZON"))
+        assertTrue(ConversationInboxClassifier.isAlphanumericSender("Ameli"))
         assertFalse(ConversationInboxClassifier.isAlphanumericSender("+33601020304"))
     }
 
     @Test
-    fun shortCode_isDetected() {
+    fun shortCode_isDetectedAfterNormalization() {
         assertTrue(ConversationInboxClassifier.isShortCode("38601"))
+        assertTrue(ConversationInboxClassifier.isShortCode("38015"))
+        assertTrue(ConversationInboxClassifier.isShortCode("+38015"))
+        assertTrue(ConversationInboxClassifier.isShortCode("38 015"))
         assertFalse(ConversationInboxClassifier.isShortCode("33601020304"))
+        assertFalse(ConversationInboxClassifier.isShortCode("+33612345678"))
         assertFalse(ConversationInboxClassifier.isShortCode("LaBanque"))
     }
 
@@ -37,25 +43,36 @@ class ConversationInboxClassifierTest {
     }
 
     @Test
-    fun classifyAddress_rules() {
-        assertEquals(InboxBucket.SERVICES, classifyAddress("COLISSIMO", hasContact = false))
-        assertEquals(InboxBucket.SERVICES, classifyAddress("38601", hasContact = false))
-        assertEquals(InboxBucket.SERVICES, classifyAddress("+33601020304", hasContact = false))
-        assertEquals(InboxBucket.PEOPLE, classifyAddress("+33601020304", hasContact = true))
+    fun classifyFromAddress_productRules() {
+        assertEquals(
+            InboxBucket.SERVICES,
+            ConversationInboxClassifier.classifyFromAddress("38015", hasContact = false),
+        )
+        assertEquals(
+            InboxBucket.SERVICES,
+            ConversationInboxClassifier.classifyFromAddress("AMAZON", hasContact = false),
+        )
+        assertEquals(
+            InboxBucket.SERVICES,
+            ConversationInboxClassifier.classifyFromAddress("Ameli", hasContact = false),
+        )
+        assertEquals(
+            InboxBucket.PEOPLE,
+            ConversationInboxClassifier.classifyFromAddress("+33612345678", hasContact = false),
+        )
+        assertEquals(
+            InboxBucket.PEOPLE,
+            ConversationInboxClassifier.classifyFromAddress("+33612345678", hasContact = true),
+        )
+        assertEquals(
+            InboxBucket.PEOPLE,
+            ConversationInboxClassifier.classifyFromAddress("38015", hasContact = true),
+        )
     }
 
     @Test
     fun manualOverrideValue_roundTrips() {
         assertEquals(InboxBucket.SERVICES, InboxBucket.fromPersisted(2))
         assertEquals(InboxBucket.NONE, InboxBucket.fromPersisted(99))
-    }
-
-    private fun classifyAddress(address: String, hasContact: Boolean): InboxBucket {
-        return when {
-            ConversationInboxClassifier.isAlphanumericSender(address) -> InboxBucket.SERVICES
-            ConversationInboxClassifier.isShortCode(address) -> InboxBucket.SERVICES
-            !hasContact -> InboxBucket.SERVICES
-            else -> InboxBucket.PEOPLE
-        }
     }
 }

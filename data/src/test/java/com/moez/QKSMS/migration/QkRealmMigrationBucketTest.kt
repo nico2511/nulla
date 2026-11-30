@@ -13,19 +13,21 @@ class QkRealmMigrationBucketTest {
 
     @Test
     fun migrationClassifiesLikeClassifier() {
-        assertEquals(InboxBucket.SERVICES, bucketFor(0, "BANQUE", false))
-        assertEquals(InboxBucket.PEOPLE, bucketFor(2, "+33600000000", true))
-        assertEquals(InboxBucket.PEOPLE, bucketFor(2, "+33600000000", false))
-    }
-
-    private fun bucketFor(recipientCount: Int, address: String, hasContact: Boolean): InboxBucket {
-        return when {
-            recipientCount > 1 -> InboxBucket.PEOPLE
-            recipientCount == 0 -> InboxBucket.SERVICES
-            ConversationInboxClassifier.isAlphanumericSender(address) -> InboxBucket.SERVICES
-            ConversationInboxClassifier.isShortCode(address) -> InboxBucket.SERVICES
-            !hasContact -> InboxBucket.SERVICES
-            else -> InboxBucket.PEOPLE
-        }
+        assertEquals(
+            InboxBucket.SERVICES,
+            ConversationInboxClassifier.classifyFromAddress("BANQUE", hasContact = false),
+        )
+        assertEquals(
+            InboxBucket.PEOPLE,
+            ConversationInboxClassifier.classifyFromAddress("+33600000000", hasContact = true),
+        )
+        assertEquals(
+            InboxBucket.PEOPLE,
+            ConversationInboxClassifier.classifyFromAddress("+33600000000", hasContact = false),
+        )
+        assertEquals(
+            InboxBucket.SERVICES,
+            ConversationInboxClassifier.classifyFromAddress("38015", hasContact = false),
+        )
     }
 }
