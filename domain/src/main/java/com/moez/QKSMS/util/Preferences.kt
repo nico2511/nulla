@@ -84,7 +84,25 @@ class Preferences @Inject constructor(
         const val MESSAGE_LINK_HANDLING_BLOCK = 0
         const val MESSAGE_LINK_HANDLING_ALLOW = 1
         const val MESSAGE_LINK_HANDLING_ASK = 2
+
+        /** Signal red used as the default accent. Distinct from any third-party brand red. */
+        const val DEFAULT_THEME_COLOR = 0xFFE8541E.toInt()
     }
+
+    /**
+     * Offline cache of the Nulla Pro entitlement. Only
+     * [dev.octoshrimpy.quik.util.ProBillingHook.grant] and [revoke][dev.octoshrimpy.quik.util.ProBillingHook.revoke]
+     * should write it. A Play query that cannot reach the store leaves this as-is.
+     */
+    val nullaPro = rxPrefs.getBoolean("nullaPro", false)
+
+    private val legacyQuickdotPro = rxPrefs.getBoolean("quickdotPro", false)
+
+    /**
+     * Legacy: one conversation id for free-tier styling. Migrated into
+     * [threadTheme] on first read; kept so old keys are not orphaned silently.
+     */
+    val styledThreadId = rxPrefs.getLong("styledThreadId", 0L)
 
     // Internal
     val didSetReferrer = rxPrefs.getBoolean("didSetReferrer", false)
@@ -118,7 +136,7 @@ class Preferences @Inject constructor(
     val notifAction1 = rxPrefs.getInteger("notifAction1", NOTIFICATION_ACTION_READ)
     val notifAction2 = rxPrefs.getInteger("notifAction2", NOTIFICATION_ACTION_REPLY)
     val notifAction3 = rxPrefs.getInteger("notifAction3", NOTIFICATION_ACTION_NONE)
-    val qkreply = rxPrefs.getBoolean("qkreply", Build.VERSION.SDK_INT < Build.VERSION_CODES.N)
+    val qkreply = rxPrefs.getBoolean("qkreply", false)
     val qkreplyTapDismiss = rxPrefs.getBoolean("qkreplyTapDismiss", true)
     val sendDelay = rxPrefs.getInteger("sendDelay", SEND_DELAY_NONE)
     val swipeRight = rxPrefs.getInteger("swipeRight", SWIPE_ACTION_ARCHIVE)
@@ -139,6 +157,10 @@ class Preferences @Inject constructor(
     val autoDeduplicate = rxPrefs.getBoolean("autoDeduplicateMessages", false)
 
     init {
+        if (!nullaPro.get() && legacyQuickdotPro.get()) {
+            nullaPro.set(true)
+        }
+
         // Migrate from old night mode preference to new one, now that we support android Q night mode
         val nightModeSummary = rxPrefs.getInteger("nightModeSummary")
         if (nightModeSummary.isSet) {
@@ -150,6 +172,18 @@ class Preferences @Inject constructor(
             })
             nightModeSummary.delete()
         }
+
+        migrateLegacyStyledThread()
+    }
+
+    private fun migrateLegacyStyledThread() {
+        val legacyThreadId = styledThreadId.get()
+        if (legacyThreadId == 0L) return
+        val pref = threadTheme(legacyThreadId)
+        if (!pref.isSet) {
+            pref.set(theme().get())
+        }
+        styledThreadId.set(0L)
     }
 
     /**
@@ -171,12 +205,23 @@ class Preferences @Inject constructor(
 
     fun theme(
         recipientId: Long = 0,
-        default: Int = rxPrefs.getInteger("theme", 0xFF0097A7.toInt()).get()
+        default: Int = rxPrefs.getInteger("theme", DEFAULT_THEME_COLOR).get()
     ): Preference<Int> {
         return when (recipientId) {
-            0L -> rxPrefs.getInteger("theme", 0xFF0097A7.toInt())
+            0L -> rxPrefs.getInteger("theme", DEFAULT_THEME_COLOR)
             else -> rxPrefs.getInteger("theme_$recipientId", default)
         }
+    }
+
+    /** Per-conversation accent override. Absent until the user picks a colour in conversation info. */
+    fun threadTheme(threadId: Long): Preference<Int> {
+        return rxPrefs.getInteger("thread_theme_$threadId", DEFAULT_THEME_COLOR)
+    }
+
+    fun hasThreadTheme(threadId: Long): Boolean = threadTheme(threadId).isSet
+
+    fun clearThreadTheme(threadId: Long) {
+        threadTheme(threadId).delete()
     }
 
     fun notifications(threadId: Long = 0): Preference<Boolean> {

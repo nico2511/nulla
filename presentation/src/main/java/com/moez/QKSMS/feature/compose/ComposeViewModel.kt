@@ -48,6 +48,7 @@ import dev.octoshrimpy.quik.common.util.extensions.makeToast
 import dev.octoshrimpy.quik.common.widget.MicInputCloudView
 import dev.octoshrimpy.quik.common.widget.QkContextMenuRecyclerView
 import dev.octoshrimpy.quik.compat.SubscriptionManagerCompat
+import dev.octoshrimpy.quik.extensions.Optional
 import dev.octoshrimpy.quik.extensions.asObservable
 import dev.octoshrimpy.quik.extensions.isImage
 import dev.octoshrimpy.quik.extensions.isSmil
@@ -61,11 +62,13 @@ import dev.octoshrimpy.quik.interactor.MarkRead
 import dev.octoshrimpy.quik.interactor.SendExistingMessage
 import dev.octoshrimpy.quik.interactor.SaveImage
 import dev.octoshrimpy.quik.interactor.SendNewMessage
+import dev.octoshrimpy.quik.interactor.SetConversationInboxBucket
 import dev.octoshrimpy.quik.manager.ActiveConversationManager
-import dev.octoshrimpy.quik.manager.BillingManager
 import dev.octoshrimpy.quik.manager.PermissionManager
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.ConversationInboxClassifier
+import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.model.Recipient
@@ -78,6 +81,9 @@ import dev.octoshrimpy.quik.util.ActiveSubscriptionObservable
 import dev.octoshrimpy.quik.util.FileUtils
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.Preferences
+import dev.octoshrimpy.quik.util.ProBillingHook
+import dev.octoshrimpy.quik.util.canStartMessageQuote
+import dev.octoshrimpy.quik.util.messageQuoteLocked
 import dev.octoshrimpy.quik.extensions.getResourceBytes
 import dev.octoshrimpy.quik.util.Constants.Companion.DELAY_CANCELLED_CACHED_ATTACHMENTS_FILE_PREFIX
 import dev.octoshrimpy.quik.util.Constants.Companion.SAVED_MESSAGE_TEXT_FILE_PREFIX
@@ -112,7 +118,6 @@ class ComposeViewModel @Inject constructor(
     private val context: Context,
     private val activeConversationManager: ActiveConversationManager,
     private val addScheduledMessage: AddScheduledMessage,
-    private val billingManager: BillingManager,
     private val actionDelayedMessage: ActionDelayedMessage,
     private val conversationRepo: ConversationRepository,
     private val deleteMessages: DeleteMessages,
@@ -129,6 +134,8 @@ class ComposeViewModel @Inject constructor(
     private val sendNewMessage: SendNewMessage,
     private val subscriptionManager: SubscriptionManagerCompat,
     private val saveImage: SaveImage,
+    private val proBillingHook: ProBillingHook,
+    private val setConversationInboxBucket: SetConversationInboxBucket,
 ) : QkViewModel<ComposeView, ComposeState>(ComposeState(
         editingMode = threadId == 0L && addresses.isEmpty(),
         threadId = threadId,
@@ -245,6 +252,20 @@ class ComposeViewModel @Inject constructor(
                 .subscribe { title -> newState { copy(conversationtitle = title) } }
 
         disposables += conversation
+            .map { conv ->
+                val canReclassify = !ConversationInboxClassifier.isGroupConversation(conv)
+                val effective = ConversationInboxClassifier.effectiveBucket(conv)
+                Pair(
+                    canReclassify && effective == InboxBucket.SERVICES,
+                    canReclassify && effective == InboxBucket.PEOPLE,
+                )
+            }
+            .distinctUntilChanged()
+            .subscribe { (moveToPeople, moveToServices) ->
+                newState { copy(moveToPeople = moveToPeople, moveToServices = moveToServices) }
+            }
+
+        disposables += conversation
                 .map { conversation -> conversation.id }
                 .distinctUntilChanged()
                 .withLatestFrom(state) { id, state -> messageRepo.getMessages(id, state.query) }
@@ -306,6 +327,8 @@ class ComposeViewModel @Inject constructor(
                 newState { copy(hasScheduledMessages = hasAny) }
             }
 
+        disposables += setConversationInboxBucket
+
         // actions
         if (mode == "scheduling")
             newState { copy(scheduling = true) }
@@ -314,6 +337,11 @@ class ComposeViewModel @Inject constructor(
     @SuppressLint("StringFormatInvalid")
     override fun bindView(view: ComposeView) {
         super.bindView(view)
+
+        prefs.nullaPro.asObservable()
+            .startWith(prefs.nullaPro.get())
+            .autoDisposable(view.scope())
+            .subscribe { refreshReplyProLocked() }
 
         val sharing = (sharedText.isNotEmpty() || sharedAttachments.isNotEmpty())
         if (shouldShowContacts) {
@@ -411,6 +439,30 @@ class ComposeViewModel @Inject constructor(
                 .withLatestFrom(conversation) { _, conversation -> conversation }
                 .autoDisposable(view.scope())
                 .subscribe { conversation -> navigator.showConversationInfo(conversation.id) }
+
+        view.optionsItemIntent
+            .filter { it == R.id.move_to_people }
+            .withLatestFrom(conversation) { _, conversation -> conversation }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { conversation ->
+                setConversationInboxBucket.execute(
+                    SetConversationInboxBucket.Params(listOf(conversation.id), InboxBucket.PEOPLE)
+                )
+            }
+
+        view.optionsItemIntent
+            .filter { it == R.id.move_to_services }
+            .withLatestFrom(conversation) { _, conversation -> conversation }
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .autoDisposable(view.scope())
+            .subscribe { conversation ->
+                setConversationInboxBucket.execute(
+                    SetConversationInboxBucket.Params(listOf(conversation.id), InboxBucket.SERVICES)
+                )
+            }
 
         // Copy the message contents
         view.optionsItemIntent
@@ -511,6 +563,34 @@ class ComposeViewModel @Inject constructor(
             .filter { it.selectedMessages == 0 }
             .autoDisposable(view.scope())
             .subscribe { view.showClearCurrentMessageDialog() }
+
+        // Reply to the selected message, or to one swiped right.
+        Observable.merge(
+            view.optionsItemIntent
+                .filter { it == R.id.reply }
+                .withLatestFrom(view.messagesSelectedIntent) { _, ids -> ids }
+                .mapNotNull { it.singleOrNull() },
+            view.replySwipeIntent
+        )
+            .observeOn(AndroidSchedulers.mainThread())
+            .withLatestFrom(conversation) { messageId, conversation -> messageId to conversation }
+            .autoDisposable(view.scope())
+            .subscribe { (messageId, conversation) ->
+                if (!canStartMessageQuote(proBillingHook.enforcementEnabled, proBillingHook.isUnlocked())) {
+                    view.requestProPurchase()
+                    return@subscribe
+                }
+                val target = messageRepo.getMessage(messageId)?.let { message ->
+                    replyTarget(message, conversation)
+                } ?: return@subscribe
+                newState { copy(reply = target) }
+                view.clearSelection()
+                view.focusMessage()
+            }
+
+        view.replyDismissIntent
+            .autoDisposable(view.scope())
+            .subscribe { newState { copy(reply = null) } }
 
         // Forward the message
         view.optionsItemIntent
@@ -639,7 +719,7 @@ class ComposeViewModel @Inject constructor(
 
         // Theme changes
         prefs.keyChanges
-                .filter { key -> key.contains("theme") }
+                .filter { key -> key.contains("theme") || key == "nullaPro" || key == "quickdotPro" }
                 .doOnNext { view.themeChanged() }
                 .autoDisposable(view.scope())
                 .subscribe()
@@ -846,13 +926,9 @@ class ComposeViewModel @Inject constructor(
 
         // Choose a time to schedule the message
         view.scheduleIntent
-                .doOnNext { newState { copy(attaching = false) } }
-                .withLatestFrom(billingManager.upgradeStatus) { _, upgraded -> upgraded }
-                .filter { upgraded ->
-                    upgraded.also { if (!upgraded) view.showQksmsPlusSnackbar(R.string.compose_scheduled_plus) }
-                }
-                .autoDisposable(view.scope())
-                .subscribe { view.requestDatePicker() }
+            .doOnNext { newState { copy(attaching = false) } }
+            .autoDisposable(view.scope())
+            .subscribe { view.requestDatePicker() }
 
         view.scheduleAction
             .take(1)
@@ -944,8 +1020,16 @@ class ComposeViewModel @Inject constructor(
                 }
             }
 
-        // Show the remaining character counter when necessary
-        view.textChangedIntent
+        // Show the remaining character counter when necessary.
+        // A pending quote is part of the SMS body, so it counts toward the segment.
+        Observables.combineLatest(
+            view.textChangedIntent,
+            state.map { Optional(it.reply) }.distinctUntilChanged()
+        ) { draft, replyOpt ->
+            val reply = replyOpt.value
+            if (reply == null) draft.toString()
+            else QuoteText.composeBody(reply.name, reply.excerpt, draft.toString())
+        }
                 .observeOn(Schedulers.computation())
                 .mapNotNull { draft -> tryOrNull { SmsMessage.calculateLength(draft, prefs.unicode.get()) } }
                 .map { array ->
@@ -1197,12 +1281,16 @@ class ComposeViewModel @Inject constructor(
                     else -> 0
                 }
 
-                if ((delay != 0 || state.scheduled != 0L) && !permissionManager.hasExactAlarms()) {
+                // Ask for exact alarms when the user picked a time. The send still
+                // proceeds: without the grant the alarm is inexact, not dropped.
+                if (state.scheduled != 0L && !permissionManager.hasExactAlarms()) {
                     externalNavigator.showExactAlarmsSettings()
-                    return@withLatestFrom false
                 }
 
                 val subId = state.subscription?.subscriptionId ?: -1
+                val reply = state.reply
+                val outgoing = if (reply == null) body.toString()
+                    else QuoteText.composeBody(reply.name, reply.excerpt, body.toString())
                 val conversationId = (conversation.id)
                 val addresses = when (conversation.recipients.isNotEmpty()) {
                     true -> conversation.recipients.map { it.address }
@@ -1221,7 +1309,7 @@ class ComposeViewModel @Inject constructor(
                                 subId,
                                 addresses,
                                 sendAsGroup,
-                                body.toString(),
+                                outgoing,
                                 state.attachments.map { it.uri },
                                 conversationId
                         )
@@ -1236,7 +1324,7 @@ class ComposeViewModel @Inject constructor(
                     // send message
                     else -> {
                         sendNewMessage.execute(
-                            SendNewMessage.Params(subId, 0, addresses, body.toString(),
+                            SendNewMessage.Params(subId, 0, addresses, outgoing,
                                 sendAsGroup, state.attachments.toList(), delay)
                         )
                     }
@@ -1259,11 +1347,6 @@ class ComposeViewModel @Inject constructor(
             .autoDisposable(view.scope())
             .subscribe()
 
-        // View QKSMS+
-        view.viewQksmsPlusIntent
-                .autoDisposable(view.scope())
-                .subscribe { navigator.showQksmsPlusActivity("compose_schedule") }
-
         // Navigate back
         view.optionsItemIntent
                 .filter { it == android.R.id.home }
@@ -1272,6 +1355,7 @@ class ComposeViewModel @Inject constructor(
                 .withLatestFrom(state) { _, state ->
                     when {
                         state.selectedMessages > 0 -> view.clearSelection()
+                        state.reply != null -> newState { copy(reply = null) }
                         else -> newState { copy(hasError = true) }
                     }
                 }
@@ -1300,11 +1384,43 @@ class ComposeViewModel @Inject constructor(
                         editingMode = false,
                         attachments = listOf(),
                         scheduled = 0,
+                        reply = null,
                     )
                 }
             }
             .autoDisposable(view.scope())
             .subscribe()
+    }
+
+    private fun refreshReplyProLocked() {
+        newState {
+            copy(
+                replyProLocked = messageQuoteLocked(
+                    proBillingHook.enforcementEnabled,
+                    proBillingHook.isUnlocked()
+                )
+            )
+        }
+    }
+
+    private fun replyTarget(message: Message, conversation: Conversation): ReplyTarget {
+        val rawName = if (message.isMe()) {
+            context.getString(R.string.compose_reply_you)
+        } else {
+            conversation.recipients.firstOrNull {
+                phoneNumberUtils.compare(it.address, message.address)
+            }?.getDisplayName() ?: message.address
+        }
+        val text = message.getText(false)
+        // Quoting a reply quotes the reply itself, not the previous quote block.
+        val source = QuoteText.parse(text)?.reply?.takeIf { it.isNotBlank() } ?: text
+        val media = message.parts.any { part -> !part.isSmil() && !part.isText() }
+        val excerpt = when {
+            source.isNotBlank() -> QuoteText.excerpt(source)
+            media -> context.getString(R.string.compose_reply_photo)
+            else -> "..."
+        }
+        return ReplyTarget(QuoteText.sanitizeName(rawName), excerpt)
     }
 
 }

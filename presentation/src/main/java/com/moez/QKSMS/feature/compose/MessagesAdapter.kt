@@ -21,6 +21,7 @@ package dev.octoshrimpy.quik.feature.compose
 import android.animation.ObjectAnimator
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.text.Layout
@@ -38,16 +39,23 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.jakewharton.rxbinding2.view.clicks
 import com.moez.QKSMS.common.QkMediaPlayer
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkRealmAdapter
 import dev.octoshrimpy.quik.common.base.QkViewHolder
+import dev.octoshrimpy.quik.common.util.AccentStartRuleDrawable
+import dev.octoshrimpy.quik.common.util.BubbleTone
 import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.TextViewStyler
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
+import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
+import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
+import dev.octoshrimpy.quik.common.util.extensions.applyIncomingBubbleCustomAccent
+import dev.octoshrimpy.quik.common.util.extensions.applySpeakerStroke
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
 import dev.octoshrimpy.quik.common.util.extensions.setPadding
 import dev.octoshrimpy.quik.common.util.extensions.setTint
@@ -151,10 +159,11 @@ class MessagesAdapter @Inject constructor(
             body = binding.body
             parts = binding.parts
             status = binding.status
-            binding.cancelIcon.setTint(theme.theme)
-            binding.cancel.setTint(theme.theme)
-            binding.sendNowIcon.setTint(theme.theme)
-            binding.resendIcon.setTint(theme.theme)
+            val accent = colors.accentColor()
+            binding.cancelIcon.setTint(accent)
+            binding.cancel.setTint(accent)
+            binding.sendNowIcon.setTint(accent)
+            binding.resendIcon.setTint(accent)
         } else {
             val binding = MessageListItemInBinding.inflate(inflater, parent, false)
             view = binding.root
@@ -195,24 +204,40 @@ class MessagesAdapter @Inject constructor(
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
 
-        val theme = when (message.isOutgoingMessage()) {
-            true -> colors.theme()
-            false -> colors.theme(contactCache[message.address])
-        }
-
         // Update the selected state
-        holder.itemView.isActivated = isSelected(message.id) || highlight == message.id
+        val rowSelected = isSelected(message.id) || highlight == message.id
+        holder.itemView.isActivated = rowSelected
+        val accent = colors.accentForThread(message.threadId)
+        val bubbleCustom = colors.bubbleUsesThreadAccent(message.threadId)
+        val night = colors.accentNight()
+        val ruleWidth = 3.dpToPx(context)
+        holder.itemView.foreground = if (rowSelected) {
+            AccentStartRuleDrawable(accent, ruleWidth)
+        } else {
+            null
+        }
 
         // Get views based on message type
         val isOutgoing = message.isMe()
+        val customOutgoingFill =
+            if (bubbleCustom && isOutgoing) BubbleTone.outgoingFill(accent, night) else null
+        val customOutgoingInk =
+            customOutgoingFill?.let { BubbleTone.bodyTextForOutgoingFill(it) }
         val timestamp: TextView
         val simIndex: TextView
         val sim: ImageView
         val body: TextView
+        val bubble: View
+        val quote: View
+        val quoteName: TextView
+        val quoteExcerpt: TextView
         val parts: androidx.recyclerview.widget.RecyclerView
         val reactions: View
         val reactionText: TextView
         val status: TextView
+        val meters: List<ImageView>
+        var identity: View? = null
+        val speaker = if (isOutgoing) 0 else accent
 
         if (isOutgoing) {
             val binding = MessageListItemOutBinding.bind(holder.itemView)
@@ -220,10 +245,15 @@ class MessagesAdapter @Inject constructor(
             simIndex = binding.simIndex
             sim = binding.sim
             body = binding.body
+            bubble = binding.bubble
+            quote = binding.quote
+            quoteName = binding.quoteName
+            quoteExcerpt = binding.quoteExcerpt
             parts = binding.parts
             reactions = binding.reactions
             reactionText = binding.reactionText
             status = binding.status
+            meters = listOf(binding.meter1, binding.meter2, binding.meter3)
 
             // bind the cancelFrame (cancel button) and send now button
             val isCancellable = message.isSending() && message.date > System.currentTimeMillis()
@@ -268,12 +298,15 @@ class MessagesAdapter @Inject constructor(
                 binding.resendIcon.visibility = View.GONE
             }
 
+            binding.cancelIcon.setTint(accent)
+            binding.sendNowIcon.setTint(accent)
+            binding.resendIcon.setTint(accent)
             body.apply {
-                highlightColor = theme.theme.withAlpha(0x5d)
+                highlightColor = accent.withAlpha(0x33)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    textSelectHandle?.setTint(theme.theme.withAlpha(0xad))
-                    textSelectHandleLeft?.setTint(theme.theme.withAlpha(0xad))
-                    textSelectHandleRight?.setTint(theme.theme.withAlpha(0xad))
+                    textSelectHandle?.setTint(accent)
+                    textSelectHandleLeft?.setTint(accent)
+                    textSelectHandleRight?.setTint(accent)
                 }
             }
         } else {
@@ -282,39 +315,50 @@ class MessagesAdapter @Inject constructor(
             simIndex = binding.simIndex
             sim = binding.sim
             body = binding.body
+            bubble = binding.bubble
+            quote = binding.quote
+            quoteName = binding.quoteName
+            quoteExcerpt = binding.quoteExcerpt
             parts = binding.parts
             reactions = binding.reactions
             reactionText = binding.reactionText
             status = binding.status
+            meters = listOf(binding.meter1, binding.meter2, binding.meter3)
 
             // Bind the avatar and bubble colour
             binding.avatar.apply {
+                square = true
+                speakerInk = false
+                threadId = message.threadId
                 setRecipient(contactCache[message.address])
                 setVisible(!canGroup(message, next), View.INVISIBLE)
             }
+            identity = binding.identity
+            identity.setBackgroundTint(accent)
 
             body.apply {
-                setTextColor(theme.textPrimary)
-                setBackgroundTint(theme.theme)
-                highlightColor = R.attr.bubbleColor.withAlpha(0x5d)
+                highlightColor = accent.withAlpha(0x33)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    textSelectHandle?.setTint(R.attr.bubbleColor.withAlpha(0x7d))
-                    textSelectHandleLeft?.setTint(R.attr.bubbleColor.withAlpha(0x7d))
-                    textSelectHandleRight?.setTint(R.attr.bubbleColor.withAlpha(0x7d))
+                    textSelectHandle?.setTint(accent)
+                    textSelectHandleLeft?.setTint(accent)
+                    textSelectHandleRight?.setTint(accent)
                 }
             }
         }
 
         val subject = message.getCleansedSubject()
+        val rawBody = message.getText(false)
+        val quoted = QuoteText.parse(rawBody)
 
         var isMsgTextTruncated = false
 
-        // get message text to display, which may need to be truncated
-        val displayText = subject.joinTo(message.getText(false), "\n").let {
+        // A quote's first line is chrome. The bubble shows that line as a block
+        // and only the reply goes through the normal body path.
+        val displayText = (if (quoted != null) quoted.reply else subject.joinTo(rawBody, "\n")).let {
             isMsgTextTruncated = (it.length > MAX_MESSAGE_DISPLAY_LENGTH)
 
             // make subject sub-string bold, if subject is not blank
-            if (subject.isNotBlank())
+            if (quoted == null && subject.isNotBlank())
                 SpannableString(it.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)).apply {
                     setSpan(
                         StyleSpan(Typeface.BOLD),
@@ -328,7 +372,7 @@ class MessagesAdapter @Inject constructor(
         }
 
         // Bind the message status
-        bindStatus(status, isMsgTextTruncated, message, next)
+        bindStatus(status, meters, isMsgTextTruncated, message, next, speaker)
 
         // Bind the timestamp
         val subscription = subs.find { it.subscriptionId == message.subId }
@@ -341,6 +385,7 @@ class MessagesAdapter @Inject constructor(
                             (message.subId != previous?.subId) &&
                             (subscription != null)
             )
+            applyDateBand(this)
         }
 
         simIndex.text = subscription?.simSlotIndex?.plus(1)?.toString()
@@ -356,7 +401,8 @@ class MessagesAdapter @Inject constructor(
         )
 
         // Bind the body text
-        val emojiOnly = displayText.isEmojiOnly()
+        // A quote needs the normal bubble so the rail and excerpt stay inside it.
+        val emojiOnly = quoted == null && displayText.isEmojiOnly()
         textViewStyler.setTextSize(
             body,
             when (emojiOnly) {
@@ -403,8 +449,39 @@ class MessagesAdapter @Inject constructor(
 
         body.apply {
             text = spanString
-            setVisible(message.isSms() || spanString.isNotBlank())
+            setVisible(if (quoted != null) spanString.isNotBlank() else message.isSms() || spanString.isNotBlank())
+            minHeight = if (quoted != null) 0 else 36.dpToPx(context)
+            if (!emojiOnly) {
+                setTextColor(when {
+                    isOutgoing && customOutgoingInk != null ->
+                        customOutgoingInk
+                    isOutgoing ->
+                        context.getColorCompat(R.color.bubbleOutgoingText)
+                    // Body text stays the theme primary so it clears AA on the page.
+                    else -> context.resolveThemeColor(android.R.attr.textColorPrimary)
+                })
+            }
+        }
 
+        if (quoted != null) {
+            quote.setVisible(true)
+            quoteName.text = quoted.name
+            quoteExcerpt.text = quoted.excerpt
+            if (isOutgoing) {
+                val ink = customOutgoingInk
+                    ?: context.getColorCompat(R.color.bubbleOutgoingText)
+                quoteName.setTextColor(ink)
+                quoteExcerpt.setTextColor(ink.withAlpha(0xB3))
+            } else {
+                quoteName.setTextColor(context.resolveThemeColor(android.R.attr.textColorPrimary))
+                quoteExcerpt.setTextColor(context.getColorCompat(R.color.quoteExcerpt))
+            }
+        } else {
+            quote.setVisible(false)
+        }
+
+        bubble.apply {
+            setVisible(body.visibility == View.VISIBLE || quoted != null)
             setBackgroundResource(
                 getBubble(
                     emojiOnly = emojiOnly,
@@ -414,11 +491,30 @@ class MessagesAdapter @Inject constructor(
                     isMe = message.isMe()
                 )
             )
+            if (!emojiOnly) {
+                when {
+                    isOutgoing && customOutgoingFill != null ->
+                        setBackgroundTint(customOutgoingFill)
+                    isOutgoing ->
+                        setBackgroundTint(context.getColorCompat(R.color.bubbleOutgoing))
+                    bubbleCustom ->
+                        applyIncomingBubbleCustomAccent(
+                            BubbleTone.incomingFill(night),
+                            accent,
+                        )
+                    else ->
+                        applySpeakerStroke(
+                            context.getColorCompat(R.color.bubbleIncomingStroke),
+                        )
+                }
+            }
         }
+
+        identity?.setVisible(!emojiOnly && !isOutgoing)
 
         // Bind the parts
         parts.adapter = partsAdapterProvider.get().apply {
-            this.theme = theme
+            this.theme = colors.themeForThread(message.threadId)
             setData(message, previous, next, holder, audioState)
             contextMenuValue = message.id
             clicks.subscribe(partClicks)    // part clicks gets passed back to compose view model
@@ -454,11 +550,22 @@ class MessagesAdapter @Inject constructor(
 
     private fun bindStatus(
         statusView: TextView,
+        meters: List<ImageView>,
         bodyTextTruncated: Boolean,
         message: Message,
-        next: Message?
+        next: Message?,
+        speaker: Int
     ) {
+        val quiet = context.resolveThemeColor(android.R.attr.textColorTertiary)
+        val red = colors.accentForThread(message.threadId)
+        val groupName = !message.isMe() && (conversation?.recipients?.size ?: 0) > 1
         statusView.apply {
+            setTextColor(when {
+                message.isFailedMessage() -> red
+                groupName && speaker != 0 -> speaker
+                else -> quiet
+            })
+
             text = when {
                 message.isSending() -> context.getString(R.string.message_status_sending)
                 message.isDelivered() -> context.getString(
@@ -478,22 +585,31 @@ class MessagesAdapter @Inject constructor(
                 System.currentTimeMillis() - message.date
             )
 
-            setVisible(
-                when {
-                    expanded[message.id] == true -> true
-                    message.isSending() -> true
-                    message.isFailedMessage() -> true
-                    bodyTextTruncated -> true
-                    expanded[message.id] == false -> false
-                    ((conversation?.recipients?.size ?: 0) > 1) &&
-                            !message.isMe() && next?.compareSender(message) != true -> true
-                    (message.isDelivered() &&
-                            (next?.isDelivered() != true) &&
-                            (age <= BubbleUtils.TIMESTAMP_THRESHOLD)) -> true
+            val visible = when {
+                expanded[message.id] == true -> true
+                message.isSending() -> true
+                message.isFailedMessage() -> true
+                bodyTextTruncated -> true
+                expanded[message.id] == false -> false
+                ((conversation?.recipients?.size ?: 0) > 1) &&
+                        !message.isMe() && next?.compareSender(message) != true -> true
+                (message.isDelivered() &&
+                        (next?.isDelivered() != true) &&
+                        (age <= BubbleUtils.TIMESTAMP_THRESHOLD)) -> true
 
-                    else -> false
-                }
-            )
+                else -> false
+            }
+            setVisible(visible)
+            val marks = when {
+                message.isFailedMessage() -> listOf(red, red, red)
+                message.isDelivered() -> listOf(quiet, quiet, red)
+                message.isSending() -> listOf(quiet, quiet.withAlpha(0x66), quiet.withAlpha(0x33))
+                else -> listOf(quiet, quiet, quiet)
+            }
+            meters.forEachIndexed { index, mark ->
+                mark.setTint(marks[index])
+                mark.setVisible(visible)
+            }
         }
     }
 
@@ -512,6 +628,33 @@ class MessagesAdapter @Inject constructor(
     fun expandMessages(messageIds: List<Long>, expand: Boolean) {
         messageIds.forEach { expanded[it] = expand }
         notifyDataSetChanged()
+    }
+
+    /** Date rule A is three quiet dots. Date rule B is the label alone, with spacing. */
+    private fun applyDateBand(timestamp: TextView) {
+        if (ThreadChrome.DATE_RULE_FINE) {
+            val tint = context.resolveThemeColor(android.R.attr.textColorTertiary)
+            timestamp.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                dateRule(tint),
+                null,
+                dateRule(tint),
+                null
+            )
+            timestamp.compoundDrawablePadding = 6.dpToPx(context)
+            timestamp.setPadding(left = 0, top = 10.dpToPx(context), right = 0, bottom = 6.dpToPx(context))
+        } else {
+            timestamp.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null)
+            timestamp.compoundDrawablePadding = 0
+            val side = 16.dpToPx(context)
+            timestamp.setPadding(left = side, top = 12.dpToPx(context), right = side, bottom = 8.dpToPx(context))
+        }
+    }
+
+    private fun dateRule(tint: Int): Drawable? {
+        return ContextCompat.getDrawable(context, R.drawable.dotted_rule_fine)?.mutate()?.also {
+            it.setTint(tint)
+            it.alpha = 140
+        }
     }
 
     /**
