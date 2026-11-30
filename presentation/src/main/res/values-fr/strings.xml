@@ -356,7 +356,11 @@
     <string name="about_contact_title">Contact</string>
     <string name="about_license_title">Licence</string>
     <string name="about_open_source_licenses_title">Licences open source</string>
+    <string name="about_open_source_licenses_summary">Licences des polices incluses (OFL 1.1)</string>
+    <string name="about_fonts_credits">Polices : Inter (rsms, OFL 1.1), Space Mono (Colophon Foundry, OFL 1.1).</string>
     <string name="about_copyright_title">Droits d’auteur</string>
+    <string name="toast_qksms_plus">Débloquez Nulla Pro pour utiliser cette fonction</string>
+    <string name="backup_restore_error_plus">Débloquez Nulla Pro pour utiliser la sauvegarde et la restauration</string>
     <string name="widget_loading">Chargement…</string>
     <string name="widget_more">Afficher plus de conversations</string>
     <string name="qkreply_menu_read">Marquer comme lu</string>
