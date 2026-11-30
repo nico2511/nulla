@@ -1,0 +1,241 @@
+/* Pastille caméra — Nulla Rams, Nothing Phone 3a (trou central) */
+:root{--hole:24px;--status-h:48px;--head-h:36px;--ink:#1A1A18;--paper:#F7F6F2;--bg:#ECEBE6}
+
+/* Barre d'état plus haute : le trou et la pastille y tiennent sans recouvrir l'heure. */
+.status{
+  position:relative;
+  height:var(--status-h);
+  padding:0 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font:600 13px Inter;
+  color:var(--ink);
+  z-index:4;
+}
+.status .time{font:500 13px Inter;letter-spacing:.01em;min-width:48px}
+.status .ic{display:flex;gap:6px;align-items:center;color:var(--ink)}
+
+/* Toolbar Quik, style Rams : menu · titre · recherche · ⋮ */
+.toolbar{
+  height:56px;
+  display:flex;
+  align-items:center;
+  padding:0 4px 0 2px;
+  border-bottom:1px solid #C8C6BE;
+  position:relative;
+  z-index:3;
+  background:var(--bg);
+}
+.toolbar h1{
+  flex:1;
+  font:600 20px/1 Inter;
+  letter-spacing:-.02em;
+  color:var(--ink);
+  padding:0 4px;
+}
+.toolbar .iconbtn{width:48px;height:48px}
+
+/* Couche du trou + pastille, centrée en haut (DisplayCutout). */
+.cutout-layer{
+  position:absolute;
+  left:0;right:0;top:0;
+  height:var(--status-h);
+  z-index:30;
+  pointer-events:none;
+}
+
+/* Trou de caméra : toujours au même endroit, au-dessus de la pastille. */
+.hole{
+  position:absolute;
+  left:50%;
+  top:24px;
+  width:var(--hole);
+  height:var(--hole);
+  margin:0;
+  transform:translate(-50%,-50%);
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 38% 34%, #2a3340 0 18%, #0a0c10 42%, #050506 70%);
+  box-shadow:
+    0 0 0 1.5px #111110,
+    0 0 0 2.5px #3a3a36,
+    inset 0 0 0 1px #000;
+  z-index:5;
+  pointer-events:none;
+}
+.hole:after{
+  content:"";
+  position:absolute;
+  left:7px;top:6px;
+  width:5px;height:3.5px;
+  border-radius:50%;
+  background:rgba(180,200,220,.28);
+  filter:blur(.4px);
+}
+
+/* Pastille : tête centrée verticalement sur le trou, corps éventuel vers le bas. */
+.pill{
+  display:none;
+  position:absolute;
+  left:50%;
+  top:calc(24px - var(--head-h) / 2);
+  transform:translateX(-50%);
+  flex-direction:column;
+  align-items:stretch;
+  color:var(--paper);
+  z-index:4;
+  pointer-events:none;
+}
+html.etat-1 .pill--rest,
+html.etat-2 .pill--msg,
+html.etat-3 .pill--code,
+html.etat-3b .pill--copie,
+html.etat-4 .pill--send,
+html.etat-4b .pill--sent,
+html.etat-5 .pill--expand{display:flex}
+
+.pill-head{
+  /* Colonnes égales : le trou reste au centre, le contenu ne passe jamais dessus. */
+  --gap:40px;
+  height:var(--head-h);
+  display:grid;
+  grid-template-columns:1fr var(--gap) 1fr;
+  align-items:center;
+  background:var(--ink);
+  border-radius:18px;
+  overflow:hidden;
+}
+.pill-gap{width:var(--gap);height:var(--head-h);grid-column:2}
+.pill-left,.pill-right{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  height:var(--head-h);
+  min-width:0;
+}
+.pill-left{justify-content:flex-end;padding:0 8px 0 12px;grid-column:1}
+.pill-right{justify-content:flex-start;padding:0 12px 0 8px;grid-column:3}
+
+/* 1. Repos : anneau 1 px, quasi invisible, juste pour signaler le trou. */
+.pill--rest{--head-h:32px}
+.pill--rest .pill-head{
+  width:32px;display:flex;justify-content:center;
+  background:transparent;
+  border:1px solid rgba(26,26,24,.22);
+  border-radius:50%;
+  box-sizing:border-box;
+  grid-template-columns:none;
+}
+.pill--rest .pill-gap{width:0;padding:0}
+
+/* 2. Nouveau message */
+.pill--msg .pill-head{width:228px}
+.av{
+  width:22px;height:22px;border-radius:2px;
+  display:flex;align-items:center;justify-content:center;
+  font:600 9px Inter;color:var(--ink);background:#C99A7A;flex:none;
+}
+.who{font:600 13px Inter;letter-spacing:-.01em;color:var(--paper);white-space:nowrap}
+.dot{
+  width:7px;height:7px;border-radius:50%;
+  background:#E8541E;flex:none;
+  box-shadow:0 0 0 2px var(--ink);
+}
+
+/* 3. Code à usage unique */
+.pill--code .pill-head,
+.pill--copie .pill-head{width:256px}
+.code-otc{
+  font:700 15px/1 "Space Mono",monospace;
+  letter-spacing:.06em;
+  color:var(--paper);
+  white-space:nowrap;
+}
+.ico{
+  width:18px;height:18px;flex:none;color:var(--paper);
+  display:block;
+}
+.ok{font:600 13px Inter;color:#7dba96;white-space:nowrap}
+.chk{width:16px;height:16px;flex:none;color:#2E7D52;display:block}
+
+/* 4. Envoi : anneau de progression autour du trou, presque pas d'étirement. */
+.pill--send{--head-h:52px}
+.pill--send .pill-head{
+  width:52px;display:flex;justify-content:center;
+  background:transparent;border-radius:50%;overflow:visible;
+  grid-template-columns:none;
+}
+.pill--send .pill-gap{width:52px;position:relative}
+.ring{
+  position:absolute;left:0;top:0;width:52px;height:52px;
+}
+.pill--sent{--head-h:36px}
+.pill--sent .pill-head{width:108px}
+
+/* 5. Expansion : tête capsule + carte 4 dp en dessous, même encre. */
+.pill--expand{--head-h:36px;width:292px}
+.pill--expand .pill-head{
+  border-radius:18px 18px 0 0;
+  background:var(--ink);
+  min-width:0;
+}
+.pill-body{
+  background:var(--ink);
+  color:var(--paper);
+  border-radius:0 0 4px 4px;
+  padding:2px 14px 14px;
+}
+.pill-body .row{
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:8px;
+}
+.pill-body .av{width:28px;height:28px;font-size:11px;border-radius:2px}
+.pill-body .nm{flex:1;min-width:0}
+.pill-body .nm b{display:block;font:600 14.5px Inter;letter-spacing:-.01em;color:var(--paper)}
+.pill-body .nm span{font:400 11px "Space Mono",monospace;color:#C8C6BE}
+.pill-body .ago{font:400 11px "Space Mono",monospace;color:#C8C6BE;flex:none}
+.pill-body p{
+  font:400 14.5px/1.4 Inter;
+  color:#F7F6F2;
+  margin:0 0 12px;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+}
+.pill-body .go{
+  display:flex;align-items:center;justify-content:center;
+  height:44px;
+  background:var(--paper);color:var(--ink);
+  font:600 14.5px Inter;
+  border-radius:3px;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);
+}
+
+/* Contenu : un peu resserré, la barre d'état + toolbar prennent ~104 px. */
+.stack{margin-top:12px}
+.section{margin:14px 0 8px}
+
+/* Mini-pastilles pour la planche (états « ensuite »). */
+.mini-pill{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:36px;background:var(--ink);color:var(--paper);
+  border-radius:18px;padding:0 12px;gap:8px;
+  position:relative;
+  vertical-align:middle;
+}
+.mini-pill .mh{
+  width:24px;height:24px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 38% 34%, #2a3340 0 18%, #0a0c10 42%, #050506 70%);
+  box-shadow:0 0 0 1.5px #111,0 0 0 2.5px #3a3a36;
+  position:relative;
+}
+.mini-pill .mh:after{
+  content:"";position:absolute;left:7px;top:6px;width:5px;height:3.5px;
+  border-radius:50%;background:rgba(180,200,220,.28);
+}
+.mini-pill .code-otc{font-size:13px}
+.mini-pill.send{
+  width:44px;height:44px;padding:0;border-radius:50%;background:transparent;
+  position:relative;
+}
+.mini-pill.send .mh{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
+.mini-pill.send svg{position:absolute;inset:0}

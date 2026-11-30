@@ -1,0 +1,3 @@
+<div class="status"><span>17:32</span><span class="ic">
+<svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4"/><rect x="4.5" y="5.5" width="3" height="6.5"/><rect x="9" y="3" width="3" height="9"/><rect x="13" y="0" width="3" height="12" opacity=".35"/></svg>
+<svg width="24" height="12" viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="2.5" fill="none" stroke="currentColor"/><rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg></span></div>

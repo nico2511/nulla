@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nulla — pastille caméra</title>
+<link rel="stylesheet" href="../v5-univers/base.css">
+<link rel="stylesheet" href="../v5-univers/rams.css">
+<link rel="stylesheet" href="../v5-rams-dock/dock.css">
+<link rel="stylesheet" href="pastille.css">
+<script>
+  const etat = new URLSearchParams(location.search).get("etat") || "1";
+  document.documentElement.className = "etat-" + etat;
+</script>
+</head>
+<body class="rams">
+<div class="screen">
+
+  <div class="status">
+    <span class="time">17:32</span>
+    <span class="ic">
+      <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4"/><rect x="4.5" y="5.5" width="3" height="6.5"/><rect x="9" y="3" width="3" height="9"/><rect x="13" y="0" width="3" height="12" opacity=".35"/></svg>
+      <svg width="24" height="12" viewBox="0 0 24 12"><rect x=".5" y=".5" width="20" height="11" rx="2.5" fill="none" stroke="currentColor"/><rect x="2.5" y="2.5" width="13" height="7" rx="1" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+    </span>
+  </div>
+
+  <div class="cutout-layer">
+    <!-- 1. Repos -->
+    <div class="pill pill--rest" aria-hidden="true">
+      <div class="pill-head"><span class="pill-gap"></span></div>
+    </div>
+
+    <!-- 2. Nouveau message -->
+    <div class="pill pill--msg" role="status" aria-label="Nouveau message de Camille">
+      <div class="pill-head">
+        <div class="pill-left"><span class="av">CR</span></div>
+        <span class="pill-gap"></span>
+        <div class="pill-right"><span class="who">Camille</span><span class="dot" aria-hidden="true"></span></div>
+      </div>
+    </div>
+
+    <!-- 3. Code à copier -->
+    <div class="pill pill--code" role="status" aria-label="Code 482 913, appuyer pour copier">
+      <div class="pill-head">
+        <div class="pill-left"><span class="code-otc">482 913</span></div>
+        <span class="pill-gap"></span>
+        <div class="pill-right">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <rect x="9" y="9" width="11" height="11" rx="2"/>
+            <path d="M5 15V5a2 2 0 0 1 2-2h8"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3b. Copié -->
+    <div class="pill pill--copie" role="status" aria-label="Code copié">
+      <div class="pill-head">
+        <div class="pill-left"><span class="code-otc">482 913</span></div>
+        <span class="pill-gap"></span>
+        <div class="pill-right">
+          <svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M4 13l5.5 5.5L20 6"/>
+          </svg>
+          <span class="ok">Copié</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Envoi en cours -->
+    <div class="pill pill--send" role="status" aria-label="Envoi en cours">
+      <div class="pill-head">
+        <span class="pill-gap">
+          <svg class="ring" viewBox="0 0 52 52" aria-hidden="true">
+            <circle cx="26" cy="26" r="21" fill="none" stroke="#C8C6BE" stroke-width="2.5"/>
+            <circle cx="26" cy="26" r="21" fill="none" stroke="#1A1A18" stroke-width="2.5"
+              stroke-linecap="butt" stroke-dasharray="131.95" stroke-dashoffset="39.6"
+              transform="rotate(-90 26 26)"/>
+          </svg>
+        </span>
+      </div>
+    </div>
+
+    <!-- 4b. Envoyé -->
+    <div class="pill pill--sent" role="status" aria-label="Message envoyé">
+      <div class="pill-head">
+        <div class="pill-left"></div>
+        <span class="pill-gap"></span>
+        <div class="pill-right">
+          <svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M4 13l5.5 5.5L20 6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Expansion -->
+    <div class="pill pill--expand" role="dialog" aria-label="Aperçu du message de Camille Roux">
+      <div class="pill-head">
+        <span class="pill-gap"></span>
+      </div>
+      <div class="pill-body">
+        <div class="row">
+          <span class="av">CR</span>
+          <div class="nm"><b>Camille Roux</b><span>Nouveau message</span></div>
+          <span class="ago">17:28</span>
+        </div>
+        <p>On se retrouve avant au café de la gare, demain 10 h, table au fond ? Tu me confirmes ?</p>
+        <span class="go">Répondre</span>
+      </div>
+    </div>
+
+    <div class="hole" aria-hidden="true"></div>
+  </div>
+
+  <div class="toolbar">
+    <span class="iconbtn" aria-label="Menu">
+      <svg class="i" viewBox="0 0 24 24" stroke-linecap="square"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
+    </span>
+    <h1>Maintenant</h1>
+    <span class="iconbtn" aria-label="Rechercher">
+      <svg class="i" viewBox="0 0 24 24" stroke-linecap="square"><circle cx="11" cy="11" r="6.25"/><path d="M16 16l5 5"/></svg>
+    </span>
+    <span class="iconbtn" aria-label="Plus d'options">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <rect x="11" y="5" width="2.2" height="2.2" rx=".4"/>
+        <rect x="11" y="11" width="2.2" height="2.2" rx=".4"/>
+        <rect x="11" y="17" width="2.2" height="2.2" rx=".4"/>
+      </svg>
+    </span>
+  </div>
+
+  <div class="stack">
+    <div class="back">
+      <svg class="i" style="width:14px;height:14px" viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8"/></svg>
+      <span>Colis Colissimo · prêt à retirer, Pharmacie Pasteur</span>
+    </div>
+    <div class="front card">
+      <div class="fh">
+        <div class="sq">LBP</div>
+        <div class="t"><b>La Banque Postale</b><span class="meta">Code de connexion · 17:31</span></div>
+        <span class="meta cnt">1/2</span>
+      </div>
+      <div class="coderow">
+        <span class="code num">482 913</span>
+        <div class="exp">
+          <span class="meta expl"><span class="adot"></span>S'efface dans 4 min</span>
+          <div class="bar"><i></i></div>
+        </div>
+      </div>
+      <div class="acts">
+        <span class="btn primary">
+          <svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+          Copier &amp; archiver
+        </span>
+        <span class="btn">Ouvrir</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section"><h2>Ils attendent une réponse</h2><span class="meta">2</span></div>
+
+  <div class="card hcard" style="--c:var(--camille)">
+    <div class="hh">
+      <div class="avatar" style="background:var(--camille)">CR</div>
+      <div class="t"><b>Camille Roux</b><span class="wait">Attend depuis 4 min</span></div>
+      <span class="meta">17:28</span>
+    </div>
+    <p class="msg">On se retrouve avant au café de la gare, demain 10 h, table au fond ? Tu me confirmes ?</p>
+    <div class="keys"><span class="on">Répondre</span><span>Je confirme</span><span>✓ Vu</span></div>
+  </div>
+
+  <div class="card hcard" style="--c:var(--hugo)">
+    <div class="hh">
+      <div class="avatar" style="background:var(--hugo)">HL</div>
+      <div class="t"><b>Hugo Lefèvre</b><span class="wait">Attend depuis 1 h</span></div>
+      <span class="meta">16:30</span>
+    </div>
+    <p class="msg">Tu peux me renvoyer le devis en photo ? Je le signe ce soir.</p>
+    <div class="keys"><span>Répondre</span><span>Ce soir</span><span>✓ Vu</span></div>
+  </div>
+
+  <div class="calmstrip">
+    <span class="lbl meta">Calme</span>
+    <div class="tile"><i style="background:var(--lea)"></i><div><b>Léa Martin</b><span class="meta">Lu · 14:05</span></div></div>
+    <div class="tile"><i style="background:var(--maman)"></i><div><b>Maman</b><span class="meta">Lu · hier</span></div></div>
+  </div>
+
+  <div class="dock">
+    <div class="k on" aria-label="Maintenant">
+      <svg class="di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M13.5 2.5L5 13.5h6.5l-1 8 8.5-11h-6.5z"/></svg>
+      <span class="b">2</span>
+    </div>
+    <div class="k" aria-label="Personnes">
+      <svg class="di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20.5v-1A5 5 0 0 1 7.5 14.5h3a5 5 0 0 1 5 5v1"/><path d="M15.5 5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.7a5 5 0 0 1 3 4.6v1.2"/></svg>
+      <span class="b">2</span>
+    </div>
+    <div class="k" aria-label="Services">
+      <svg class="di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg>
+      <span class="b">11</span>
+    </div>
+    <div class="k new" aria-label="Nouveau message">
+      <svg class="di" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="square" stroke-linejoin="miter"><path d="M12 4.5v15M4.5 12h15"/></svg>
+    </div>
+  </div>
+  <div class="gesture"></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Nulla — pastille caméra, planche</title>
+<link rel="stylesheet" href="../v5-univers/base.css">
+<link rel="stylesheet" href="pastille.css">
+<style>
+html,body{width:1640px;height:920px;overflow:hidden;background:#ECEBE6;color:#1A1A18}
+body{padding:32px 40px 28px;font-family:Inter,sans-serif}
+h1{font:600 26px Inter;letter-spacing:-.02em;line-height:1}
+.sub{font:400 13px "Space Mono",monospace;color:#5F5E58;margin:6px 0 0}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:20px;margin-top:22px}
+figure{margin:0;display:flex;flex-direction:column;min-width:0}
+.frame{
+  background:#E2E0D9;
+  border:1px solid #C8C6BE;
+  border-radius:4px;
+  overflow:hidden;
+  height:405px;
+  position:relative;
+}
+.frame img{
+  width:100%;
+  height:auto;
+  display:block;
+  /* On cadre le haut de l'écran : la pastille est le sujet. */
+}
+figcaption{padding:12px 2px 0}
+figcaption b{display:block;font:600 15px Inter;letter-spacing:-.01em;margin-bottom:6px}
+figcaption p{font:400 12.5px/1.45 Inter;color:#1A1A18;margin:0}
+figcaption .dur{font:400 11.5px/1.4 "Space Mono",monospace;color:#5F5E58;margin-top:6px}
+.suite{display:flex;align-items:center;gap:8px;margin-top:8px;font:400 11.5px "Space Mono",monospace;color:#5F5E58}
+.suite .mini-pill{transform:scale(.84);transform-origin:left center}
+.notes{
+  margin-top:18px;
+  padding-top:14px;
+  border-top:1px solid #C8C6BE;
+  display:flex;
+  gap:28px;
+  font:400 12.5px/1.45 Inter;
+  color:#1A1A18;
+}
+.notes b{font-weight:600}
+.notes p{margin:0;flex:1}
+.notes .mono{font-family:"Space Mono",monospace;font-size:11.5px;color:#5F5E58}
+</style>
+</head>
+<body>
+  <h1>Pastille caméra · Nulla Rams</h1>
+  <p class="sub">Uniquement dans l'app · Nothing Phone 3a, trou central · encre #1A1A18 · orange en petite touche</p>
+
+  <div class="grid">
+    <figure>
+      <div class="frame"><img src="../livrables/v5-pastille-camera/etat-1.png" alt="Repos : anneau quasi invisible autour du trou"></div>
+      <figcaption>
+        <b>1. Repos</b>
+        <p>Rien, ou un anneau de 1 px presque invisible. La pastille ne s'allume que pour un événement.</p>
+        <p class="dur">Affichage : permanent, silencieux</p>
+      </figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="../livrables/v5-pastille-camera/etat-2.png" alt="Nouveau message : pastille étirée avec initiales et prénom"></div>
+      <figcaption>
+        <b>2. Nouveau message</b>
+        <p>S'étire en ~400 ms : initiales à gauche, prénom à droite, point orange. Un appui ouvre la conversation.</p>
+        <p class="dur">Durée : 5 s, puis repli</p>
+      </figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="../livrables/v5-pastille-camera/etat-3.png" alt="Code à usage unique dans la pastille, icône copier"></div>
+      <figcaption>
+        <b>3. Code à usage unique</b>
+        <p>Le code en Space Mono, prêt à copier d'un appui. Pas besoin de descendre jusqu'à la carte.</p>
+        <p class="dur">Durée : 8 s, ou jusqu'à copie</p>
+        <div class="suite">Puis
+          <span class="mini-pill" aria-hidden="true">
+            <span class="code-otc">482 913</span>
+            <span class="mh"></span>
+            <svg class="chk" viewBox="0 0 24 24" fill="none" stroke="#2E7D52" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" width="14" height="14"><path d="M4 13l5.5 5.5L20 6"/></svg>
+            <span class="ok">Copié</span>
+          </span>
+        </div>
+      </figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="../livrables/v5-pastille-camera/etat-4.png" alt="Anneau de progression autour du trou de caméra"></div>
+      <figcaption>
+        <b>4. Envoi en cours</b>
+        <p>Petite barre circulaire autour du trou, sans s'étirer. Quand c'est parti, une coche verte apparaît 1,5 s.</p>
+        <p class="dur">Durée : le temps de l'envoi, puis 1,5 s</p>
+        <div class="suite">Puis
+          <span class="mini-pill" aria-hidden="true">
+            <span class="mh"></span>
+            <svg class="chk" viewBox="0 0 24 24" fill="none" stroke="#2E7D52" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" width="14" height="14"><path d="M4 13l5.5 5.5L20 6"/></svg>
+            <span class="ok">Envoyé</span>
+          </span>
+        </div>
+      </figcaption>
+    </figure>
+    <figure>
+      <div class="frame"><img src="../livrables/v5-pastille-camera/etat-5.png" alt="Pastille agrandie en carte, aperçu et bouton Répondre"></div>
+      <figcaption>
+        <b>5. Appui long</b>
+        <p>La pastille s'agrandit en carte : aperçu du message et action Répondre. Un appui à l'extérieur, ou un balayage vers le haut, la replie.</p>
+        <p class="dur">Durée : jusqu'au repli volontaire</p>
+      </figcaption>
+    </figure>
+  </div>
+
+  <div class="notes">
+    <p><b>Position.</b> Le trou est lu via l'API Android DisplayCutout (bounding rectangle du cutout) : la pastille se cale dessus, écran par écran.</p>
+    <p><b>Sans trou.</b> Sur un téléphone plat, ou si le trou n'est pas utilisable, la pastille se centre juste sous la barre d'état — même formes, même rythme.</p>
+    <p><b>Périmètre.</b> Uniquement à l'intérieur de Nulla, sans permission de superposition ni pastille par-dessus les autres apps.</p>
+    <p class="mono">Cible tactile de la pastille compacte : zone élargie à 48 dp, même si le dessin fait 36 dp. Coins de la carte : 4 dp.</p>
+  </div>
+</body>
+</html>

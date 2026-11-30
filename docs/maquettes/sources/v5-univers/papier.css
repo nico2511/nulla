@@ -1,0 +1,30 @@
+/* Papier / E-ink chaleureux */
+:root{--bg:#F5F1E8;--s1:#FAF8F2;--s2:#EFE9DC;--line:#DDD5C5;--tx:#1F1D1A;--tx2:#6B655B;--acc:#1D3557;--accTx:#FAF8F2;--alert:#9E3A26;
+--fName:"Newsreader",serif;--fTitle:"Newsreader",serif;--fBody:"Inter",sans-serif;--fNum:"Newsreader",serif;--fMeta:"Space Mono",monospace;
+--wName:600;--wBtn:500;--wCode:500;--bw:1px;--r:12px;--rs:10px;--rAv:10px;--rDock:16px;--rSeg:11px;--rMsgIn:2px 12px 12px 2px;--rMsgOut:12px 12px 2px 12px;
+--camille:#D9A58A;--hugo:#A9BCD0;--lea:#B9C9A8;--maman:#CDB7CD;--avTx:#1F1D1A;--backBg:#F0EBDF;--barBg:#E6DFD0;--waitC:#1D3557;
+--dockBg:#FAF8F2;--recv:#FAF8F2;--recvB:1px solid #DDD5C5;--sent:#1D3557;--sentTx:#FAF8F2;--photo:linear-gradient(135deg,#D8CDB8,#C2B59C);--photo2:linear-gradient(160deg,#B3A386,#9C8D72);
+--detNum:#1D3557;--schedB:#A89F8E;--schedK:#9E3A26;--ctxHlB:#1D3557;--ctxHl:#1D3557;--sw:1.5}
+.btn,.keys span,.seg div,.ctx span,.wait{font-family:"Inter",sans-serif}
+.hh b,.hdr b{font-size:18px;font-weight:600;letter-spacing:-.005em}
+.fh b{font-size:17px}
+.date{font:italic 500 18px "Newsreader"}
+.section h2{font:italic 500 19px "Newsreader"}
+.code{font-size:42px;letter-spacing:.06em;font-variant-numeric:lining-nums tabular-nums}
+.msg{font-size:15.5px;line-height:1.55;color:#2a2723}
+.ldot{width:6px;height:6px;border-radius:50%;background:#1D3557}
+.adot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9E3A26;margin-right:6px}
+.expl{color:#9E3A26}
+.hcard:before{width:2px;top:18px;bottom:18px;border-radius:2px}
+.tile{border-style:solid;background:transparent}
+.seg div.on{background:#1D3557;color:#FAF8F2}
+.key span{background:#EFE9DC}
+.cap{background:#FAF8F2}
+.cap .v{font-family:"Inter";font-weight:500}
+.cap .v.num,.cap .v .num{font-family:"Newsreader";font-weight:600;font-size:15px}
+.det{background:#FAF8F2}
+.det .v .num{font-size:28px;font-weight:500}
+.det .v b{font-size:16px}
+.in{line-height:1.5}
+.front{background:#FFFDF8}
+.mem .lab{letter-spacing:.1em}

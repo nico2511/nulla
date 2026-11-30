@@ -1,0 +1,12 @@
+/* Dock Rams à icônes seules */
+.dock{padding:6px;gap:6px}
+.dock .k{position:relative;flex:1;height:50px;border-radius:3px;display:flex;align-items:center;justify-content:center;color:#1A1A18;
+ background:linear-gradient(#FBFAF7,#EFEEE9);border:1px solid #C8C6BE;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.08)}
+.dock .k .di{width:24px;height:24px}
+.dock .k.on{background:#1A1A18;border-color:#1A1A18;color:#E8541E;box-shadow:inset 0 -2px 0 rgba(255,255,255,.06)}
+.dock .k.new{flex:0 0 58px;background:#1A1A18;border-color:#1A1A18;color:#F7F6F2;margin-left:4px}
+.dock .k .b{position:absolute;top:5px;right:7px;font:700 10px "Space Mono";color:#5F5E58;line-height:1}
+.dock .k.on .b{color:#F7F6F2}
+.dock .k.pressed{background:#D6D4CC;box-shadow:inset 0 2px 3px rgba(0,0,0,.18);border-color:#A8A69E;transform:translateY(1px)}
+.tip{position:absolute;z-index:5;padding:0 12px;height:32px;display:flex;align-items:center;background:#1A1A18;color:#F7F6F2;font:500 13px Inter;border-radius:3px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.tip:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#1A1A18}

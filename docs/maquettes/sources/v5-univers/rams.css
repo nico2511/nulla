@@ -1,0 +1,29 @@
+/* Swiss / Dieter Rams — instrument Braun / Ulm */
+:root{--bg:#ECEBE6;--s1:#F7F6F2;--s2:#E2E0D9;--line:#C8C6BE;--tx:#1A1A18;--tx2:#5F5E58;--acc:#E8541E;--accTx:#1A1A18;--alert:#E8541E;--green:#2E7D52;
+--fName:"Inter",sans-serif;--fTitle:"Inter",sans-serif;--fBody:"Inter",sans-serif;--fNum:"Space Mono",monospace;--fMeta:"Space Mono",monospace;
+--wName:600;--wBtn:600;--wCode:700;--bw:1px;--r:4px;--rs:3px;--rAv:2px;--rDock:4px;--rSeg:2px;--rMsgIn:0 3px 3px 0;--rMsgOut:3px;
+--camille:#C99A7A;--hugo:#8FA3B0;--lea:#9DB08A;--maman:#B39BAA;--avTx:#1A1A18;--backBg:#E2E0D9;--barBg:#D6D4CC;--waitC:#1A1A18;
+--dockBg:#E2E0D9;--recv:#F7F6F2;--recvB:1px solid #C8C6BE;--sent:#1A1A18;--sentTx:#F7F6F2;--photo:linear-gradient(135deg,#BDB9AE,#9F9B90);--photo2:linear-gradient(160deg,#8D897F,#77746B);
+--detNum:#1A1A18;--schedB:#8E8C85;--schedK:#2E7D52;--ctxHlB:#1A1A18;--ctxHl:#1A1A18;--sw:1.6;
+--kshadow:inset 0 1px 0 #fff,0 1px 0 rgba(0,0,0,.06);--keyBg:linear-gradient(#FBFAF7,#EFEEE9)}
+.btn{background:linear-gradient(#FBFAF7,#EFEEE9);box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(0,0,0,.08)}
+.btn.primary{background:#E8541E;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -2px 0 rgba(0,0,0,.18)}
+.keys span.on{background:#E8541E;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.front{border-top:3px solid #1A1A18}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--green)}
+.adot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E8541E;margin-right:6px;vertical-align:0}
+.date{font:600 14px "Inter";letter-spacing:-.01em}
+.section h2{font-size:13px;letter-spacing:.02em;color:var(--tx2);font-weight:600}
+.section{border-top:1px solid var(--line);margin:18px 20px 10px;padding:8px 0 0}
+.hcard:before{width:2px}
+.hh b{letter-spacing:-.01em}
+.tile{border-style:solid;background:transparent}
+.seg div.on{background:#1A1A18;color:#F7F6F2;position:relative}
+.seg div.on:after{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:#E8541E}
+.seg div{background:linear-gradient(#FBFAF7,#EFEEE9);border:1px solid #C8C6BE;color:#1A1A18;box-shadow:inset 0 -2px 0 rgba(0,0,0,.07)}
+.seg .n{color:inherit;opacity:.75}
+.key span{background:#1A1A18;color:#F7F6F2}
+.cap .v .num,.cap .v.num{font-weight:700}
+.det{border-top:3px solid #1A1A18}
+.field .in2{background:#F7F6F2}
+.mem .lab{color:#1A1A18}
