@@ -67,6 +67,7 @@ import dev.octoshrimpy.quik.feature.changelog.ChangelogDialog
 import dev.octoshrimpy.quik.feature.conversations.ConversationItemTouchCallback
 import dev.octoshrimpy.quik.feature.conversations.ConversationsAdapter
 import dev.octoshrimpy.quik.feature.conversations.MaintenantConversationsAdapter
+import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.manager.ChangelogManager
 import dev.octoshrimpy.quik.repository.SyncRepository
@@ -348,8 +349,12 @@ class MainActivity : QkThemedActivity(), MainView {
                         NullaDockMode.SERVICES -> getString(R.string.nulla_screen_services)
                     }
                 }
-                val useMaintenant = state.dockMode == NullaDockMode.MAINTENANT
-                val listAdapter = if (useMaintenant) maintenantAdapter else conversationsAdapter
+                val listAdapter = maintenantAdapter
+                maintenantAdapter.inboxBucket = when (state.dockMode) {
+                    NullaDockMode.MAINTENANT -> InboxBucket.PEOPLE
+                    NullaDockMode.PERSONNES -> InboxBucket.PEOPLE
+                    NullaDockMode.SERVICES -> InboxBucket.SERVICES
+                }
                 if (binding.recyclerView.adapter !== listAdapter) {
                     binding.recyclerView.adapter = listAdapter
                 }

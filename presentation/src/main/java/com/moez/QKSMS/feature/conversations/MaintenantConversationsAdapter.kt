@@ -17,7 +17,8 @@ import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.databinding.MaintenantHcardItemBinding
 import dev.octoshrimpy.quik.model.Conversation
-import java.util.concurrent.TimeUnit
+import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.RamsHcardWaitMetaPolicy
 import javax.inject.Inject
 
 class MaintenantConversationsAdapter @Inject constructor(
@@ -26,6 +27,8 @@ class MaintenantConversationsAdapter @Inject constructor(
     private val dateFormatter: DateFormatter,
     private val navigator: Navigator,
 ) : QkRealmAdapter<Conversation, QkBindingViewHolder<MaintenantHcardItemBinding>>() {
+
+    var inboxBucket: InboxBucket = InboxBucket.PEOPLE
 
     init {
         setHasStableIds(true)
@@ -70,9 +73,16 @@ class MaintenantConversationsAdapter @Inject constructor(
         }
 
         val lastMs = conversation.lastMessage?.date ?: conversation.date
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(System.currentTimeMillis() - lastMs).coerceAtLeast(0)
-        binding.waitLabel.isVisible =
-            conversation.unread && !conversation.me && minutes < 24 * 60
+        val minutes = java.util.concurrent.TimeUnit.MILLISECONDS.toMinutes(
+            System.currentTimeMillis() - lastMs,
+        ).coerceAtLeast(0)
+        val showWait = RamsHcardWaitMetaPolicy.shouldShowWaitMeta(inboxBucket) &&
+            RamsHcardWaitMetaPolicy.shouldShowWaitLabel(
+                unread = conversation.unread,
+                lastFromMe = conversation.me,
+                lastMessageDate = lastMs,
+            )
+        binding.waitLabel.isVisible = showWait
         binding.waitLabel.text = context.getString(R.string.nulla_maintenant_wait_minutes, minutes.toInt())
 
         binding.accentBar.setBackgroundColor(colors.accentForThread(conversation.id))
