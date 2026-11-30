@@ -54,9 +54,13 @@ class NullaDockView @JvmOverloads constructor(
         get() = segmentCompose.clicks().map { }
 
     private var activeMode: NullaDockMode = NullaDockMode.MAINTENANT
+    private var badgeCounts = BadgeCounts()
 
     init {
         orientation = HORIZONTAL
+        val pad = (6 * resources.displayMetrics.density).toInt()
+        setPadding(pad, pad, pad, pad)
+        setBackgroundResource(R.drawable.nulla_dock_frame)
         LayoutInflater.from(context).inflate(R.layout.nulla_dock, this, true)
 
         segmentMaintenant = findViewById(R.id.dockMaintenant)
@@ -111,9 +115,18 @@ class NullaDockView @JvmOverloads constructor(
     }
 
     fun setBadges(counts: BadgeCounts) {
-        bindBadge(badgeMaintenant, counts.maintenant)
-        bindBadge(badgePersonnes, counts.personnes)
-        bindBadge(badgeServices, counts.services)
+        badgeCounts = counts
+        applyBadges()
+    }
+
+    private fun applyBadges() {
+        val counts = badgeCounts
+        val maintenant = activeMode == NullaDockMode.MAINTENANT
+        val personnes = activeMode == NullaDockMode.PERSONNES
+        val services = activeMode == NullaDockMode.SERVICES
+        bindBadge(badgeMaintenant, counts.maintenant, maintenant)
+        bindBadge(badgePersonnes, counts.personnes, personnes)
+        bindBadge(badgeServices, counts.services, services)
         segmentMaintenant.contentDescription =
             segmentContentDescription(R.string.nulla_dock_maintenant_cd, counts.maintenant)
         segmentPersonnes.contentDescription =
@@ -131,21 +144,27 @@ class NullaDockView @JvmOverloads constructor(
         }
     }
 
-    private fun bindBadge(label: QkTextView, count: Int) {
+    private fun bindBadge(label: QkTextView, count: Int, onActiveSegment: Boolean) {
         if (!NullaDockBadges.shouldShowBadge(count)) {
             label.isVisible = false
             return
         }
         label.isVisible = true
         label.text = count.toString()
-        label.setTextColor(context.resolveThemeColor(android.R.attr.textColorPrimary))
+        val activeColor = context.getColorCompat(R.color.surfaceLight)
+        val idleColor = context.getColorCompat(R.color.nulla_dock_badge_idle)
+        label.setTextColor(if (onActiveSegment) activeColor else idleColor)
     }
 
     private fun renderActiveMode() {
-        styleSegment(segmentMaintenant, iconMaintenant, activeMode == NullaDockMode.MAINTENANT)
-        styleSegment(segmentPersonnes, iconPersonnes, activeMode == NullaDockMode.PERSONNES)
-        styleSegment(segmentServices, iconServices, activeMode == NullaDockMode.SERVICES)
+        val maintenant = activeMode == NullaDockMode.MAINTENANT
+        val personnes = activeMode == NullaDockMode.PERSONNES
+        val services = activeMode == NullaDockMode.SERVICES
+        styleSegment(segmentMaintenant, iconMaintenant, maintenant)
+        styleSegment(segmentPersonnes, iconPersonnes, personnes)
+        styleSegment(segmentServices, iconServices, services)
         styleComposeSegment()
+        applyBadges()
     }
 
     private fun styleSegment(container: FrameLayout, icon: ImageView, active: Boolean) {
@@ -154,13 +173,12 @@ class NullaDockView @JvmOverloads constructor(
             else R.drawable.nulla_dock_segment_inactive
         )
         val accent = context.getColorCompat(R.color.accent)
-        val inkMuted = context.resolveThemeColor(android.R.attr.textColorSecondary)
-        icon.setColorFilter(if (active) accent else inkMuted)
+        val ink = context.getColorCompat(R.color.textPrimary)
+        icon.setColorFilter(if (active) accent else ink)
     }
 
     private fun styleComposeSegment() {
-        segmentCompose.setBackgroundResource(R.drawable.nulla_dock_segment_inactive)
-        val ink = context.resolveThemeColor(android.R.attr.textColorPrimary)
-        iconCompose.setColorFilter(ink)
+        segmentCompose.setBackgroundResource(R.drawable.nulla_dock_compose)
+        iconCompose.setColorFilter(context.getColorCompat(R.color.surfaceLight))
     }
 }

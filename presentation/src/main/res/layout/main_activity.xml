@@ -91,10 +91,14 @@
 
         <dev.octoshrimpy.quik.common.widget.NullaDockView
             android:id="@+id/nullaDock"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@drawable/bottom_bar_background"
-            app:layout_constraintBottom_toTopOf="@id/bottom" />
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="14dp"
+            android:layout_marginBottom="18dp"
+            app:layout_constraintBottom_toTopOf="@id/bottom"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
         <View
             android:id="@+id/bottom"

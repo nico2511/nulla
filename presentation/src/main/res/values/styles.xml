@@ -23,6 +23,13 @@
         <item name="textSize">primary</item>
     </style>
 
+    <style name="ConversationListTitle" parent="TextPrimary">
+        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="fontFamily">@font/inter_medium</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
     <style name="TextSecondary">
         <item name="android:textColor">?android:attr/textColorSecondary</item>
         <item name="textSize">secondary</item>
@@ -106,11 +113,18 @@
     </style>
 
     <style name="NullaDockSegment">
-        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_height">50dp</item>
         <item name="android:background">@drawable/nulla_dock_segment_inactive</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:foreground">?attr/selectableItemBackground</item>
+    </style>
+
+    <style name="NullaDockBadge" parent="TextStamp">
+        <item name="android:textSize">10sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="fontFamily">@font/space_mono</item>
+        <item name="android:fontFamily">@font/space_mono</item>
     </style>
 
     <style name="SearchPill">
@@ -157,14 +171,13 @@
         <item name="android:layout_height">match_parent</item>
         <item name="android:background">@null</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:fontFamily">@font/inter_bold</item>
+        <item name="android:fontFamily">@font/inter_medium</item>
         <item name="android:gravity">start|center_vertical</item>
         <item name="android:maxLines">1</item>
         <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:textStyle">bold</item>
-        <item name="fontFamily">@font/inter_bold</item>
-        <item name="textFont">display</item>
-        <item name="textSize">toolbar</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="fontFamily">@font/inter_medium</item>
     </style>
 
     <style name="ToolbarComposeTitle">
