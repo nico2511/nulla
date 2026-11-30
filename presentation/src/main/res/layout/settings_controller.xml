@@ -41,10 +41,10 @@
             android:layout_marginTop="12dp"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="4dp"
-            android:background="@drawable/square_outline"
+            android:background="@drawable/nulla_rams_outline"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="?android:attr/selectableItemBackground"
+            android:foreground="?attr/selectableItemBackground"
             android:orientation="vertical"
             android:padding="16dp">
 
