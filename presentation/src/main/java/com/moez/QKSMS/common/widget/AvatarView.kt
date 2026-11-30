@@ -67,7 +67,7 @@ class AvatarView @JvmOverloads constructor(
         fullName = recipient?.contact?.name
         photoUri = recipient?.contact?.photoUri
         lastUpdated = recipient?.contact?.lastUpdate
-        theme = colors.theme(recipient)
+        theme = colors.neutral()
         updateView()
     }
 

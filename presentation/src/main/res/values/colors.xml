@@ -25,15 +25,15 @@
     <color name="rippleDark">#33ffffff</color>
 
     <color name="toolbarLight">#F7F6F2</color>
-    <color name="toolbarDark">#1A1A18</color>
+    <color name="toolbarDark">#262624</color>
     <color name="toolbarTranslucent">#88000000</color>
 
     <color name="backgroundLight">#ECEBE6</color>
-    <color name="backgroundDark">#1A1A18</color>
+    <color name="backgroundDark">#1C1C1A</color>
     <color name="dialogSurface">@color/surfaceLight</color>
     <color name="surfaceLight">#F7F6F2</color>
     <color name="surfaceMuted">#E2E0D9</color>
-    <color name="surfaceDark">#2A2926</color>
+    <color name="surfaceDark">#262624</color>
 
     <!-- Braun orange — actif / urgent (thème Rams). -->
     <color name="accent">#E8541E</color>
@@ -46,7 +46,7 @@
     <color name="textSecondaryDisabled">#4C5C5C5C</color>
     <color name="textTertiary">#8A8A8A</color>
 
-    <color name="textPrimaryDark">#FFFFFFFF</color>
+    <color name="textPrimaryDark">#ECEBE6</color>
     <color name="textPrimaryDisabledDark">#7FFFFFFF</color>
     <color name="textSecondaryDark">#C8C8C8</color>
     <color name="textSecondaryDisabledDark">#668A8A8A</color>
@@ -56,13 +56,13 @@
     <color name="bubbleDark">#2A2A2A</color>
     <color name="bubbleBlack">#141414</color>
 
-    <color name="avatarNeutralLight">#111111</color>
-    <color name="avatarNeutralDark">#E8E8E8</color>
+    <color name="avatarNeutralLight">#E2E0D9</color>
+    <color name="avatarNeutralDark">#3A3936</color>
 
     <!-- Outgoing bubbles are solid ink. Incoming bubbles use Braun orange stroke. -->
     <color name="bubbleOutgoing">#1A1A18</color>
     <color name="bubbleOutgoingText">#FFFFFF</color>
-    <color name="bubbleIncomingStroke">#E8541E</color>
+    <color name="bubbleIncomingStroke">@color/ramsBorder</color>
     <color name="selectionWash">#1AE8541E</color>
     <color name="quoteExcerpt">#5C5C5C</color>
     <color name="conversationSnippet">#454545</color>
@@ -75,7 +75,7 @@
     <color name="speakerInk4">#636363</color>
 
     <!-- Toolbar avatar only. One dark chip in both themes so the title stays first. -->
-    <color name="headerAvatar">#444444</color>
+    <color name="headerAvatar">@color/surfaceMuted</color>
 
     <color name="separatorLight">#C8C6BE</color>
     <color name="separatorDark">#3D3C38</color>

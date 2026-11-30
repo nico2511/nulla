@@ -108,8 +108,6 @@ class ConversationsAdapter @Inject constructor(
                 phoneNumberUtils.compare(recipient.address, lastMessage.address)
             }
         }
-        val theme = colors.theme(recipient).theme
-
         holder.itemView.isActivated = isSelected(conversation.id)
 
         binding.avatars.recipients = conversation.recipients
@@ -130,7 +128,7 @@ class ConversationsAdapter @Inject constructor(
         binding.scheduled.isVisible = conversation.id in hasScheduledConversation
 
         binding.pinned.isVisible = conversation.pinned
-        binding.unread.setTint(theme)
+        binding.unread.setTint(colors.accentColor())
     }
 
     override fun getItemId(position: Int): Long {

@@ -160,9 +160,9 @@ class MainActivity : QkThemedActivity(), MainView {
         }
 
         syncingBinding = MainSyncingBinding.bind(binding.syncing.inflate()).also {
-            val accent = colors.accentColor()
-            it.syncingProgress.progressTintList = ColorStateList.valueOf(accent)
-            it.syncingProgress.indeterminateTintList = ColorStateList.valueOf(accent)
+            val status = getColorCompat(R.color.ramsGreen)
+            it.syncingProgress.progressTintList = ColorStateList.valueOf(status)
+            it.syncingProgress.indeterminateTintList = ColorStateList.valueOf(status)
         }
 
         toggle.syncState()
@@ -182,10 +182,10 @@ class MainActivity : QkThemedActivity(), MainView {
         // Set the theme color tint to the recyclerView, progressbar, and FAB
         theme
                 .autoDisposable(scope())
-                .subscribe { theme ->
-                    val accent = theme.theme
+                .subscribe {
+                    val accent = colors.accentColor()
                     tintAccentMarks(binding.drawer.root, accent)
-                    binding.drawer.rateOkay.setTextColor(accent)
+                    binding.drawer.rateOkay.setTextColor(resolveThemeColor(android.R.attr.textColorPrimary))
                     val states = arrayOf(
                             intArrayOf(android.R.attr.state_activated),
                             intArrayOf(-android.R.attr.state_activated))
@@ -199,13 +199,12 @@ class MainActivity : QkThemedActivity(), MainView {
                             binding.drawer.archivedIcon.imageTintList = tintList
                         }
 
-                    // The + button and sync chrome stay signal red. The theme
-                    // picker no longer recolors them.
+                    val status = getColorCompat(R.color.ramsGreen)
                     syncingBinding.syncingProgress.progressTintList =
-                        ColorStateList.valueOf(accent)
+                        ColorStateList.valueOf(status)
                     syncingBinding.syncingProgress.indeterminateTintList =
-                        ColorStateList.valueOf(accent)
-                    binding.drawer.rateIcon.setTint(accent)
+                        ColorStateList.valueOf(status)
+                    binding.drawer.rateIcon.setTint(resolveThemeColor(android.R.attr.textColorSecondary))
                     conversationsAdapter.notifyDataSetChanged()
                 }
     }

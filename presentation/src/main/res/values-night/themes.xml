@@ -35,8 +35,11 @@
         <item name="android:windowContentTransitions">true</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
         <item name="bubbleColor">@color/bubbleDark</item>
-        <item name="colorPrimary">@color/backgroundDark</item>
-        <item name="colorPrimaryDark">@color/backgroundDark</item>
+        <item name="colorAccent">@color/textPrimaryDark</item>
+        <item name="colorPrimary">@color/surfaceDark</item>
+        <item name="colorPrimaryDark">@color/surfaceDark</item>
+        <item name="nullaDockSegmentActive">@color/surfaceMuted</item>
+        <item name="nullaStatusPositive">@color/ramsGreen</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
         <item name="switchThumbEnabled">@color/switchThumbEnabledDark</item>
         <item name="switchThumbDisabled">@color/switchThumbDisabledDark</item>
@@ -52,8 +55,9 @@
         <item name="android:windowBackground">@color/backgroundDark</item>
         <item name="actionBarPopupTheme">@style/PopupTheme</item>
         <item name="bubbleColor">@color/bubbleDark</item>
-        <item name="colorPrimary">@color/backgroundDark</item>
-        <item name="colorPrimaryDark">@color/backgroundDark</item>
+        <item name="colorAccent">@color/textPrimaryDark</item>
+        <item name="colorPrimary">@color/surfaceDark</item>
+        <item name="colorPrimaryDark">@color/surfaceDark</item>
         <item name="selectableItemBackground">@drawable/ripple_dark</item>
         <item name="windowActionBar">false</item>
     </style>

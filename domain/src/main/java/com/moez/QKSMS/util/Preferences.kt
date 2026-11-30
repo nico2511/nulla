@@ -115,10 +115,7 @@ class Preferences @Inject constructor(
 
     // User configurable
     val sendAsGroup = rxPrefs.getBoolean("sendAsGroup", true)
-    val nightMode = rxPrefs.getInteger("nightMode", when (Build.VERSION.SDK_INT >= 29) {
-        true -> NIGHT_MODE_SYSTEM
-        false -> NIGHT_MODE_OFF
-    })
+    val nightMode = rxPrefs.getInteger("nightMode", NIGHT_MODE_OFF)
     val nightStart = rxPrefs.getString("nightStart", "18:00")
     val nightEnd = rxPrefs.getString("nightEnd", "6:00")
     val black = rxPrefs.getBoolean("black", false)
@@ -168,6 +165,18 @@ class Preferences @Inject constructor(
         }
 
         migrateLegacyStyledThread()
+        applyRamsThemeDefaultsOnce()
+    }
+
+    private fun applyRamsThemeDefaultsOnce() {
+        val flag = rxPrefs.getBoolean("ramsThemeDefaultsApplied", false)
+        if (flag.get()) return
+        flag.set(true)
+        black.set(false)
+        night.set(false)
+        when (nightMode.get()) {
+            NIGHT_MODE_SYSTEM -> nightMode.set(NIGHT_MODE_OFF)
+        }
     }
 
     private fun migrateLegacyStyledThread() {

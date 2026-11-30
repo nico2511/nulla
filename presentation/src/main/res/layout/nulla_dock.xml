@@ -113,7 +113,6 @@
         style="@style/NullaDockSegment"
         android:layout_width="0dp"
         android:layout_weight="1"
-        android:background="@drawable/nulla_dock_segment_active"
         android:contentDescription="@string/main_fab_cd">
 
         <ImageView

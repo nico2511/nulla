@@ -207,10 +207,13 @@ class Colors @Inject constructor(
     fun neutral(): Theme {
         val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
                 Configuration.UI_MODE_NIGHT_YES
-        val color = context.getColorCompat(
+        val surface = context.getColorCompat(
             if (night) R.color.avatarNeutralDark else R.color.avatarNeutralLight
         )
-        return Theme(color, this)
+        val ink = context.getColorCompat(
+            if (night) R.color.textPrimaryDark else R.color.textPrimary
+        )
+        return Theme(surface, this, contentOnTheme = ink)
     }
 
     /**

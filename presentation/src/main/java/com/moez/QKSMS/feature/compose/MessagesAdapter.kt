@@ -545,11 +545,13 @@ class MessagesAdapter @Inject constructor(
         speaker: Int
     ) {
         val quiet = context.resolveThemeColor(android.R.attr.textColorTertiary)
-        val red = colors.accentForThread(message.threadId)
+        val failed = colors.accentForThread(message.threadId)
+        val delivered = context.getColorCompat(R.color.ramsGreen)
         val groupName = !message.isMe() && (conversation?.recipients?.size ?: 0) > 1
         statusView.apply {
             setTextColor(when {
-                message.isFailedMessage() -> red
+                message.isFailedMessage() -> failed
+                message.isDelivered() && message.isMe() -> delivered
                 groupName && speaker != 0 -> speaker
                 else -> quiet
             })
@@ -589,8 +591,8 @@ class MessagesAdapter @Inject constructor(
             }
             setVisible(visible)
             val marks = when {
-                message.isFailedMessage() -> listOf(red, red, red)
-                message.isDelivered() -> listOf(quiet, quiet, red)
+                message.isFailedMessage() -> listOf(failed, failed, failed)
+                message.isDelivered() -> listOf(quiet, quiet, delivered)
                 message.isSending() -> listOf(quiet, quiet.withAlpha(0x66), quiet.withAlpha(0x33))
                 else -> listOf(quiet, quiet, quiet)
             }
