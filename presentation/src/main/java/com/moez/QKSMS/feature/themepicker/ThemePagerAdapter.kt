@@ -28,7 +28,10 @@ import javax.inject.Inject
 class ThemePagerAdapter @Inject constructor(private val context: Context) : PagerAdapter() {
 
     override fun instantiateItem(container: ViewGroup, position: Int): Any {
-        return container.findViewById(R.id.contentView)
+        return when (position) {
+            1 -> container.findViewById(R.id.hsvPicker)
+            else -> container.findViewById(R.id.materialColors)
+        }
     }
 
     override fun getPageTitle(position: Int): CharSequence {

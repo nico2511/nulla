@@ -257,6 +257,7 @@
     <string name="backup_location_summary">Set folder</string>
     <string name="backup_restore_title">Restore</string>
     <string name="backup_restore_summary">Select a backup</string>
+    <string name="backup_restore_error_plus">Unlock Nulla Pro to use backup and restore</string>
     <string name="backup_restore_error_backup">Backup in progress…</string>
     <string name="backup_restore_error_restore">Restore in progress…</string>
     <string name="backup_restore_confirm_title">Restore from backup</string>
@@ -366,6 +367,9 @@
     <string name="qksms_plus_respond_summary" translatable="false">Automatically respond to incoming messages with a preset response</string>
     <string name="qksms_plus_more_title" translatable="false">More</string>
     <string name="qksms_plus_more_summary" translatable="false">Nulla is under active development, and your purchase will include all future Nulla Pro features!</string>
+    <string name="title_qksms_plus" translatable="false">Nulla Pro</string>
+    <string name="drawer_plus_banner_title" translatable="false">Nulla Pro</string>
+    <string name="drawer_plus_banner_summary">Custom accents, reply quotes, and more</string>
     <string name="settings_pro_title">Nulla Pro</string>
     <string name="settings_pro_price">One-time purchase</string>
     <string name="settings_pro_summary">Custom accents, per-conversation colours, and reply quotes. One-time purchase on Google Play.</string>
@@ -563,9 +567,9 @@
     <string name="theme_apply">Apply</string>
 
     <string name="about_developer">Nulla</string>
-    <string name="about_credits_names" translatable="false">Quik · QKSMS · Quickdot</string>
-    <string name="about_credits" translatable="false">Nulla is a fork of Quickdot, which continues Quik and QKSMS. Quik, QKSMS, and Quickdot are free software under the GNU General Public License v3.</string>
-    <string name="about_fonts_credits" translatable="false">Typefaces: Inter (rsms, OFL 1.1), Space Mono (Colophon Foundry, OFL 1.1), Geist (Vercel, OFL 1.1), Doto (Oliver Lalan, OFL 1.1).</string>
+    <string name="about_credits_names" translatable="false">Quik · QKSMS · Quickdot (citation, Pro)</string>
+    <string name="about_credits" translatable="false">Nulla is based on Quik (quik-sms/quik) and QKSMS under GPLv3. Reply quotes and Nulla Pro were ported from Quickdot (nico2511/quickdot).</string>
+    <string name="about_fonts_credits" translatable="false">Typefaces: Inter (rsms, OFL 1.1), Space Mono (Colophon Foundry, OFL 1.1).</string>
     <string name="about_open_source_licenses_title">Open-source licenses</string>
     <string name="about_open_source_licenses_summary" translatable="false">Bundled font licenses (OFL 1.1)</string>
     <string name="about_source" translatable="false">https://github.com/nico2511/nulla</string>
@@ -606,6 +610,7 @@
     <string name="button_undo">Undo</string>
     <string name="button_clear">Clear</string>
 
+    <string name="toast_qksms_plus">Unlock Nulla Pro to use this</string>
     <string name="toast_copied">Copied</string>
     <plurals name="toast_archived">
         <item quantity="one">Archived conversation</item>

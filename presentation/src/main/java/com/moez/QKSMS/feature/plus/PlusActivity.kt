@@ -66,16 +66,18 @@ class PlusActivity : QkThemedActivity(), PlusView {
         super.onCreate(savedInstanceState)
         binding = QksmsPlusActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setTitle(R.string.settings_pro_title)
+        setTitle(R.string.title_qksms_plus)
         showBackButton(true)
         viewModel.bindView(this)
 
         binding.free.setVisible(false)
 
         if (!prefs.systemFont.get()) {
-            val typeface = fontProvider.displayBold
-            binding.toolbarLayout.collapsingToolbar.setCollapsedTitleTypeface(typeface)
-            binding.toolbarLayout.collapsingToolbar.setExpandedTitleTypeface(typeface)
+            fontProvider.getLato { lato ->
+                val typeface = Typeface.create(lato, Typeface.BOLD)
+                binding.toolbarLayout.collapsingToolbar.setCollapsedTitleTypeface(typeface)
+                binding.toolbarLayout.collapsingToolbar.setExpandedTitleTypeface(typeface)
+            }
         }
 
         // Make the list titles bold

@@ -29,15 +29,14 @@
         android:layout_width="wrap_content"
         android:layout_height="36dp"
         android:layout_margin="4dp"
-        android:background="@drawable/square_outline"
+        android:background="@drawable/chip_background"
+        android:backgroundTint="?attr/bubbleColor"
         android:orientation="horizontal">
 
         <dev.octoshrimpy.quik.common.widget.AvatarView
             android:id="@+id/avatar"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:layout_gravity="center_vertical"
-            android:layout_marginStart="4dp" />
+            android:layout_width="36dp"
+            android:layout_height="36dp" />
 
         <dev.octoshrimpy.quik.common.widget.QkTextView
             android:id="@+id/name"
@@ -45,9 +44,9 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
             android:layout_marginLeft="8dp"
-            style="@style/TextStamp"
             android:layout_marginRight="12dp"
             android:textColor="?android:attr/textColorPrimary"
+            android:textStyle="bold"
             app:textSize="secondary"
             tools:text="Moez Bhatti"
             android:textDirection="ltr" />

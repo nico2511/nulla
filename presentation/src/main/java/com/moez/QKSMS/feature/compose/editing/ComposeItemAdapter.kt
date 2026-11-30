@@ -25,8 +25,8 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkAdapter
 import dev.octoshrimpy.quik.common.base.QkBindingViewHolder
+import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.util.extensions.forwardTouches
-import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.extensions.associateByNotNull
 import dev.octoshrimpy.quik.model.Contact
@@ -42,6 +42,7 @@ import io.reactivex.subjects.Subject
 import javax.inject.Inject
 
 class ComposeItemAdapter @Inject constructor(
+    private val colors: Colors,
     private val conversationRepo: ConversationRepository
 ) : QkAdapter<ComposeItem, QkBindingViewHolder<ContactListItemBinding>>() {
 
@@ -61,9 +62,7 @@ class ComposeItemAdapter @Inject constructor(
         val layoutInflater = LayoutInflater.from(parent.context)
         val binding = ContactListItemBinding.inflate(layoutInflater, parent, false)
 
-        binding.sectionIcon.setTint(parent.context.resolveThemeColor(android.R.attr.textColorSecondary))
-        binding.avatar.square = true
-        binding.avatar.speakerInk = true
+        binding.icon.setTint(colors.theme().theme)
 
         binding.numbers.setRecycledViewPool(numbersViewPool)
         binding.numbers.adapter = PhoneNumberAdapter()
@@ -95,7 +94,9 @@ class ComposeItemAdapter @Inject constructor(
     }
 
     private fun bindNew(binding: ContactListItemBinding, contact: Contact) {
-        showSection(binding, binding.root.context.getString(R.string.contacts_section_new), R.drawable.qd_add)
+        binding.index.isVisible = false
+
+        binding.icon.isVisible = false
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
@@ -107,11 +108,10 @@ class ComposeItemAdapter @Inject constructor(
     }
 
     private fun bindRecent(binding: ContactListItemBinding, conversation: Conversation, prev: ComposeItem?) {
-        if (prev !is ComposeItem.Recent) {
-            showSection(binding, binding.root.context.getString(R.string.contacts_section_recent), R.drawable.qd_history)
-        } else {
-            hideSection(binding)
-        }
+        binding.index.isVisible = false
+
+        binding.icon.isVisible = prev !is ComposeItem.Recent
+        binding.icon.setImageResource(R.drawable.ic_history_black_24dp)
 
         binding.avatar.recipients = conversation.recipients
 
@@ -130,11 +130,10 @@ class ComposeItemAdapter @Inject constructor(
     }
 
     private fun bindStarred(binding: ContactListItemBinding, contact: Contact, prev: ComposeItem?) {
-        if (prev !is ComposeItem.Starred) {
-            showSection(binding, binding.root.context.getString(R.string.contacts_section_starred), R.drawable.qd_star)
-        } else {
-            hideSection(binding)
-        }
+        binding.index.isVisible = false
+
+        binding.icon.isVisible = prev !is ComposeItem.Starred
+        binding.icon.setImageResource(R.drawable.ic_star_black_24dp)
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
@@ -147,11 +146,10 @@ class ComposeItemAdapter @Inject constructor(
     }
 
     private fun bindGroup(binding: ContactListItemBinding, group: ContactGroup, prev: ComposeItem?) {
-        if (prev !is ComposeItem.Group) {
-            showSection(binding, binding.root.context.getString(R.string.contacts_section_groups), R.drawable.qd_people)
-        } else {
-            hideSection(binding)
-        }
+        binding.index.isVisible = false
+
+        binding.icon.isVisible = prev !is ComposeItem.Group
+        binding.icon.setImageResource(R.drawable.ic_people_black_24dp)
 
         binding.avatar.recipients = group.contacts.map(::createRecipient)
 
@@ -165,18 +163,13 @@ class ComposeItemAdapter @Inject constructor(
     }
 
     private fun bindPerson(binding: ContactListItemBinding, contact: Contact, prev: ComposeItem?) {
-        val current = contact.name.firstOrNull()
-        val previous = (prev as? ComposeItem.Person)?.value?.name?.firstOrNull()
-        val letter = if (current?.isLetter() == true) current.toString() else "#"
-        val newSection = prev !is ComposeItem.Person ||
-                current?.isLetter() != previous?.isLetter() ||
-                (current != null && previous != null && current.isLetter() &&
-                        !current.equals(previous, ignoreCase = true))
-        if (newSection) {
-            showSection(binding, letter, null)
-        } else {
-            hideSection(binding)
-        }
+        binding.index.isVisible = true
+        binding.index.text = if (contact.name.getOrNull(0)?.isLetter() == true) contact.name[0].toString() else "#"
+        binding.index.isVisible = prev !is ComposeItem.Person ||
+                (contact.name[0].isLetter() && !contact.name[0].equals(prev.value.name[0], ignoreCase = true)) ||
+                (!contact.name[0].isLetter() && prev.value.name[0].isLetter())
+
+        binding.icon.isVisible = false
 
         binding.avatar.recipients = listOf(createRecipient(contact))
 
@@ -186,17 +179,6 @@ class ComposeItemAdapter @Inject constructor(
 
         binding.numbers.isVisible = true
         (binding.numbers.adapter as PhoneNumberAdapter).data = contact.numbers
-    }
-
-    private fun showSection(binding: ContactListItemBinding, label: String, icon: Int?) {
-        binding.sectionRow.isVisible = true
-        binding.section.text = label
-        binding.sectionIcon.isVisible = icon != null
-        if (icon != null) binding.sectionIcon.setImageResource(icon)
-    }
-
-    private fun hideSection(binding: ContactListItemBinding) {
-        binding.sectionRow.isVisible = false
     }
 
     private fun createRecipient(contact: Contact): Recipient {

@@ -22,7 +22,7 @@
         android:layout_gravity="center"
         android:importantForAccessibility="no"
         android:padding="10dp"
-        android:src="@drawable/qd_reply"
+        android:src="@drawable/ic_reply_white_24dp"
         app:tint="@color/white" />
 
     <ImageView
@@ -33,7 +33,7 @@
         android:layout_marginEnd="2dp"
         android:layout_marginBottom="2dp"
         android:contentDescription="@string/compose_reply_swipe_pro_cd"
-        android:src="@drawable/qd_lock"
+        android:src="@android:drawable/ic_secure"
         android:visibility="gone"
         app:tint="@color/white"
         tools:visibility="visible" />

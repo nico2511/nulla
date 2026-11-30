@@ -40,6 +40,11 @@ class MessageUtilsActivity : QkThemedActivity() {
         if (!router.hasRootController()) {
             router.setRoot(RouterTransaction.with(MessageUtilsController()))
         }
-        consumeBackPress { router.handleBack() }
+    }
+
+    override fun onBackPressed() {
+        if (!router.handleBack()) {
+            super.onBackPressed()
+        }
     }
 }

@@ -31,23 +31,7 @@ import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Bundled OFL faces. Inter for body and titles (thème Rams), Space Mono for
- * heures et compteurs. Geist/Doto restent embarqués pour compatibilité. Rien
- * n'est téléchargé à l'exécution.
- *
- * [displayBold] is the weight avatar initials and the thread title use.
- * Regular Doto's dots vanish at those sizes and the letters read as Geist.
- *
- * The four static Doto files used to share a family name, and the bold file carried
- * a variable-font STAT table with no fvar. Android 14's font matcher (Nothing OS)
- * then resolved "bold" back to the regular face or to the system sans. The
- * family below sets each weight explicitly so a later weight adjustment stays
- * inside Doto.
- *
- * Geist ships as a single variable file. On API 29+ the family pins 400/500/700
- * so bold and medium weights stay inside Geist on Android 14.
- */
+/** Bundled OFL faces: Inter (UI) and Space Mono (horodatage / compteurs). */
 @Singleton
 class FontProvider @Inject constructor(context: Context) {
 
@@ -110,6 +94,11 @@ class FontProvider @Inject constructor(context: Context) {
         } else {
             family
         }
+    }
+
+  /** Legacy Quik hook when « system font » is disabled — uses bundled Inter. */
+    fun getLato(callback: (Typeface) -> Unit) {
+        callback(body)
     }
 
 }

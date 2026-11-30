@@ -69,7 +69,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/rounded_rectangle_4dp"
+        android:background="@drawable/rounded_rectangle_22dp"
         android:backgroundTint="?attr/bubbleColor"
         app:layout_constraintBottom_toBottomOf="@id/message"
         app:layout_constraintEnd_toStartOf="@id/send"
@@ -106,7 +106,7 @@
         android:background="?attr/selectableItemBackground"
         android:contentDescription="@string/compose_sim_cd"
         android:padding="10dp"
-        android:src="@drawable/qd_sim"
+        android:src="@drawable/ic_sim_card_black_24dp"
         app:tint="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toBottomOf="@id/message"
         app:layout_constraintEnd_toEndOf="@id/messageBackground" />
@@ -115,14 +115,15 @@
         android:id="@+id/simIndex"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        style="@style/TextStamp"
         android:gravity="center"
         android:textColor="?android:attr/textColorPrimaryInverse"
-        app:textSize="secondary"
+        android:textSize="14dp"
+        android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="@id/sim"
         app:layout_constraintEnd_toEndOf="@id/sim"
         app:layout_constraintStart_toStartOf="@id/sim"
         app:layout_constraintTop_toTopOf="@id/sim"
+        tools:ignore="SpUsage"
         tools:text="1" />
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -130,7 +131,6 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginBottom="4dp"
-        style="@style/TextStamp"
         android:gravity="center"
         android:textColor="?android:attr/textColorSecondary"
         app:layout_constraintBottom_toTopOf="@id/send"
@@ -144,14 +144,13 @@
         android:layout_width="44dp"
         android:layout_height="44dp"
         android:layout_marginEnd="8dp"
-        android:background="@drawable/square_key"
-        android:backgroundTint="@color/accent"
         android:contentDescription="@string/compose_send_cd"
         android:padding="10dp"
-        android:src="@drawable/qd_send"
+        android:src="@drawable/ic_send_black_24dp"
+        app:tint="?android:textColorSecondary"
         app:layout_constraintBottom_toBottomOf="@id/message"
         app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@color/white" />
+        tools:backgroundTint="@color/tools_theme" />
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
@@ -166,12 +165,6 @@
         <dev.octoshrimpy.quik.common.widget.QkTextView
             android:id="@+id/toolbarTitle"
             style="@style/ToolbarText"
-            android:ellipsize="end"
-            android:fontFamily="@font/doto_bold"
-            android:maxLines="1"
-            android:textAllCaps="true"
-            android:textStyle="bold"
-            app:fontFamily="@font/doto_bold"
             tools:text="Conversations" />
 
     </androidx.appcompat.widget.Toolbar>

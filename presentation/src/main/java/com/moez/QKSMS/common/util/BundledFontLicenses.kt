@@ -29,16 +29,6 @@ object BundledFontLicenses {
             licenseAssetPath = "licenses/inter-OFL.txt",
         ),
         Entry(
-            title = "Geist",
-            summary = "Vercel — SIL Open Font License 1.1",
-            licenseAssetPath = "licenses/geist-OFL.txt",
-        ),
-        Entry(
-            title = "Doto",
-            summary = "Oliver Lalan — SIL Open Font License 1.1",
-            licenseAssetPath = "licenses/doto-OFL.txt",
-        ),
-        Entry(
             title = "Space Mono",
             summary = "Colophon Foundry — SIL Open Font License 1.1",
             licenseAssetPath = "licenses/space-mono-OFL.txt",

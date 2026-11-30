@@ -21,63 +21,60 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:paddingTop="8dp">
+    android:orientation="vertical">
 
-    <dev.octoshrimpy.quik.common.widget.QkTextView
-        style="@style/TextSection"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="4dp"
-        android:drawableStart="@drawable/matrix_band"
-        android:drawableEnd="@drawable/matrix_band"
-        android:drawablePadding="8dp"
-        android:drawableTint="?android:attr/textColorTertiary"
-        android:gravity="center"
-        android:text="@string/info_section_conversation" />
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginBottom="8dp"
+        android:background="?android:attr/divider" />
 
     <dev.octoshrimpy.quik.common.widget.PreferenceView
         android:id="@+id/groupName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:icon="@drawable/qd_pencil"
+        app:icon="@drawable/ic_people_black_24dp"
         app:title="@string/info_name" />
 
     <dev.octoshrimpy.quik.common.widget.PreferenceView
         android:id="@+id/notifications"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:icon="@drawable/qd_bell"
+        app:icon="@drawable/ic_notifications_black_24dp"
         app:title="@string/info_notifications" />
 
     <dev.octoshrimpy.quik.common.widget.PreferenceView
         android:id="@+id/markUnread"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:icon="@drawable/qd_unread"
+        app:icon="@drawable/ic_markunread_black_24dp"
         app:title="@string/main_menu_unread" />
 
     <dev.octoshrimpy.quik.common.widget.PreferenceView
         android:id="@+id/archive"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:icon="@drawable/qd_archive"
+        app:icon="@drawable/ic_archive_white_24dp"
         app:title="@string/info_archive" />
 
     <dev.octoshrimpy.quik.common.widget.PreferenceView
         android:id="@+id/block"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:icon="@drawable/qd_block"
+        app:icon="@drawable/ic_block_white_24dp"
         app:title="@string/info_block" />
 
     <dev.octoshrimpy.quik.common.widget.PreferenceView
         android:id="@+id/delete"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:icon="@drawable/qd_delete"
+        app:icon="@drawable/ic_delete_white_24dp"
         app:title="@string/info_delete" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:background="?android:attr/divider" />
 
 </LinearLayout>

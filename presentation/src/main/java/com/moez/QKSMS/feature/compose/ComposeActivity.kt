@@ -229,12 +229,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         private val iconLength = 24.dpToPx(this@ComposeActivity)
         private val iconLeft = 16.dpToPx(this@ComposeActivity)
         private val replyIcon: Bitmap by lazy {
-            ContextCompat.getDrawable(this@ComposeActivity, R.drawable.qd_reply)!!
+            ContextCompat.getDrawable(this@ComposeActivity, R.drawable.ic_reply_white_24dp)!!
                 .apply { setTint(getColorCompat(R.color.accent)) }
                 .toBitmap(iconLength, iconLength)
         }
         private val replyLockIcon: Bitmap by lazy {
-            ContextCompat.getDrawable(this@ComposeActivity, R.drawable.qd_lock)!!
+            ContextCompat.getDrawable(this@ComposeActivity, android.R.drawable.ic_secure)!!
                 .apply { setTint(getColorCompat(R.color.accent)) }
                 .toBitmap(iconLength, iconLength)
         }
@@ -287,15 +287,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         super.onCreate(savedInstanceState)
         binding = ComposeActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        consumeBackPress {
-            backPressedIntent.onNext(Unit)
-            true
-        }
         showBackButton(true)
         supportActionBar?.setDisplayShowTitleEnabled(false)
-        binding.toolbarAvatar.square = true
-        binding.toolbarAvatar.calmHeader = true
-        applyThreadSprocket()
         viewModel.bindView(this)
 
         binding.contentView.layoutTransition = LayoutTransition().apply {
@@ -448,7 +441,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                         QkMediaPlayer.PlayingState.Playing -> {
                             binding.audioMsgPlayerPlayPause.tag = QkMediaPlayer.PlayingState.Playing
                             QkMediaPlayer.start()
-                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.qd_pause)
+                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.exo_icon_pause)
                             seekBarUpdater = getSeekBarUpdater().subscribe {
                                 binding.audioMsgPlayerSeekBar.progress = QkMediaPlayer.currentPosition
                                 binding.audioMsgPlayerSeekBar.max = QkMediaPlayer.duration
@@ -459,14 +452,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                         QkMediaPlayer.PlayingState.Paused -> {
                             binding.audioMsgPlayerPlayPause.tag = QkMediaPlayer.PlayingState.Paused
                             QkMediaPlayer.pause()
-                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.qd_play)
+                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.exo_icon_play)
                             seekBarUpdater?.dispose()
                         }
 
                         else -> {
                             binding.audioMsgPlayerPlayPause.tag = QkMediaPlayer.PlayingState.Stopped
                             QkMediaPlayer.reset()
-                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.qd_play)
+                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.exo_icon_play)
                             seekBarUpdater?.dispose()
                             binding.audioMsgPlayerSeekBar.progress = 0
                             binding.audioMsgPlayerSeekBar.isEnabled = false
@@ -950,18 +943,6 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         super.onRestoreInstanceState(savedInstanceState)
     }
 
-    /** Rail A is the subtle sprocket. Rail B removes it from this thread only. */
-    private fun applyThreadSprocket() {
-        val rail = binding.sprocket
-        if (ThreadChrome.SPROCKET_SUBTLE) {
-            rail.setBackgroundResource(R.drawable.sprocket_rail_subtle)
-            rail.layoutParams.width = 8.dpToPx(this)
-            rail.setVisible(true)
-        } else {
-            rail.setVisible(false)
-        }
-    }
-
     override fun focusMessage() {
         binding.message.requestFocus()
     }
@@ -969,4 +950,6 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     override fun requestProPurchase() {
         navigator.showProRecap()
     }
+
+    override fun onBackPressed() = backPressedIntent.onNext(Unit)
 }

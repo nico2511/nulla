@@ -22,9 +22,7 @@ import android.annotation.SuppressLint
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.Uri
-import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -66,19 +64,6 @@ class RestoreBackupService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onTimeout(startId: Int) {
-        handleForegroundServiceTimeout()
-    }
-
-    override fun onTimeout(startId: Int, fgsType: Int) {
-        handleForegroundServiceTimeout()
-    }
-
-    private fun handleForegroundServiceTimeout() {
-        backupRepo.stopRestore()
-        stop()
-    }
-
     override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
         when (intent.action) {
@@ -93,15 +78,7 @@ class RestoreBackupService : Service() {
     private fun start(intent: Intent) {
         val notificationManager = NotificationManagerCompat.from(this)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                NOTIFICATION_ID,
-                notification.build(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-            )
-        } else {
-            startForeground(NOTIFICATION_ID, notification.build())
-        }
+        startForeground(NOTIFICATION_ID, notification.build())
 
         backupRepo.getRestoreProgress()
             .sample(200, TimeUnit.MILLISECONDS, true)
@@ -113,14 +90,12 @@ class RestoreBackupService : Service() {
                     is BackupRepository.Progress.Running -> notification
                         .setProgress(progress.max, progress.count, progress.indeterminate)
                         .setContentText(progress.getLabel(this))
-                        .build()
-                        .let { if (canPostNotifications()) notificationManager.notify(NOTIFICATION_ID, it) }
+                        .let { notificationManager.notify(NOTIFICATION_ID, it.build()) }
 
                     else -> notification
                         .setProgress(0, 0, progress.indeterminate)
                         .setContentText(progress.getLabel(this))
-                        .build()
-                        .let { if (canPostNotifications()) notificationManager.notify(NOTIFICATION_ID, it) }
+                        .let { notificationManager.notify(NOTIFICATION_ID, it.build()) }
                 }
             }
 
@@ -133,15 +108,8 @@ class RestoreBackupService : Service() {
     }
 
     private fun stop() {
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopForeground(true)
         stopSelf()
-    }
-
-    private fun canPostNotifications(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            return true
-        }
-        return NotificationManagerCompat.from(this).areNotificationsEnabled()
     }
 
 }

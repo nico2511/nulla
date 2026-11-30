@@ -54,8 +54,6 @@ import dev.octoshrimpy.quik.common.util.TextViewStyler
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
-import dev.octoshrimpy.quik.common.util.extensions.applyIncomingBubbleCustomAccent
-import dev.octoshrimpy.quik.common.util.extensions.applySpeakerStroke
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
 import dev.octoshrimpy.quik.common.util.extensions.setPadding
 import dev.octoshrimpy.quik.common.util.extensions.setTint
@@ -327,9 +325,6 @@ class MessagesAdapter @Inject constructor(
 
             // Bind the avatar and bubble colour
             binding.avatar.apply {
-                square = true
-                speakerInk = false
-                threadId = message.threadId
                 setRecipient(contactCache[message.address])
                 setVisible(!canGroup(message, next), View.INVISIBLE)
             }
@@ -498,14 +493,7 @@ class MessagesAdapter @Inject constructor(
                     isOutgoing ->
                         setBackgroundTint(context.getColorCompat(R.color.bubbleOutgoing))
                     bubbleCustom ->
-                        applyIncomingBubbleCustomAccent(
-                            BubbleTone.incomingFill(night),
-                            accent,
-                        )
-                    else ->
-                        applySpeakerStroke(
-                            context.getColorCompat(R.color.bubbleIncomingStroke),
-                        )
+                        setBackgroundTint(BubbleTone.incomingFill(night))
                 }
             }
         }

@@ -29,6 +29,8 @@ import android.provider.ContactsContract
 import android.provider.Settings
 import android.provider.Telephony
 import androidx.core.net.toUri
+import dev.octoshrimpy.quik.BuildConfig
+import dev.octoshrimpy.quik.manager.BillingManager
 import dev.octoshrimpy.quik.manager.PermissionManager
 import javax.inject.Inject
 import dev.octoshrimpy.quik.feature.notificationprefs.NotificationPrefsActivity
@@ -40,20 +42,19 @@ import dev.octoshrimpy.quik.manager.NotificationManager
  */
 class ExternalNavigator @Inject constructor(
     context: Context,
+    private val billingManager: BillingManager,
     private val permissions: PermissionManager,
     private val notificationManager: NotificationManager
 ) : QkNavigator(context) {
     fun showDeveloper() =
-        openExternalActivity("https://github.com/nico2511/quickdot")
+        openExternalActivity("https://github.com/quik-sms/quik/graphs/contributors")
 
-    fun showSourceCode() = openExternalActivity("https://github.com/nico2511/quickdot")
+    fun showSourceCode() = openExternalActivity("https://github.com/quik-sms/quik")
 
-    fun showUpstream() = openExternalActivity("https://github.com/quik-sms/quik")
-
-    fun showChangelog() = openExternalActivity("https://github.com/nico2511/quickdot/commits/master")
+    fun showChangelog() = openExternalActivity("https://github.com/quik-sms/quik/releases")
 
     fun showLicense() =
-        openExternalActivity("https://www.gnu.org/licenses/gpl-3.0.html")
+        openExternalActivity("https://github.com/quik-sms/quik/blob/master/LICENSE")
 
     fun makePhoneCall(address: String) {
         val action = if (permissions.hasCalling()) Intent.ACTION_CALL else Intent.ACTION_DIAL
@@ -61,10 +62,10 @@ class ExternalNavigator @Inject constructor(
         startActivityExternal(intent)
     }
 
-    fun showDonation() = openExternalActivity("https://github.com/nico2511/quickdot")
+    fun showDonation() = openExternalActivity("https://github.com/quik-sms/quik")
 
     fun showRating() {
-        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/nico2511/quickdot".toUri())
+        val intent = Intent(Intent.ACTION_VIEW, "https://github.com/quik-sms/quik".toUri())
             .addFlags(Intent.FLAG_ACTIVITY_NO_HISTORY
                     or Intent.FLAG_ACTIVITY_NEW_DOCUMENT
                     or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
@@ -72,7 +73,7 @@ class ExternalNavigator @Inject constructor(
         try {
             startActivityExternal(intent)
         } catch (_: ActivityNotFoundException) {
-            val url = "https://github.com/nico2511/quickdot"
+            val url = "https://github.com/quik-sms/quik"
             startActivityExternal(Intent(Intent.ACTION_VIEW, url.toUri()))
         }
     }
@@ -92,13 +93,27 @@ class ExternalNavigator @Inject constructor(
             "https://play.google.com/store/apps/details?id=org.mistergroup.shouldianswer"
         )
 
-    fun showSupport() =
-        openExternalActivity("https://github.com/nico2511/quickdot/issues")
+    fun showSupport() {
+        val intent = Intent(Intent.ACTION_SENDTO)
+        intent.data = "mailto:".toUri()
+        intent.putExtra(Intent.EXTRA_EMAIL, arrayOf("quik@octo.sh"))
+        intent.putExtra(Intent.EXTRA_SUBJECT, "QUIK Support")
+        intent.putExtra(Intent.EXTRA_TEXT, StringBuilder("\n\n")
+            .append("\n\n--- Please write your message above this line ---\n\n")
+            .append("Package: ${context.packageName}\n")
+            .append("Version: ${BuildConfig.VERSION_NAME}\n")
+            .append("Device: ${Build.BRAND} ${Build.MODEL}\n")
+            .append("SDK: ${Build.VERSION.SDK_INT}\n")
+            .append("Upgraded"
+                .takeIf { billingManager.upgradeStatus.blockingFirst() } ?: "")
+            .toString())
+        startActivityExternal(intent)
+    }
 
     fun showInvite() {
         Intent(Intent.ACTION_SEND)
             .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, "https://github.com/nico2511/quickdot")
+            .putExtra(Intent.EXTRA_TEXT, "https://github.com/quik-sms/quik/releases/latest")
             .let { Intent.createChooser(it, null) }
             .let(::startActivityExternal)
     }

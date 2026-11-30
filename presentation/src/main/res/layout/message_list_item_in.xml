@@ -61,7 +61,7 @@
                 android:layout_width="16dp"
                 android:layout_height="16dp"
                 android:layout_marginEnd="2dp"
-                android:src="@drawable/qd_sim"
+                android:src="@drawable/ic_sim_card_black_24dp"
                 app:layout_constraintBottom_toBottomOf="@id/timestamp"
                 app:layout_constraintEnd_toStartOf="@id/simIndex"
                 app:layout_constraintStart_toEndOf="@id/timestamp"
@@ -245,7 +245,7 @@
                 android:layout_width="5dp"
                 android:layout_height="5dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/pixel_square" />
+                android:src="@drawable/rounded_rectangle_4dp" />
 
             <ImageView
                 android:id="@+id/meter2"
@@ -253,7 +253,7 @@
                 android:layout_height="5dp"
                 android:layout_marginStart="3dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/pixel_square" />
+                android:src="@drawable/rounded_rectangle_4dp" />
 
             <ImageView
                 android:id="@+id/meter3"
@@ -261,7 +261,7 @@
                 android:layout_height="5dp"
                 android:layout_marginStart="3dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/pixel_square" />
+                android:src="@drawable/rounded_rectangle_4dp" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/status"

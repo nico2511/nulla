@@ -1,5 +1,4 @@
-Quickdot is a fork of Quik, which continues QKSMS. Quik and QKSMS are free software under the GNU General Public License v3.
-
+Remplacement open-source de l'application SMS de base sur Android. Une résurrection du projet QKSMS.
 ## Fonctionnalités
 - Messages programmés dans le temps
 - Sauvegarde des messages
@@ -9,3 +8,5 @@ Quickdot is a fork of Quik, which continues QKSMS. Quik and QKSMS are free softw
 - Mettez n'importe quel fichier en pièce jointe
 - Triez vos messages
 - Envoi retardé de messages
+
+Vous pouvez clavarder avec la communauté en suivant ce lien : <a href="https://matrix.to/#/#quik-sms:matrix.org">#quik-sms:matrix.org</a>

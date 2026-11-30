@@ -42,7 +42,12 @@ class ConversationInfoActivity : QkThemedActivity() {
             val threadId = intent.extras?.getLong("threadId") ?: 0L
             router.setRoot(RouterTransaction.with(ConversationInfoController(threadId)))
         }
-        consumeBackPress { router.handleBack() }
+    }
+
+    override fun onBackPressed() {
+        if (!router.handleBack()) {
+            super.onBackPressed()
+        }
     }
 
 }

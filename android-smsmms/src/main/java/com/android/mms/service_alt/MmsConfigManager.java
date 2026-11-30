@@ -23,8 +23,6 @@ import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.telephony.SubscriptionInfo;
-
-import androidx.core.content.ContextCompat;
 import android.telephony.SubscriptionManager;
 import android.util.ArrayMap;
 import timber.log.Timber;
@@ -82,8 +80,7 @@ public class MmsConfigManager {
                     new IntentFilter("LOADED");
 
             try {
-                ContextCompat.registerReceiver(context, mReceiver, intentFilterLoaded,
-                        ContextCompat.RECEIVER_EXPORTED);
+                context.registerReceiver(mReceiver, intentFilterLoaded);
             } catch (Exception e) {
 
             }

@@ -1,1 +1,1 @@
-Quickdot SMS. A fork of Quik, continuing QKSMS under GPLv3.
+Remplacement open source de l'appli SMS Android. Renaissance de QKSMS.

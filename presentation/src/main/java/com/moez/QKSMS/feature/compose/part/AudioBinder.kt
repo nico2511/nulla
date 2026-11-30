@@ -30,7 +30,6 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkViewHolder
 import dev.octoshrimpy.quik.common.util.Colors
-import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
 import dev.octoshrimpy.quik.common.util.extensions.setTint
@@ -43,7 +42,6 @@ import dev.octoshrimpy.quik.feature.compose.MessagesAdapter
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.util.GlideApp
-import dev.octoshrimpy.quik.util.textColorOnAccent
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
@@ -51,10 +49,7 @@ import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 
-class AudioBinder @Inject constructor(
-    private val colors: Colors,
-    private val context: Context
-) :
+class AudioBinder @Inject constructor(colors: Colors, private val context: Context) :
     PartBinder() {
 
     @Inject lateinit var navigator: Navigator
@@ -86,13 +81,13 @@ class AudioBinder @Inject constructor(
         binding.seekBar.max = QkMediaPlayer.duration
         binding.seekBar.isEnabled = true
         binding.seekBar.progress = QkMediaPlayer.currentPosition
-        binding.playPause.setImageResource(R.drawable.qd_pause)
+        binding.playPause.setImageResource(R.drawable.exo_icon_pause)
         binding.playPause.tag = QkMediaPlayer.PlayingState.Playing
         binding.metadataTitle.isSelected = true     // start marquee
     }
 
     private fun uiToPaused(binding: MmsAudioPreviewListItemBinding) {
-        binding.playPause.setImageResource(R.drawable.qd_play)
+        binding.playPause.setImageResource(R.drawable.exo_icon_play)
         binding.playPause.tag = QkMediaPlayer.PlayingState.Paused
     }
 
@@ -100,7 +95,7 @@ class AudioBinder @Inject constructor(
         binding.seekBar.progress = 0
         binding.seekBar.max = 0
         binding.seekBar.isEnabled = false
-        binding.playPause.setImageResource(R.drawable.qd_play)
+        binding.playPause.setImageResource(R.drawable.exo_icon_play)
         binding.playPause.tag = QkMediaPlayer.PlayingState.Stopped
         binding.metadataTitle.isSelected = false   // stop marquee
     }
@@ -199,24 +194,24 @@ class AudioBinder @Inject constructor(
             audioState.viewHolder = null
 
         // tint colours
-        val ctx = holder.itemView.context
-        val threadAccent = colors.accentForThread(message.threadId)
-        val secondaryColor = if (message.isMe())
-            threadAccent
-        else
-            ctx.resolveThemeColor(R.attr.bubbleColor)
-        val primaryColor = if (message.isMe())
-            textColorOnAccent(threadAccent)
-        else
-            ctx.resolveThemeColor(android.R.attr.textColorPrimary)
+        val secondaryColor =
+            if (!message.isMe())
+                theme.theme
+            else
+                holder.itemView.context.resolveThemeColor(R.attr.bubbleColor)
+        val primaryColor =
+            if (!message.isMe())
+                theme.textPrimary
+            else
+                holder.itemView.context.resolveThemeColor(android.R.attr.textColorPrimary)
 
         // sound wave
         binding.soundWave.setTint(primaryColor)
 
         // seek bar
         binding.seekBar.apply {
-            setTint(colors.accentForThread(message.threadId))
-            thumbTintList = ColorStateList.valueOf(primaryColor)
+            setTint(secondaryColor)
+            thumbTintList = ColorStateList.valueOf(secondaryColor)
 
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(p0: SeekBar?, progress: Int, fromUser: Boolean) {

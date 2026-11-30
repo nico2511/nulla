@@ -18,6 +18,7 @@
  */
 package dev.octoshrimpy.quik.feature.notificationprefs
 
+import android.os.Build
 import dev.octoshrimpy.quik.util.Preferences
 
 data class NotificationPrefsState(
@@ -33,6 +34,6 @@ data class NotificationPrefsState(
     val action3Summary: String = "",
     val vibrationEnabled: Boolean = true,
     val ringtoneName: String = "",
-    val qkReplyEnabled: Boolean = false,
+    val qkReplyEnabled: Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.N,
     val qkReplyTapDismiss: Boolean = true
 )

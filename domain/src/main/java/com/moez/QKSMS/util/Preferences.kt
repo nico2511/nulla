@@ -96,8 +96,6 @@ class Preferences @Inject constructor(
      */
     val nullaPro = rxPrefs.getBoolean("nullaPro", false)
 
-    private val legacyQuickdotPro = rxPrefs.getBoolean("quickdotPro", false)
-
     /**
      * Legacy: one conversation id for free-tier styling. Migrated into
      * [threadTheme] on first read; kept so old keys are not orphaned silently.
@@ -157,10 +155,6 @@ class Preferences @Inject constructor(
     val autoDeduplicate = rxPrefs.getBoolean("autoDeduplicateMessages", false)
 
     init {
-        if (!nullaPro.get() && legacyQuickdotPro.get()) {
-            nullaPro.set(true)
-        }
-
         // Migrate from old night mode preference to new one, now that we support android Q night mode
         val nightModeSummary = rxPrefs.getInteger("nightModeSummary")
         if (nightModeSummary.isSet) {

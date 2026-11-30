@@ -1,148 +1,103 @@
+/*
+ * Copyright (C) 2017 Moez Bhatti <moez.bhatti@gmail.com>
+ *
+ * This file is part of QKSMS.
+ *
+ * QKSMS is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * QKSMS is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
+ */
 package dev.octoshrimpy.quik.feature.themepicker
 
 import com.f2prateek.rx.preferences2.Preference
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDisposable
+import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkPresenter
 import dev.octoshrimpy.quik.common.util.Colors
+import dev.octoshrimpy.quik.manager.BillingManager
 import dev.octoshrimpy.quik.manager.WidgetManager
 import dev.octoshrimpy.quik.util.Preferences
-import dev.octoshrimpy.quik.util.ProBillingHook
-import dev.octoshrimpy.quik.util.accentContrastTooLow
-import dev.octoshrimpy.quik.util.isHexAccentLocked
-import dev.octoshrimpy.quik.util.isPresetAccentLocked
-import dev.octoshrimpy.quik.util.parseAccentHex
-import io.reactivex.android.schedulers.AndroidSchedulers
-import java.util.concurrent.TimeUnit
+import io.reactivex.rxkotlin.Observables
 import javax.inject.Inject
 import javax.inject.Named
 
 class ThemePickerPresenter @Inject constructor(
-    private val prefs: Preferences,
-    @Named("recipientId") private val threadId: Long,
+    prefs: Preferences,
+    @Named("recipientId") private val recipientId: Long,
+    private val billingManager: BillingManager,
     private val colors: Colors,
-    private val widgetManager: WidgetManager,
-    private val proBillingHook: ProBillingHook
-) : QkPresenter<ThemePickerView, ThemePickerState>(ThemePickerState(threadId = threadId)) {
+    private val navigator: Navigator,
+    private val widgetManager: WidgetManager
+) : QkPresenter<ThemePickerView, ThemePickerState>(ThemePickerState(recipientId = recipientId)) {
 
-    private val globalTheme: Preference<Int> = prefs.theme()
-
-    private val editingTheme: Preference<Int>
-        get() = if (threadId != 0L) prefs.threadTheme(threadId) else globalTheme
+    private val theme: Preference<Int> = prefs.theme(recipientId)
 
     override fun bindIntents(view: ThemePickerView) {
         super.bindIntents(view)
 
-        val themeChanges = if (threadId != 0L) {
-            prefs.keyChanges.filter { key ->
-                key == "theme" || key == "nullaPro" || key == "quickdotPro" || key == "thread_theme_$threadId"
-            }.startWith("")
-        } else {
-            globalTheme.asObservable().map { }
-        }
-
-        themeChanges
+        theme.asObservable()
                 .autoDisposable(view.scope())
-                .subscribe { refreshThemePreview(view) }
+                .subscribe { color -> view.setCurrentTheme(color) }
 
-        prefs.nullaPro.asObservable()
-                .autoDisposable(view.scope())
-                .subscribe {
-                    view.showProNote(showProNote())
-                    view.setAccentLocks(showAccentLocks())
-                    refreshThemePreview(view)
-                }
-
+        // Update the theme when a material theme is clicked
         view.themeSelected()
                 .autoDisposable(view.scope())
-                .subscribe { color -> applyPreset(view, color) }
+                .subscribe { color ->
+                    theme.set(color)
+                    if (recipientId == 0L) {
+                        widgetManager.updateTheme()
+                    }
+                }
 
-        view.lockedAccentClicks()
-                .map { }
-                .mergeWith(
-                    view.hexPickerClicks()
-                        .filter { isHexAccentLocked(proBillingHook.enforcementEnabled, proBillingHook.isUnlocked()) }
-                        .map { }
-                )
+        // Update the color of the apply button
+        view.hsvThemeSelected()
+                .doOnNext { color -> newState { copy(newColor = color) } }
+                .map { color -> colors.textPrimaryOnThemeForColor(color) }
+                .doOnNext { color -> newState { copy(newTextColor = color) } }
                 .autoDisposable(view.scope())
-                .subscribe { view.requestProPurchase() }
+                .subscribe()
 
-        view.hexInputChanges()
-                .debounce(200, TimeUnit.MILLISECONDS)
-                .observeOn(AndroidSchedulers.mainThread())
+        // Toggle the visibility of the apply group
+        Observables.combineLatest(theme.asObservable(), view.hsvThemeSelected()) { old, new -> old != new }
                 .autoDisposable(view.scope())
-                .subscribe { input -> onHexInput(view, input) }
+                .subscribe { themeChanged -> newState { copy(applyThemeVisible = themeChanged) } }
 
-        view.resetAccentClicks()
+        // Update the theme, when apply is clicked
+        view.applyHsvThemeClicks()
+                .withLatestFrom(view.hsvThemeSelected()) { _, color -> color }
+                .withLatestFrom(billingManager.upgradeStatus) { color, upgraded ->
+                    if (!upgraded) {
+                        view.showQksmsPlusSnackbar()
+                    } else {
+                        theme.set(color)
+                        if (recipientId == 0L) {
+                            widgetManager.updateTheme()
+                        }
+                    }
+                }
                 .autoDisposable(view.scope())
-                .subscribe { resetConversationAccent(view) }
+                .subscribe()
 
-        view.setAccentLocks(showAccentLocks())
-        view.showProNote(showProNote())
-        refreshThemePreview(view)
-    }
+        // Show QKSMS+ activity
+        view.viewQksmsPlusClicks()
+                .autoDisposable(view.scope())
+                .subscribe { navigator.showQksmsPlusActivity("settings_theme") }
 
-    private fun refreshThemePreview(view: ThemePickerView) {
-        view.setCurrentTheme(currentStoredAccent())
-        view.showResetConversationAccent(threadId != 0L && prefs.hasThreadTheme(threadId))
-    }
-
-    private fun currentStoredAccent(): Int {
-        return when {
-            threadId != 0L && prefs.hasThreadTheme(threadId) -> prefs.threadTheme(threadId).get()
-            threadId != 0L -> prefs.theme().get()
-            else -> globalTheme.get()
-        }
-    }
-
-    private fun applyPreset(view: ThemePickerView, color: Int) {
-        if (isPresetAccentLocked(color, proBillingHook.enforcementEnabled, proBillingHook.isUnlocked())) {
-            return
-        }
-        apply(view, colors.snapAccent(color))
-    }
-
-    private fun onHexInput(view: ThemePickerView, input: String) {
-        if (isHexAccentLocked(proBillingHook.enforcementEnabled, proBillingHook.isUnlocked())) {
-            return
-        }
-        val parsed = parseAccentHex(input)
-        if (parsed == null) {
-            if (input.isEmpty()) {
-                view.setHexPreview(colors.displayAccent(editingTheme.get()), false)
-            }
-            return
-        }
-        val snapped = colors.snapAccent(parsed)
-        val lowContrast = accentContrastTooLow(
-            colors.displayAccent(snapped),
-            colors.themeSurfaceColor()
-        )
-        view.setHexPreview(snapped, lowContrast)
-        if (input.length == 6) {
-            apply(view, snapped)
-        }
-    }
-
-    private fun apply(view: ThemePickerView, color: Int) {
-        editingTheme.set(color)
-        widgetManager.updateTheme()
-        refreshThemePreview(view)
-    }
-
-    private fun resetConversationAccent(view: ThemePickerView) {
-        if (threadId == 0L) return
-        prefs.clearThreadTheme(threadId)
-        widgetManager.updateTheme()
-        refreshThemePreview(view)
-    }
-
-    private fun showAccentLocks(): Boolean {
-        return proBillingHook.enforcementEnabled && !proBillingHook.isUnlocked()
-    }
-
-    private fun showProNote(): Boolean {
-        return showAccentLocks()
+        // Reset the theme
+        view.clearHsvThemeClicks()
+                .withLatestFrom(theme.asObservable()) { _, color -> color }
+                .autoDisposable(view.scope())
+                .subscribe { color -> view.setCurrentTheme(color) }
     }
 
 }

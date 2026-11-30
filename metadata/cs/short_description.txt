@@ -1,1 +1,0 @@
-Quickdot SMS. A fork of Quik, continuing QKSMS under GPLv3.

@@ -22,6 +22,11 @@ class AboutActivity : QkThemedActivity() {
         if (!router.hasRootController()) {
             router.setRoot(RouterTransaction.with(AboutController()))
         }
-        consumeBackPress { router.handleBack() }
+    }
+
+    override fun onBackPressed() {
+        if (!router.handleBack()) {
+            super.onBackPressed()
+        }
     }
 }

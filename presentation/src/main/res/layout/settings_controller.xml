@@ -17,17 +17,13 @@
   ~ You should have received a copy of the GNU General Public License
   ~ along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
   -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/contentView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground">
-
-<ScrollView
-    android:id="@+id/contentView"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
 
     <LinearLayout
         android:id="@+id/preferences"
@@ -60,10 +56,10 @@
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/proPrice"
+                style="@style/TextStamp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                style="@style/TextStamp"
                 android:text="@string/settings_pro_price"
                 android:textColor="@color/accent"
                 app:textSize="secondary" />
@@ -86,6 +82,7 @@
 
                 <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/proPurchase"
+                    style="@style/TextStamp"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -94,13 +91,13 @@
                     android:gravity="center"
                     android:paddingTop="12dp"
                     android:paddingBottom="12dp"
-                    style="@style/TextStamp"
                     android:text="@string/settings_pro_purchase"
                     android:textColor="@color/white"
                     app:textSize="secondary" />
 
                 <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/proRestore"
+                    style="@style/TextStamp"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
@@ -109,7 +106,6 @@
                     android:gravity="center"
                     android:paddingTop="12dp"
                     android:paddingBottom="12dp"
-                    style="@style/TextStamp"
                     android:text="@string/settings_pro_restore"
                     android:textColor="?android:attr/textColorPrimary"
                     app:textSize="secondary" />
@@ -126,7 +122,7 @@
             android:id="@+id/theme"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_swatch"
+            app:icon="@drawable/ic_color_lens_black_24dp"
             app:title="@string/settings_theme_title"
             app:widget="@layout/settings_theme_widget" />
 
@@ -134,7 +130,7 @@
             android:id="@+id/night"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_invert"
+            app:icon="@drawable/ic_invert_colors_black_24dp"
             app:title="@string/settings_night_title"
             tools:summary="Automatic" />
 
@@ -166,15 +162,14 @@
             android:id="@+id/textSize"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_size"
+            app:icon="@drawable/ic_format_size_black_24dp"
             app:title="@string/settings_text_size_title" />
 
         <dev.octoshrimpy.quik.common.widget.PreferenceView
             android:id="@+id/autoColor"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:icon="@drawable/qd_person"
+            app:icon="@drawable/ic_person_black_24dp"
             app:title="@string/settings_automatic_colors_title"
             app:widget="@layout/settings_switch_widget" />
 
@@ -182,7 +177,7 @@
             android:id="@+id/systemFont"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_title"
+            app:icon="@drawable/ic_title_black_24dp"
             app:title="@string/settings_system_font_title"
             app:widget="@layout/settings_switch_widget" />
 
@@ -190,9 +185,16 @@
             android:id="@+id/showStt"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_speech"
+            app:icon="@drawable/ic_speech_to_text_black"
             app:title="@string/settings_system_show_stt_title"
             app:widget="@layout/settings_switch_widget" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/divider" />
 
         <dev.octoshrimpy.quik.common.widget.QkTextView
             style="@style/PreferenceCategory"
@@ -202,7 +204,7 @@
             android:id="@+id/notifications"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_bell"
+            app:icon="@drawable/ic_notifications_black_24dp"
             app:title="@string/settings_notifications_title" />
 
         <dev.octoshrimpy.quik.common.widget.PreferenceView
@@ -217,7 +219,7 @@
             android:id="@+id/delayed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_timer"
+            app:icon="@drawable/ic_av_timer_black_24dp"
             app:title="@string/settings_delayed_title"
             tools:summary="No delay" />
 
@@ -226,7 +228,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="visible"
-            app:icon="@drawable/qd_clear_all"
+            app:icon="@drawable/ic_clear_all_black_24dp"
             app:summary="@string/settings_swipe_actions_summary"
             app:title="@string/settings_swipe_actions" />
 
@@ -234,7 +236,7 @@
             android:id="@+id/delivery"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_check"
+            app:icon="@drawable/ic_check_white_24dp"
             app:summary="@string/settings_delivery_summary"
             app:title="@string/settings_delivery_title"
             app:widget="@layout/settings_switch_widget" />
@@ -243,7 +245,7 @@
             android:id="@+id/unreadAtTop"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_unread_top"
+            app:icon="@drawable/ic_unreadattop_all_black_24dp"
             app:summary="@string/settings_unread_at_top_summary"
             app:title="@string/settings_unread_at_top_title"
             app:widget="@layout/settings_switch_widget" />
@@ -252,14 +254,14 @@
             android:id="@+id/signature"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_text"
+            app:icon="@drawable/ic_short_text_black_24dp"
             app:title="@string/settings_signature_title" />
 
         <dev.octoshrimpy.quik.common.widget.PreferenceView
             android:id="@+id/unicode"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_translate"
+            app:icon="@drawable/ic_translate_black_24dp"
             app:summary="@string/settings_unicode_summary"
             app:title="@string/settings_unicode_title"
             app:widget="@layout/settings_switch_widget" />
@@ -268,7 +270,7 @@
             android:id="@+id/mobileOnly"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_phone"
+            app:icon="@drawable/ic_smartphone_black_24dp"
             app:summary="@string/settings_mobile_summary"
             app:title="@string/settings_mobile_title"
             app:widget="@layout/settings_switch_widget" />
@@ -277,7 +279,7 @@
             android:id="@+id/longAsMms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_message"
+            app:icon="@drawable/ic_message_black_24dp"
             app:summary="@string/settings_long_as_mms_summary"
             app:title="@string/settings_long_as_mms_title"
             app:widget="@layout/settings_switch_widget" />
@@ -287,7 +289,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="visible"
-            app:icon="@drawable/qd_photo_size"
+            app:icon="@drawable/ic_photo_size_select_actual_black_24dp"
             app:title="@string/settings_mms_size_title"
             tools:summary="100KB" />
 
@@ -296,7 +298,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="visible"
-            app:icon="@drawable/qd_warning"
+            app:icon="@android:drawable/stat_sys_warning"
             app:title="@string/settings_mms_weblink_title"
             tools:summary="100KB" />
 
@@ -304,20 +306,23 @@
             android:id="@+id/disableScreenshots"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_screenshot"
+            app:icon="@drawable/ic_screenshot"
             app:summary="@string/settings_diable_screenshots_summary"
             app:title="@string/settings_disable_screenshots_title"
             app:widget="@layout/settings_switch_widget" />
 
-        <dev.octoshrimpy.quik.common.widget.QkTextView
-            style="@style/PreferenceCategory"
-            android:text="@string/settings_category_about" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:background="?android:attr/divider" />
 
         <dev.octoshrimpy.quik.common.widget.PreferenceView
             android:id="@+id/sync"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_sync"
+            app:icon="@drawable/ic_sync_black_24dp"
             app:summary="@string/settings_sync_summary"
             app:title="@string/settings_sync_title" />
 
@@ -336,18 +341,10 @@
             android:id="@+id/about"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:icon="@drawable/qd_info"
+            app:icon="@drawable/ic_info_black_24dp"
             app:title="@string/settings_about_title"
             tools:summary="@string/settings_version" />
 
     </LinearLayout>
 
 </ScrollView>
-
-    <View
-        android:layout_width="12dp"
-        android:layout_height="match_parent"
-        android:background="@drawable/sprocket_rail"
-        android:importantForAccessibility="no" />
-
-</FrameLayout>

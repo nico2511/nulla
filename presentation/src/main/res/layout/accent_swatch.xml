@@ -19,7 +19,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:importantForAccessibility="no"
-            android:src="@drawable/dot_matrix_swatch" />
+            android:background="@drawable/circle"
+            android:contentDescription="@null" />
 
         <ImageView
             android:id="@+id/lock"
@@ -27,7 +28,7 @@
             android:layout_height="20dp"
             android:layout_gravity="center"
             android:contentDescription="@string/theme_accent_locked_cd"
-            android:src="@drawable/qd_lock"
+            android:src="@android:drawable/ic_secure"
             android:visibility="gone"
             app:tint="@color/white" />
 

@@ -142,6 +142,9 @@ class Navigator @Inject constructor(
         startActivity(Intent(context, ProRecapActivity::class.java))
     }
 
+    /** Quik call sites — opens Nulla Pro ([source] is ignored). */
+    fun showQksmsPlusActivity(source: String = "") = showProRecap()
+
     fun showBlockedConversations() {
         startActivity(Intent(context, BlockingActivity::class.java))
     }

@@ -24,7 +24,6 @@ import android.view.LayoutInflater
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
@@ -37,44 +36,6 @@ class GroupAvatarView @JvmOverloads constructor(
 
     private var layout: GroupAvatarViewBinding =
         GroupAvatarViewBinding.inflate(LayoutInflater.from(context), this)
-
-    var threadId: Long = 0
-        set(value) {
-            field = value
-            layout.avatar1.threadId = value
-            layout.avatar2.threadId = value
-        }
-
-    var monochrome: Boolean = false
-        set(value) {
-            field = value
-            layout.avatar1.monochrome = value
-            layout.avatar2.monochrome = value
-        }
-
-    var speakerInk: Boolean = false
-        set(value) {
-            field = value
-            layout.avatar1.speakerInk = value
-            layout.avatar2.speakerInk = value
-        }
-
-    var square: Boolean = false
-        set(value) {
-            field = value
-            layout.avatar1.square = value
-            layout.avatar2.square = value
-            layout.avatar1Frame.setBackgroundResource(
-                if (value) R.drawable.rounded_rectangle_4dp else R.drawable.circle
-            )
-        }
-
-    init {
-        context.obtainStyledAttributes(attrs, R.styleable.GroupAvatarView).run {
-            monochrome = getBoolean(R.styleable.GroupAvatarView_monochrome, false)
-            recycle()
-        }
-    }
 
     var recipients: List<Recipient> = ArrayList()
         set(value) {

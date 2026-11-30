@@ -8,9 +8,9 @@ import java.io.File
 class BundledFontLicensesTest {
 
     @Test
-    fun listsGeistDotoAndSpaceMono() {
+    fun listsInterAndSpaceMono() {
         val titles = BundledFontLicenses.entries.map { it.title }
-        assertEquals(listOf("Inter", "Geist", "Doto", "Space Mono"), titles)
+        assertEquals(listOf("Inter", "Space Mono"), titles)
     }
 
     @Test

@@ -89,19 +89,9 @@
         <item name="textSize">secondary</item>
     </style>
 
-    <!-- Framework popup and context menus are not QkTextViews, so they cannot pin.
-         Point them at the bold file itself and do not ask for a synthetic bold. -->
-    <style name="TextAppearance.Quickdot.PopupMenu" parent="TextAppearance.AppCompat.Widget.PopupMenu.Large">
-        <item name="android:fontFamily">@font/inter_bold</item>
-        <item name="android:textColor">?android:attr/textColorPrimary</item>
-        <item name="android:textSize">16sp</item>
-        <item name="fontFamily">@font/inter_bold</item>
-    </style>
-
     <style name="SearchSquare">
         <item name="android:background">@drawable/search_square</item>
         <item name="android:drawablePadding">8dp</item>
-        <item name="android:drawableStart">@drawable/qd_search</item>
         <item name="android:drawableTint">?android:attr/textColorTertiary</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:hint">@string/title_compose</item>
@@ -126,7 +116,6 @@
     <style name="SearchPill">
         <item name="android:background">@drawable/search_field</item>
         <item name="android:drawablePadding">8dp</item>
-        <item name="android:drawableStart">@drawable/qd_search</item>
         <item name="android:drawableTint">?android:attr/textColorTertiary</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:hint">@string/title_conversations</item>

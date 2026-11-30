@@ -115,7 +115,7 @@ class GalleryActivity : QkActivity(), GalleryView {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            android.R.id.home -> onBackPressedDispatcher.onBackPressed()
+            android.R.id.home -> onBackPressed()
             else -> optionsItemSubject.onNext(item.itemId)
         }
         return true

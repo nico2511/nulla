@@ -2,7 +2,7 @@ name: Validate fastlane
 
 on:
   pull_request:
-    paths: 'fastlane/metadata/**'
+    paths: 'metadata/**'
 jobs:
   validate:
     runs-on: ubuntu-latest

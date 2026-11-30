@@ -56,7 +56,7 @@ class OpenSourceLicensesController : LifecycleController() {
     private fun showLicense(assetPath: String) {
         val context = activity ?: return
         val text = context.assets.open(assetPath).bufferedReader().use { it.readText() }
-        AlertDialog.Builder(context, R.style.QuickdotAlertDialog)
+        AlertDialog.Builder(context)
             .setMessage(text)
             .setPositiveButton(R.string.button_continue, null)
             .show()

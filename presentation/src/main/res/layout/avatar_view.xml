@@ -29,24 +29,18 @@
         android:id="@+id/initial"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fontFamily="@font/doto_bold"
         android:gravity="center"
-        android:includeFontPadding="false"
-        android:padding="0dp"
+        android:padding="6dp"
         android:textAllCaps="true"
-        android:textStyle="bold"
-        app:autoSizeMaxTextSize="24sp"
-        app:autoSizeMinTextSize="12sp"
-        app:autoSizeTextType="uniform"
-        app:fontFamily="@font/doto_bold"
-        app:textFont="display" />
+        app:autoSizeMaxTextSize="22sp"
+        app:autoSizeTextType="uniform" />
 
     <ImageView
         android:id="@+id/icon"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_gravity="center"
-        android:src="@drawable/qd_person"
+        android:src="@drawable/ic_person_black_24dp"
         app:tint="@color/white" />
 
     <ImageView

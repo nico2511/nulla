@@ -147,10 +147,6 @@ class MainActivity : QkThemedActivity(), MainView {
         super.onCreate(savedInstanceState)
         binding = MainActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        consumeBackPress {
-            backPressedSubject.onNext(NavItem.BACK)
-            true
-        }
         // The large screen title and the selection label live in custom views.
         // Leave the default action-bar title off so "0 selected" does not show.
         supportActionBar?.setDisplayShowTitleEnabled(false)
@@ -356,7 +352,6 @@ class MainActivity : QkThemedActivity(), MainView {
 
         binding.drawer.inbox.isActivated = state.page is Inbox
         binding.drawer.archived.isActivated = state.page is Archived
-        binding.sprocket.setVisible(state.page is Archived)
 
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START) && !state.drawerOpen)
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -430,11 +425,16 @@ class MainActivity : QkThemedActivity(), MainView {
     override fun onDestroy() =
         super.onDestroy().also { disposables.dispose() }
 
-    override fun showBackButton(show: Boolean) {
-        toggle.isDrawerIndicatorEnabled = false
-        binding.toolbar.setNavigationIcon(if (show) R.drawable.qd_back else R.drawable.qd_menu)
-        binding.toolbar.navigationIcon?.setTint(resolveThemeColor(android.R.attr.textColorSecondary))
-    }
+    override fun showBackButton(show: Boolean) =
+        toggle.let {
+            it.onDrawerSlide(binding.drawer.root, if (show) 1f else 0f)
+            it.drawerArrowDrawable.color = when (show) {
+                true -> resolveThemeColor(android.R.attr.textColorSecondary)
+                false -> resolveThemeColor(android.R.attr.textColorPrimary)
+            }
+        }
+
+    override fun onBackPressed() = backPressedSubject.onNext(NavItem.BACK)
 
     override fun requestDefaultSms() =
         externalNavigator.showDefaultSmsDialog(this)

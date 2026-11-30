@@ -60,7 +60,7 @@
                 android:layout_height="16dp"
                 android:layout_marginEnd="2dp"
                 android:contentDescription="@string/compose_message_sim"
-                android:src="@drawable/qd_sim"
+                android:src="@drawable/ic_sim_card_black_24dp"
                 app:layout_constraintBottom_toBottomOf="@id/timestamp"
                 app:layout_constraintEnd_toStartOf="@id/simIndex"
                 app:layout_constraintStart_toEndOf="@id/timestamp"
@@ -133,7 +133,7 @@
                     android:clickable="false"
                     android:contentDescription="@string/compose_message_cancel"
                     android:padding="6dp"
-                    android:src="@drawable/qd_stop"
+                    android:src="@drawable/exo_icon_stop"
                     tools:tint="@color/tools_theme" />
 
             </FrameLayout>
@@ -265,7 +265,7 @@
                 android:baselineAlignBottom="true"
                 android:contentDescription="@string/compose_message_send_now"
                 android:padding="6dp"
-                android:src="@drawable/qd_send"
+                android:src="@drawable/ic_send_black_24dp"
                 android:visibility="gone"
                 tools:tint="@color/tools_theme"
                 tools:visibility="visible" />
@@ -284,7 +284,7 @@
                 android:layout_height="5dp"
                 android:layout_gravity="center_vertical"
                 android:importantForAccessibility="no"
-                android:src="@drawable/pixel_square" />
+                android:src="@drawable/rounded_rectangle_4dp" />
 
             <ImageView
                 android:id="@+id/meter2"
@@ -293,7 +293,7 @@
                 android:layout_gravity="center_vertical"
                 android:layout_marginStart="3dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/pixel_square" />
+                android:src="@drawable/rounded_rectangle_4dp" />
 
             <ImageView
                 android:id="@+id/meter3"
@@ -303,7 +303,7 @@
                 android:layout_marginStart="3dp"
                 android:layout_marginEnd="8dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/pixel_square" />
+                android:src="@drawable/rounded_rectangle_4dp" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/status"
@@ -325,7 +325,7 @@
                 android:baselineAlignBottom="false"
                 android:contentDescription="@string/compose_message_send_now"
                 android:padding="6dp"
-                android:src="@drawable/qd_sync"
+                android:src="@drawable/ic_sync_black_24dp"
                 android:visibility="gone"
                 tools:tint="@color/tools_theme"
                 tools:visibility="visible" />

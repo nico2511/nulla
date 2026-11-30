@@ -374,7 +374,6 @@ class SyncRepositoryImpl @Inject constructor(
                 }
 
                 realm.insertOrUpdate(recipients)
-                dev.octoshrimpy.quik.util.ConversationInboxBuckets.refreshAllWithoutOverride(realm)
             }
 
         }
