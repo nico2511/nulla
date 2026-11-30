@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2017 Moez Bhatti <moez.bhatti@gmail.com>
+ * Copyright (C) 2026 nico2511
  *
  * This file is part of QKSMS.
  *
@@ -20,35 +21,95 @@ package dev.octoshrimpy.quik.common.util
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.fonts.Font
+import android.graphics.fonts.FontFamily
+import android.graphics.fonts.FontStyle
+import android.os.Build
 import androidx.core.content.res.ResourcesCompat
 import dev.octoshrimpy.quik.R
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Bundled OFL faces. Inter for body and titles (thème Rams), Space Mono for
+ * heures et compteurs. Geist/Doto restent embarqués pour compatibilité. Rien
+ * n'est téléchargé à l'exécution.
+ *
+ * [displayBold] is the weight avatar initials and the thread title use.
+ * Regular Doto's dots vanish at those sizes and the letters read as Geist.
+ *
+ * The four static Doto files used to share a family name, and the bold file carried
+ * a variable-font STAT table with no fvar. Android 14's font matcher (Nothing OS)
+ * then resolved "bold" back to the regular face or to the system sans. The
+ * family below sets each weight explicitly so a later weight adjustment stays
+ * inside Doto.
+ *
+ * Geist ships as a single variable file. On API 29+ the family pins 400/500/700
+ * so bold and medium weights stay inside Geist on Android 14.
+ */
 @Singleton
 class FontProvider @Inject constructor(context: Context) {
 
-    private var lato: Typeface? = null
-    private val pendingCallbacks = ArrayList<(Typeface) -> Unit>()
+    val body: Typeface
+    val label: Typeface = load(context, R.font.space_mono, Typeface.MONOSPACE)
+    val display: Typeface
+    val displayBold: Typeface
 
     init {
-        ResourcesCompat.getFont(context, R.font.lato, object : ResourcesCompat.FontCallback() {
-            override fun onFontRetrievalFailed(reason: Int) {
-                Timber.w("Font retrieval failed: $reason")
-            }
+        val bodyFallback = load(context, R.font.inter, Typeface.SANS_SERIF)
+        body = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            interFamilyOrNull(context) ?: bodyFallback
+        } else {
+            bodyFallback
+        }
 
-            override fun onFontRetrieved(typeface: Typeface) {
-                lato = typeface
-
-                pendingCallbacks.forEach { lato?.run(it) }
-                pendingCallbacks.clear()
-            }
-        }, null)
+        val regular = load(context, R.font.inter, Typeface.SANS_SERIF)
+        val boldFile = load(context, R.font.inter_bold, regular)
+        val family = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            interFamilyOrNull(context)
+        } else {
+            null
+        }
+        display = family?.let { faceAt(it, 400) } ?: regular
+        displayBold = family?.let { faceAt(it, 700) } ?: boldFile
     }
 
-    fun getLato(callback: (Typeface) -> Unit) {
-        lato?.run(callback) ?: pendingCallbacks.add(callback)
+    private fun load(context: Context, fontRes: Int, fallback: Typeface): Typeface {
+        return try {
+            ResourcesCompat.getFont(context, fontRes) ?: fallback
+        } catch (e: Exception) {
+            Timber.w(e, "Bundled font failed to load")
+            fallback
+        }
+    }
+
+    private fun interFamilyOrNull(context: Context): Typeface? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        return try {
+            val resources = context.resources
+            fun font(id: Int, weight: Int): Font {
+                return Font.Builder(resources, id).setWeight(weight).build()
+            }
+            val family = FontFamily.Builder(font(R.font.inter_regular, 400))
+                .addFont(font(R.font.inter_medium, 500))
+                .addFont(font(R.font.inter_bold, 700))
+                .build()
+            Typeface.CustomFallbackBuilder(family)
+                .setStyle(FontStyle(400, FontStyle.FONT_SLANT_UPRIGHT))
+                .build()
+        } catch (e: Exception) {
+            Timber.w(e, "Inter family failed to build")
+            null
+        }
+    }
+
+    private fun faceAt(family: Typeface, weight: Int): Typeface {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            Typeface.create(family, weight, false)
+        } else {
+            family
+        }
     }
 
 }

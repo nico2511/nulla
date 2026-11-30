@@ -24,31 +24,61 @@
     <color name="rippleLight">#1f000000</color>
     <color name="rippleDark">#33ffffff</color>
 
-    <color name="toolbarLight">#FFFFFF</color>
-    <color name="toolbarDark">#1d262b</color>
+    <color name="toolbarLight">#F7F6F2</color>
+    <color name="toolbarDark">#1A1A18</color>
     <color name="toolbarTranslucent">#88000000</color>
 
-    <color name="backgroundLight">#FFFFFF</color>
-    <color name="backgroundDark">#192025</color>
+    <color name="backgroundLight">#ECEBE6</color>
+    <color name="backgroundDark">#1A1A18</color>
+    <color name="dialogSurface">@color/surfaceLight</color>
+    <color name="surfaceLight">#F7F6F2</color>
+    <color name="surfaceMuted">#E2E0D9</color>
+    <color name="surfaceDark">#2A2926</color>
 
-    <color name="textPrimary">#49555F</color>
-    <color name="textPrimaryDisabled">#4C49555F</color>
-    <color name="textSecondary">#70808D</color>
-    <color name="textSecondaryDisabled">#4C70808D</color>
-    <color name="textTertiary">#B7B9C0</color>
+    <!-- Braun orange — actif / urgent (thème Rams). -->
+    <color name="accent">#E8541E</color>
+    <color name="ramsGreen">#2E7D52</color>
+    <color name="ramsBorder">#C8C6BE</color>
+
+    <color name="textPrimary">#1A1A18</color>
+    <color name="textPrimaryDisabled">#4C111111</color>
+    <color name="textSecondary">#5C5C5C</color>
+    <color name="textSecondaryDisabled">#4C5C5C5C</color>
+    <color name="textTertiary">#8A8A8A</color>
 
     <color name="textPrimaryDark">#FFFFFFFF</color>
     <color name="textPrimaryDisabledDark">#7FFFFFFF</color>
-    <color name="textSecondaryDark">#ccffffff</color>
-    <color name="textSecondaryDisabledDark">#67ffffff</color>
-    <color name="textTertiaryDark">#80ffffff</color>
+    <color name="textSecondaryDark">#C8C8C8</color>
+    <color name="textSecondaryDisabledDark">#668A8A8A</color>
+    <color name="textTertiaryDark">#8A8A8A</color>
 
-    <color name="bubbleLight">#ECEFF1</color>
-    <color name="bubbleDark">#11171B</color>
-    <color name="bubbleBlack">#0F1113</color>
+    <color name="bubbleLight">#F7F6F2</color>
+    <color name="bubbleDark">#2A2A2A</color>
+    <color name="bubbleBlack">#141414</color>
 
-    <color name="separatorLight">#0C000000</color>
-    <color name="separatorDark">#1AFFFFFF</color>
+    <color name="avatarNeutralLight">#111111</color>
+    <color name="avatarNeutralDark">#E8E8E8</color>
+
+    <!-- Outgoing bubbles are solid ink. Incoming bubbles use Braun orange stroke. -->
+    <color name="bubbleOutgoing">#1A1A18</color>
+    <color name="bubbleOutgoingText">#FFFFFF</color>
+    <color name="bubbleIncomingStroke">#E8541E</color>
+    <color name="selectionWash">#1AE8541E</color>
+    <color name="quoteExcerpt">#5C5C5C</color>
+    <color name="conversationSnippet">#454545</color>
+
+    <!-- Monochrome speaker inks. White initials stay at 6:1 or better. -->
+    <color name="speakerInk0">#1A1A1A</color>
+    <color name="speakerInk1">#303030</color>
+    <color name="speakerInk2">#454545</color>
+    <color name="speakerInk3">#555555</color>
+    <color name="speakerInk4">#636363</color>
+
+    <!-- Toolbar avatar only. One dark chip in both themes so the title stays first. -->
+    <color name="headerAvatar">#444444</color>
+
+    <color name="separatorLight">#C8C6BE</color>
+    <color name="separatorDark">#3D3C38</color>
 
     <color name="switchThumbEnabledLight">#ECECEC</color>
     <color name="switchThumbEnabledDark">#B9B9B9</color>
@@ -63,7 +93,7 @@
     <color name="switchTrackDisabledDark">#383838</color>
 
     <!-- This colour should only ever be used for attrs with the tools tag -->
-    <color name="tools_theme">#00838F</color>
+    <color name="tools_theme">@color/accent</color>
 
     <array name="random_colors">
         <item>#06C9AF</item>
