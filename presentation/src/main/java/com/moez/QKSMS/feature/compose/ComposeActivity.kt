@@ -584,6 +584,10 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.toolbar.menu.findItem(R.id.previous)?.isVisible = state.selectedMessages == 0 && state.query.isNotEmpty()
         binding.toolbar.menu.findItem(R.id.next)?.isVisible = state.selectedMessages == 0 && state.query.isNotEmpty()
         binding.toolbar.menu.findItem(R.id.clear)?.isVisible = state.selectedMessages == 0 && state.query.isNotEmpty()
+        binding.toolbar.menu.findItem(R.id.move_to_people)?.isVisible =
+            !state.editingMode && state.selectedMessages == 0 && state.moveToPeople
+        binding.toolbar.menu.findItem(R.id.move_to_services)?.isVisible =
+            !state.editingMode && state.selectedMessages == 0 && state.moveToServices
 
         chipsAdapter.data = state.selectedChips
 

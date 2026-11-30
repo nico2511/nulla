@@ -115,6 +115,14 @@
         <item name="textSize">secondary</item>
     </style>
 
+    <style name="NullaDockSegment">
+        <item name="android:layout_height">56dp</item>
+        <item name="android:background">@drawable/nulla_dock_segment_inactive</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:foreground">?attr/selectableItemBackground</item>
+    </style>
+
     <style name="SearchPill">
         <item name="android:background">@drawable/search_field</item>
         <item name="android:drawablePadding">8dp</item>
