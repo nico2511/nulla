@@ -10,7 +10,7 @@ class BundledFontLicensesTest {
     @Test
     fun listsGeistDotoAndSpaceMono() {
         val titles = BundledFontLicenses.entries.map { it.title }
-        assertEquals(listOf("Geist", "Doto", "Space Mono"), titles)
+        assertEquals(listOf("Inter", "Geist", "Doto", "Space Mono"), titles)
     }
 
     @Test

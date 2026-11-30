@@ -24,6 +24,11 @@ object BundledFontLicenses {
 
     val entries: List<Entry> = listOf(
         Entry(
+            title = "Inter",
+            summary = "rsms — SIL Open Font License 1.1",
+            licenseAssetPath = "licenses/inter-OFL.txt",
+        ),
+        Entry(
             title = "Geist",
             summary = "Vercel — SIL Open Font License 1.1",
             licenseAssetPath = "licenses/geist-OFL.txt",

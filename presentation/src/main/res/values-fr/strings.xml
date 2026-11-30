@@ -17,7 +17,7 @@
   ~ You should have received a copy of the GNU General Public License
   ~ along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
   --><resources>
-    <string name="app_name" translatable="false">Quickdot</string>
+    <string name="app_name" translatable="false">Nulla</string>
     <string name="shortcut_compose_long_label">Nouvelle conversation</string>
     <string name="shortcut_compose_short_label">Rédiger</string>
     <string name="shortcut_compose_disabled_message">Raccourci désactivé</string>
@@ -62,12 +62,12 @@
     <string name="archived_empty_text">Vos conversations archivées apparaîtront ici</string>
     <string name="main_fab_cd">Débuter une nouvelle conversation</string>
     <string name="main_default_sms_title">Réapprenez à aimer les textos</string>
-    <string name="main_default_sms_message">Faire de Quickdot votre appli SMS par défaut</string>
+    <string name="main_default_sms_message">Faire de Nulla votre appli SMS par défaut</string>
     <string name="main_default_sms_change">Changer</string>
     <string name="main_permission_required">Autorisation requise</string>
-    <string name="main_permission_sms">Quickdot a besoin de l’autorisation d’envoyer et de consulter les messages SMS</string>
-    <string name="main_permission_contacts">Quickdot a besoin de l’autorisation d’accéder aux contacts</string>
-    <string name="main_permission_notifications">Quickdot a besoin de l’autorisation d’afficher des notifications</string>
+    <string name="main_permission_sms">Nulla a besoin de l’autorisation d’envoyer et de consulter les messages SMS</string>
+    <string name="main_permission_contacts">Nulla a besoin de l’autorisation d’accéder aux contacts</string>
+    <string name="main_permission_notifications">Nulla a besoin de l’autorisation d’afficher des notifications</string>
     <string name="main_permission_allow">Autoriser</string>
     <string name="scheduled_menu_send_now">Envoyer maintenant</string>
     <string name="scheduled_menu_edit_message">Modifier le message</string>
@@ -79,7 +79,7 @@
     <string name="drawer_settings">Paramètres</string>
     <string name="drawer_help">Aide &amp; commentaires</string>
     <string name="drawer_invite">Inviter des amis</string>
-    <string name="rate_title">Vous aimez Quickdot ?</string>
+    <string name="rate_title">Vous aimez Nulla ?</string>
     <string name="rate_summary">Partagez votre amour et laissez nous une étoile sur GitHub !</string>
     <string name="rate_okay">OK !</string>
     <string name="rate_dismiss">ANNULER</string>
@@ -125,7 +125,7 @@
     <string name="compose_no_valid_recipients">Impossible d’envoyer aux autres participants</string>
     <string name="compose_menu_reply">Répondre</string>
     <string name="compose_menu_reply_pro">Répondre · Pro</string>
-    <string name="compose_reply_swipe_pro_cd">Répondre avec citation (Quickdot Pro)</string>
+    <string name="compose_reply_swipe_pro_cd">Répondre avec citation (Nulla Pro)</string>
     <string name="compose_reply_you">Vous</string>
     <string name="compose_reply_photo">[Photo]</string>
     <string name="compose_reply_close">Retirer la réponse</string>
@@ -306,7 +306,7 @@
     <string name="settings_diable_screenshots_summary">Empêche l’OS et les autres applications de prendre des captures d’écran de l’application.</string>
     <string name="settings_sync_title">Synchroniser les messages</string>
     <string name="settings_sync_summary">Resynchroniser les messages avec la base de données Android native</string>
-    <string name="settings_about_title">À propos de Quickdot</string>
+    <string name="settings_about_title">À propos de Nulla</string>
     <string name="settings_version">Version %s</string>
     <string name="settings_logging_enabled">Journal de débogage activé</string>
     <string name="settings_logging_disabled">Journal de débogage désactivé</string>
@@ -316,7 +316,7 @@
     <string name="blocking_drop_summary">Supprimer les messages entrants des expéditeurs bloqués au lieu de les masquer</string>
     <string name="blocking_conversations">Conversations bloquées</string>
     <string name="blocking_manager_title">Gestionnaire de blocage</string>
-    <string name="blocking_manager_qksms_summary">Fonction de blocage intégrée dans Quickdot</string>
+    <string name="blocking_manager_qksms_summary">Fonction de blocage intégrée dans Nulla</string>
     <string name="blocking_manager_call_blocker_title" translatable="false">Call Blocker - Incoming/Outgoing</string>
     <string name="blocking_manager_call_blocker_summary">Bloquer les spams, les numéros &amp; les appels inconnus avec une liste noire &amp; planifier</string>
     <string name="blocking_manager_call_control_title" translatable="false">Call Control</string>
@@ -381,8 +381,8 @@
     <string name="accent_lichen">Lichen</string>
     <string name="accent_rose">Rose</string>
     <string name="theme_hex_contrast_warning">Contraste faible sur ce fond. Le texte sur l’accent peut être difficile à lire.</string>
-    <string name="theme_hex_locked_cd">Couleur hex personnalisée (Quickdot Pro)</string>
-    <string name="theme_accent_locked_cd">Couleur d’accent (Quickdot Pro)</string>
+    <string name="theme_hex_locked_cd">Couleur hex personnalisée (Nulla Pro)</string>
+    <string name="theme_accent_locked_cd">Couleur d’accent (Nulla Pro)</string>
     <string name="theme_section_preview">Aperçu</string>
     <string name="theme_section_accent">Accent</string>
     <string name="theme_preview_in">En route</string>
@@ -390,8 +390,8 @@
     <string name="theme_style_conversation">Définir un accent pour cette conversation</string>
     <string name="theme_style_conversation_done">Cette conversation a son propre accent</string>
     <string name="theme_reset_conversation_accent">Réinitialiser</string>
-    <string name="theme_pro_note">Sans Quickdot Pro, l’accent reste le rouge par défaut. Pro débloque les couleurs personnalisées, les accents par conversation et les réponses avec citation, en achat unique.</string>
-    <string name="settings_pro_title">Quickdot Pro</string>
+    <string name="theme_pro_note">Sans Nulla Pro, l’accent reste le rouge par défaut. Pro débloque les couleurs personnalisées, les accents par conversation et les réponses avec citation, en achat unique.</string>
+    <string name="settings_pro_title">Nulla Pro</string>
     <string name="settings_pro_price">Achat unique</string>
     <string name="settings_pro_summary">Accents personnalisés, couleurs par conversation et réponses avec citation. Achat unique sur Google Play.</string>
     <string name="settings_pro_summary_owned">Débloqué. Vos accents et réponses avec citation sont disponibles partout.</string>
@@ -404,8 +404,8 @@
     <string name="settings_pro_restored">Achat restauré.</string>
     <string name="settings_pro_nothing_to_restore">Aucun achat à restaurer.</string>
     <string name="settings_pro_restore_offline">Impossible de joindre Play. Le déblocage enregistré est inchangé.</string>
-    <string name="settings_pro_product_missing">Quickdot Pro n’est pas encore disponible sur Play.</string>
-    <string name="pro_recap_title">Quickdot Pro</string>
+    <string name="settings_pro_product_missing">Nulla Pro n’est pas encore disponible sur Play.</string>
+    <string name="pro_recap_title">Nulla Pro</string>
     <string name="pro_recap_features_title">Avec Pro</string>
     <string name="pro_recap_foss_title">Tout est inclus</string>
     <string name="pro_recap_foss_summary">Cette variante inclut toutes les fonctions Pro. Aucun achat n’est nécessaire.</string>
@@ -444,19 +444,19 @@
     <string name="scheduled_category_preview">Aperçu</string>
     <string name="settings_category_about">Application</string>
     <string name="settings_theme_summary_applied">%1$s · s’applique dans toute l’application</string>
-    <string name="settings_theme_summary_one">%1$s · accent par conversation (Quickdot Pro)</string>
-    <string name="settings_theme_summary_pro_required">%1$s · Quickdot Pro requis pour l’appliquer</string>
+    <string name="settings_theme_summary_one">%1$s · accent par conversation (Nulla Pro)</string>
+    <string name="settings_theme_summary_pro_required">%1$s · Nulla Pro requis pour l’appliquer</string>
     <string name="blocking_category_sources">Sources</string>
     <string name="blocking_category_messages">Messages</string>
     <string name="blocking_manager_category">Gestionnaires</string>
-    <string name="about_developer" translatable="false">Quickdot</string>
+    <string name="about_developer" translatable="false">Nulla</string>
     <string name="about_source" translatable="false">https://github.com/nico2511/quickdot</string>
     <string name="about_upstream" translatable="false">https://github.com/quik-sms/quik</string>
     <string name="about_changelog" translatable="false">https://github.com/nico2511/quickdot/commits/master</string>
     <string name="about_contact" translatable="false">https://github.com/nico2511/quickdot/issues</string>
     <string name="about_license" translatable="false">https://www.gnu.org/licenses/gpl-3.0.html</string>
     <string name="about_copyright" translatable="false">© 2014–2026</string>
-    <string name="changelog_title" translatable="false">New in Quickdot</string>
+    <string name="changelog_title" translatable="false">New in Nulla</string>
     <string name="changelog_version" translatable="false">Version %s</string>
     <string name="changelog_added" translatable="false">Added</string>
     <string name="changelog_improved" translatable="false">Improved</string>

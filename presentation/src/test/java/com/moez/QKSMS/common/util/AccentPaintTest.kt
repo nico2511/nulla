@@ -7,7 +7,7 @@ import org.junit.Test
 class AccentPaintTest {
 
     private val cobalt = 0xFF2457C5.toInt()
-    private val signal = 0xFFE10600.toInt()
+    private val signal = 0xFFE8541E.toInt()
 
     @Test
     fun graphiteStaysDarkInLight() {

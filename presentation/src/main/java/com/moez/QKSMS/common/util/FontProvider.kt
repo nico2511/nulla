@@ -32,8 +32,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Bundled OFL faces. Doto is for headings and numbers, Space Mono for labels,
- * Geist for body and message text. Nothing is downloaded at runtime.
+ * Bundled OFL faces. Inter for body and titles (thème Rams), Space Mono for
+ * heures et compteurs. Geist/Doto restent embarqués pour compatibilité. Rien
+ * n'est téléchargé à l'exécution.
  *
  * [displayBold] is the weight avatar initials and the thread title use.
  * Regular Doto's dots vanish at those sizes and the letters read as Geist.
@@ -56,17 +57,17 @@ class FontProvider @Inject constructor(context: Context) {
     val displayBold: Typeface
 
     init {
-        val bodyFallback = load(context, R.font.geist, Typeface.SANS_SERIF)
+        val bodyFallback = load(context, R.font.inter, Typeface.SANS_SERIF)
         body = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            geistFamilyOrNull(context) ?: bodyFallback
+            interFamilyOrNull(context) ?: bodyFallback
         } else {
             bodyFallback
         }
 
-        val regular = load(context, R.font.doto_regular, Typeface.SANS_SERIF)
-        val boldFile = load(context, R.font.doto_bold, regular)
+        val regular = load(context, R.font.inter, Typeface.SANS_SERIF)
+        val boldFile = load(context, R.font.inter_bold, regular)
         val family = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            dotoFamilyOrNull(context)
+            interFamilyOrNull(context)
         } else {
             null
         }
@@ -83,43 +84,22 @@ class FontProvider @Inject constructor(context: Context) {
         }
     }
 
-    private fun geistFamilyOrNull(context: Context): Typeface? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
-        return try {
-            val resources = context.resources
-            fun font(weight: Int): Font {
-                return Font.Builder(resources, R.font.geist_wght).setWeight(weight).build()
-            }
-            val family = FontFamily.Builder(font(400))
-                .addFont(font(500))
-                .addFont(font(700))
-                .build()
-            Typeface.CustomFallbackBuilder(family)
-                .setStyle(FontStyle(400, FontStyle.FONT_SLANT_UPRIGHT))
-                .build()
-        } catch (e: Exception) {
-            Timber.w(e, "Geist family failed to build")
-            null
-        }
-    }
-
-    private fun dotoFamilyOrNull(context: Context): Typeface? {
+    private fun interFamilyOrNull(context: Context): Typeface? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         return try {
             val resources = context.resources
             fun font(id: Int, weight: Int): Font {
                 return Font.Builder(resources, id).setWeight(weight).build()
             }
-            val family = FontFamily.Builder(font(R.font.doto_regular, 400))
-                .addFont(font(R.font.doto_medium, 500))
-                .addFont(font(R.font.doto_bold, 700))
-                .addFont(font(R.font.doto_black, 900))
+            val family = FontFamily.Builder(font(R.font.inter_regular, 400))
+                .addFont(font(R.font.inter_medium, 500))
+                .addFont(font(R.font.inter_bold, 700))
                 .build()
             Typeface.CustomFallbackBuilder(family)
                 .setStyle(FontStyle(400, FontStyle.FONT_SLANT_UPRIGHT))
                 .build()
         } catch (e: Exception) {
-            Timber.w(e, "Doto family failed to build")
+            Timber.w(e, "Inter family failed to build")
             null
         }
     }

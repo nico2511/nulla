@@ -25,12 +25,12 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId 'app.quickdot.sms'
+        applicationId 'app.nulla.sms'
         minSdkVersion 24
         targetSdkVersion 36
         versionCode 21
         versionName '0.1.20'
-        setProperty("archivesBaseName", "Quickdot-v${versionName}")
+        setProperty("archivesBaseName", "Nulla-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -39,7 +39,7 @@ android {
         play {
             dimension "distribution"
             // Play Console listing. One-time product quickdot_pro.
-            applicationId "app.quickdot.sms"
+            applicationId "app.nulla.sms"
             // Base64 X.509 license public key. Gradle property or env
             // PLAY_LICENSE_KEY. Empty in a release build fails closed:
             // purchases are not unlocked until the signature verifies.
@@ -60,7 +60,7 @@ android {
             dimension "distribution"
             // GitHub and F-Droid. Same id so it replaces the Play build.
             // No Play Billing dependency is added for this flavor.
-            applicationId "app.quickdot.sms"
+            applicationId "app.nulla.sms"
         }
     }
 
@@ -99,7 +99,7 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
-            resValue("string", "app_name", "Quickdot")
+            resValue("string", "app_name", "Nulla")
             resValue("string", "application_id", defaultConfig.applicationId)
             signingConfig signingConfigs.debug
         }

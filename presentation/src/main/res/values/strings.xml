@@ -18,7 +18,7 @@
   -->
 <resources>
 
-    <string name="app_name" translatable="false">Quickdot</string>
+    <string name="app_name" translatable="false">Nulla</string>
 
     <string name="shortcut_compose_long_label">New conversation</string>
     <string name="shortcut_compose_short_label">Compose</string>
@@ -84,12 +84,12 @@
     <string name="archived_empty_text">Your archived conversations will appear here</string>
     <string name="main_fab_cd">Start new conversation</string>
     <string name="main_default_sms_title">Love texting again</string>
-    <string name="main_default_sms_message">Make Quickdot your default SMS app</string>
+    <string name="main_default_sms_message">Make Nulla your default SMS app</string>
     <string name="main_default_sms_change">Change</string>
     <string name="main_permission_required">Permission required</string>
-    <string name="main_permission_sms">Quickdot needs permission to send and view SMS messages</string>
-    <string name="main_permission_contacts">Quickdot needs permission to view your contacts</string>
-    <string name="main_permission_notifications">Quickdot needs permission to display notifications</string>
+    <string name="main_permission_sms">Nulla needs permission to send and view SMS messages</string>
+    <string name="main_permission_contacts">Nulla needs permission to view your contacts</string>
+    <string name="main_permission_notifications">Nulla needs permission to display notifications</string>
     <string name="main_permission_allow">Allow</string>
 
     <string name="scheduled_menu_send_now">Send now</string>
@@ -108,7 +108,7 @@
     <string name="drawer_help">Help &amp; feedback</string>
     <string name="drawer_invite">Invite friends</string>
 
-    <string name="rate_title">Enjoying Quickdot?</string>
+    <string name="rate_title">Enjoying Nulla?</string>
     <string name="rate_summary">Share some love and leave us a Star on GitHub!</string>
     <string name="rate_okay">OKAY!</string>
     <string name="rate_dismiss">DISMISS</string>
@@ -159,7 +159,7 @@
     <string name="compose_no_valid_recipients">Can\'t send to other participants</string>
     <string name="compose_menu_reply">Reply</string>
     <string name="compose_menu_reply_pro">Reply · Pro</string>
-    <string name="compose_reply_swipe_pro_cd">Reply with quote (Quickdot Pro)</string>
+    <string name="compose_reply_swipe_pro_cd">Reply with quote (Nulla Pro)</string>
     <string name="compose_reply_you">You</string>
     <string name="compose_reply_photo">[Photo]</string>
     <string name="compose_reply_close">Remove reply</string>
@@ -294,8 +294,8 @@
 
     <string name="settings_theme_title">Accent</string>
     <string name="settings_theme_summary_applied">%1$s · applies across the app</string>
-    <string name="settings_theme_summary_one">%1$s · per-conversation accent (Quickdot Pro)</string>
-    <string name="settings_theme_summary_pro_required">%1$s · Quickdot Pro required to apply</string>
+    <string name="settings_theme_summary_one">%1$s · per-conversation accent (Nulla Pro)</string>
+    <string name="settings_theme_summary_pro_required">%1$s · Nulla Pro required to apply</string>
     <string name="accent_signal">Signal</string>
     <string name="accent_cobalt">Cobalt</string>
     <string name="accent_pine">Pine</string>
@@ -309,8 +309,8 @@
     <string name="accent_lichen">Lichen</string>
     <string name="accent_rose">Rose</string>
     <string name="theme_hex_contrast_warning">Low contrast on this background. Text on the accent may be hard to read.</string>
-    <string name="theme_hex_locked_cd">Custom hex colour (Quickdot Pro)</string>
-    <string name="theme_accent_locked_cd">Accent colour (Quickdot Pro)</string>
+    <string name="theme_hex_locked_cd">Custom hex colour (Nulla Pro)</string>
+    <string name="theme_accent_locked_cd">Accent colour (Nulla Pro)</string>
     <string name="theme_section_preview">Preview</string>
     <string name="theme_section_accent">Accent</string>
     <string name="theme_preview_in">On the way</string>
@@ -318,8 +318,8 @@
     <string name="theme_style_conversation">Set an accent for this conversation</string>
     <string name="theme_style_conversation_done">This conversation uses its own accent</string>
     <string name="theme_reset_conversation_accent">Reset</string>
-    <string name="theme_pro_note">Without Quickdot Pro, the accent stays the default red. Pro unlocks custom colours, per-conversation accents, and reply quotes with a one-time purchase.</string>
-    <string name="settings_pro_title">Quickdot Pro</string>
+    <string name="theme_pro_note">Without Nulla Pro, the accent stays the default red. Pro unlocks custom colours, per-conversation accents, and reply quotes with a one-time purchase.</string>
+    <string name="settings_pro_title">Nulla Pro</string>
     <string name="settings_pro_price">One-time purchase</string>
     <string name="settings_pro_summary">Custom accents, per-conversation colours, and reply quotes. One-time purchase on Google Play.</string>
     <string name="settings_pro_summary_owned">Unlocked. Your accents and reply quotes work everywhere.</string>
@@ -332,8 +332,8 @@
     <string name="settings_pro_restored">Purchase restored.</string>
     <string name="settings_pro_nothing_to_restore">No purchase to restore.</string>
     <string name="settings_pro_restore_offline">Could not reach Play. The saved unlock is unchanged.</string>
-    <string name="settings_pro_product_missing">Quickdot Pro is not available from Play yet.</string>
-    <string name="pro_recap_title">Quickdot Pro</string>
+    <string name="settings_pro_product_missing">Nulla Pro is not available from Play yet.</string>
+    <string name="pro_recap_title">Nulla Pro</string>
     <string name="pro_recap_features_title">With Pro</string>
     <string name="pro_recap_foss_title">Everything is included</string>
     <string name="pro_recap_foss_summary">This build includes every Pro feature. No purchase is required.</string>
@@ -421,7 +421,7 @@
     <string name="settings_diable_screenshots_summary">Prevent your OS and other apps from taking screenshots of the app.</string>
     <string name="settings_sync_title">Sync messages</string>
     <string name="settings_sync_summary">Re-sync your messages with the native Android SMS database</string>
-    <string name="settings_about_title">About Quickdot</string>
+    <string name="settings_about_title">About Nulla</string>
     <string name="settings_version">Version %s</string>
     <string name="settings_logging_enabled">Debug logging enabled</string>
     <string name="settings_logging_disabled">Debug logging disabled</string>
@@ -437,7 +437,7 @@
 
     <string name="blocking_manager_title">Blocking Manager</string>
     <string name="blocking_manager_category">Managers</string>
-    <string name="blocking_manager_qksms_summary">Built-in blocking functionality in Quickdot</string>
+    <string name="blocking_manager_qksms_summary">Built-in blocking functionality in Nulla</string>
     <string name="blocking_manager_call_blocker_title" translatable="false">Call Blocker - Incoming/Outgoing</string>
     <string name="blocking_manager_call_blocker_summary">Block spam messages, numbers &amp; unknown calls with blacklist &amp; Schedule</string>
     <string name="blocking_manager_call_control_title" translatable="false">Call Control</string>
@@ -515,20 +515,20 @@
     <string name="theme_hex">HEX</string>
     <string name="theme_apply">Apply</string>
 
-    <string name="about_developer">Quickdot</string>
-    <string name="about_credits_names" translatable="false">Quik · QKSMS</string>
-    <string name="about_credits" translatable="false">Quickdot is a fork of Quik, which continues QKSMS. Quik and QKSMS are free software under the GNU General Public License v3.</string>
-    <string name="about_fonts_credits" translatable="false">Typefaces: Geist (Vercel, OFL 1.1), Doto (Oliver Lalan, OFL 1.1), Space Mono (Colophon Foundry, OFL 1.1).</string>
+    <string name="about_developer">Nulla</string>
+    <string name="about_credits_names" translatable="false">Quik · QKSMS · Quickdot</string>
+    <string name="about_credits" translatable="false">Nulla is a fork of Quickdot, which continues Quik and QKSMS. Quik, QKSMS, and Quickdot are free software under the GNU General Public License v3.</string>
+    <string name="about_fonts_credits" translatable="false">Typefaces: Inter (rsms, OFL 1.1), Space Mono (Colophon Foundry, OFL 1.1), Geist (Vercel, OFL 1.1), Doto (Oliver Lalan, OFL 1.1).</string>
     <string name="about_open_source_licenses_title">Open-source licenses</string>
     <string name="about_open_source_licenses_summary" translatable="false">Bundled font licenses (OFL 1.1)</string>
-    <string name="about_source" translatable="false">https://github.com/nico2511/quickdot</string>
+    <string name="about_source" translatable="false">https://github.com/nico2511/nulla</string>
     <string name="about_upstream" translatable="false">https://github.com/quik-sms/quik</string>
-    <string name="about_changelog" translatable="false">https://github.com/nico2511/quickdot/commits/master</string>
-    <string name="about_contact" translatable="false">https://github.com/nico2511/quickdot/issues</string>
+    <string name="about_changelog" translatable="false">https://github.com/nico2511/nulla/commits/master</string>
+    <string name="about_contact" translatable="false">https://github.com/nico2511/nulla/issues</string>
     <string name="about_license" translatable="false">https://www.gnu.org/licenses/gpl-3.0.html</string>
     <string name="about_copyright" translatable="false">© 2014–2026</string>
 
-    <string name="changelog_title" translatable="false">New in Quickdot</string>
+    <string name="changelog_title" translatable="false">New in Nulla</string>
     <string name="changelog_version" translatable="false">Version %s</string>
     <string name="changelog_added" translatable="false">Added</string>
     <string name="changelog_improved" translatable="false">Improved</string>
