@@ -24,7 +24,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="8dp"
-    android:background="@drawable/rounded_rectangle_2dp"
+    android:background="@drawable/square_outline"
     android:elevation="8dp"
     android:gravity="center_vertical"
     android:paddingStart="16dp"
@@ -42,6 +42,7 @@
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/name"
+        style="@style/TextName"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
@@ -65,7 +66,9 @@
         android:layout_marginTop="2dp"
         android:ellipsize="end"
         android:maxLines="1"
+        style="@style/TextStamp"
         android:scrollHorizontally="true"
+        android:textColor="?android:attr/textColorTertiary"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="@id/name"
         app:layout_constraintStart_toStartOf="@id/name"
@@ -81,7 +84,7 @@
         android:layout_height="56dp"
         android:background="?attr/selectableItemBackground"
         android:padding="16dp"
-        android:src="@drawable/ic_cancel_black_24dp"
+        android:src="@drawable/qd_clear"
         app:layout_constraintEnd_toEndOf="parent"
         tools:tint="@color/white" />
 

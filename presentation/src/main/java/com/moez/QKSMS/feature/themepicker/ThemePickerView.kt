@@ -1,21 +1,3 @@
-/*
- * Copyright (C) 2017 Moez Bhatti <moez.bhatti@gmail.com>
- *
- * This file is part of QKSMS.
- *
- * QKSMS is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * QKSMS is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
- */
 package dev.octoshrimpy.quik.feature.themepicker
 
 import dev.octoshrimpy.quik.common.base.QkViewContract
@@ -24,12 +6,27 @@ import io.reactivex.Observable
 interface ThemePickerView : QkViewContract<ThemePickerState> {
 
     fun themeSelected(): Observable<Int>
-    fun hsvThemeSelected(): Observable<Int>
-    fun clearHsvThemeClicks(): Observable<*>
-    fun applyHsvThemeClicks(): Observable<*>
-    fun viewQksmsPlusClicks(): Observable<*>
+
+    fun resetAccentClicks(): Observable<*>
+
+    fun hexInputChanges(): Observable<String>
+
+    fun hexPickerClicks(): Observable<*>
+
+    fun lockedAccentClicks(): Observable<Int>
 
     fun setCurrentTheme(color: Int)
-    fun showQksmsPlusSnackbar()
+
+    fun setHexField(hexBody: String?, selected: Boolean)
+
+    fun setHexPreview(color: Int, showContrastWarning: Boolean)
+
+    fun setAccentLocks(showLocks: Boolean)
+
+    fun showResetConversationAccent(show: Boolean)
+
+    fun showProNote(show: Boolean)
+
+    fun requestProPurchase()
 
 }

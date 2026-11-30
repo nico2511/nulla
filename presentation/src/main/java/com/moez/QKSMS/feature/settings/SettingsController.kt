@@ -76,7 +76,6 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
         TextInputDialog(activity!!, context.getString(R.string.settings_signature_title), signatureSubject::onNext)
     }
 
-    private val viewQksmsPlusSubject: Subject<Unit> = PublishSubject.create()
     private val startTimeSelectedSubject: Subject<Pair<Int, Int>> = PublishSubject.create()
     private val endTimeSelectedSubject: Subject<Pair<Int, Int>> = PublishSubject.create()
     private val signatureSubject: Subject<String> = PublishSubject.create()
@@ -88,6 +87,7 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
         retainViewMode = RetainViewMode.RETAIN_DETACH
 
         colors.themeObservable()
+                .skip(1)
                 .autoDisposable(scope())
                 .subscribe { activity?.recreate() }
     }
@@ -124,8 +124,6 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
 
     override fun aboutLongClicks(): Observable<*> = binding.about.longClicks()
 
-    override fun viewQksmsPlusClicks(): Observable<*> = viewQksmsPlusSubject
-
     override fun nightModeSelected(): Observable<Int> = nightModeDialog.adapter.menuItemClicks
 
     override fun nightStartSelected(): Observable<Pair<Int, Int>> = startTimeSelectedSubject
@@ -142,8 +140,21 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
 
     override fun messageLinkHandlingSelected(): Observable<Int> = messageLinkHandlingDialog.adapter.menuItemClicks
 
+    override fun proCardClicks(): Observable<*> = binding.nullaPro.clicks()
+
     override fun render(state: SettingsState) {
-        binding.theme.findViewById<View>(R.id.themePreview)?.setBackgroundTint(state.theme)
+        val accent = colors.paintedAccent(state.theme)
+        binding.theme.findViewById<View>(R.id.themePreview)?.setBackgroundTint(accent)
+        val accentLabel = colors.accentLabel(state.theme)
+        binding.theme.summary = context.getString(
+            if (colors.styleIsAppWide()) R.string.settings_theme_summary_applied
+            else R.string.settings_theme_summary_pro_required,
+            accentLabel
+        )
+        binding.proPrice.setTextColor(accent)
+        if (state.proPrice.isNotEmpty()) binding.proPrice.text = state.proPrice
+        if (state.proSummary.isNotEmpty()) binding.proSummary.text = state.proSummary
+        binding.proActions.isVisible = false
         binding.night.summary = state.nightModeSummary
         nightModeDialog.adapter.selectedItem = state.nightModeId
         binding.nightStart.setVisible(state.nightModeId == Preferences.NIGHT_MODE_AUTO)
@@ -203,16 +214,6 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
                 binding.syncingProgress.max = state.syncProgress.max
                 progressAnimator.apply { setIntValues(binding.syncingProgress.progress, state.syncProgress.progress) }.start()
                 binding.syncingProgress.isIndeterminate = state.syncProgress.indeterminate
-            }
-        }
-    }
-
-    override fun showQksmsPlusSnackbar() {
-        view?.run {
-            Snackbar.make(binding.contentView, R.string.toast_qksms_plus, Snackbar.LENGTH_LONG).run {
-                setAction(R.string.button_more) { viewQksmsPlusSubject.onNext(Unit) }
-                setActionTextColor(colors.theme().theme)
-                show()
             }
         }
     }

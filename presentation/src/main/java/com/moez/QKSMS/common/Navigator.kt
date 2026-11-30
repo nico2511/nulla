@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import dev.octoshrimpy.quik.compat.TelephonyCompat
 import dev.octoshrimpy.quik.extensions.resourceExists
 import dev.octoshrimpy.quik.feature.settings.about.AboutActivity
+import dev.octoshrimpy.quik.feature.settings.pro.ProRecapActivity
 import dev.octoshrimpy.quik.feature.backup.BackupActivity
 import dev.octoshrimpy.quik.feature.blocking.BlockingActivity
 import dev.octoshrimpy.quik.feature.compose.ComposeActivity
@@ -32,7 +33,6 @@ import dev.octoshrimpy.quik.feature.conversationinfo.ConversationInfoActivity
 import dev.octoshrimpy.quik.feature.gallery.GalleryActivity
 import dev.octoshrimpy.quik.feature.main.MainActivity
 import dev.octoshrimpy.quik.feature.messageutils.MessageUtilsActivity
-import dev.octoshrimpy.quik.feature.plus.PlusActivity
 import dev.octoshrimpy.quik.feature.scheduled.ScheduledActivity
 import dev.octoshrimpy.quik.feature.settings.SettingsActivity
 import dev.octoshrimpy.quik.model.ScheduledMessage
@@ -43,14 +43,6 @@ import javax.inject.Singleton
 class Navigator @Inject constructor(
     context: Context
 ) : QkNavigator(context) {
-    /**
-     * @param source String to indicate where this QKSMS+ screen was launched from. This should be
-     * one of [main_menu, compose_schedule, settings_night, settings_theme]
-     */
-    fun showQksmsPlusActivity(source: String) {
-        startActivity(Intent(context, PlusActivity::class.java))
-    }
-
     fun showMainActivity() {
         startActivity(Intent(context, MainActivity::class.java))
     }
@@ -144,6 +136,10 @@ class Navigator @Inject constructor(
 
     fun showAbout() {
         startActivity(Intent(context, AboutActivity::class.java))
+    }
+
+    fun showProRecap() {
+        startActivity(Intent(context, ProRecapActivity::class.java))
     }
 
     fun showBlockedConversations() {

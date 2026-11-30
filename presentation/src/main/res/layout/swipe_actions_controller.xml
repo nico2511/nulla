@@ -17,18 +17,26 @@
   ~ You should have received a copy of the GNU General Public License
   ~ along with QKSMS.  If not, see <http://www.gnu.org/licenses/>.
   -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/scrollView"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?android:attr/windowBackground">
+
+<ScrollView
+    android:id="@+id/scrollView"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            style="@style/PreferenceCategory"
+            android:text="@string/settings_swipe_actions" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/right"
@@ -104,7 +112,7 @@
                 app:layout_constraintStart_toStartOf="@id/rightBackground"
                 app:layout_constraintTop_toTopOf="@id/rightBackground"
                 tools:backgroundTint="@color/tools_theme"
-                tools:src="@drawable/ic_archive_white_24dp"
+                tools:src="@drawable/qd_archive"
                 tools:tint="@color/textPrimaryDark" />
 
             <ImageView
@@ -115,7 +123,7 @@
                 android:background="@drawable/circle"
                 android:backgroundTint="?android:attr/divider"
                 android:padding="8dp"
-                android:src="@drawable/ic_person_black_24dp"
+                android:src="@drawable/qd_person"
                 app:tint="?android:attr/textColorTertiary"
                 app:layout_constraintBottom_toBottomOf="@id/rightBackground"
                 app:layout_constraintStart_toEndOf="@id/rightIcon"
@@ -225,7 +233,7 @@
                 app:layout_constraintEnd_toEndOf="@id/leftBackground"
                 app:layout_constraintTop_toTopOf="@id/leftBackground"
                 tools:backgroundTint="@color/tools_theme"
-                tools:src="@drawable/ic_archive_white_24dp"
+                tools:src="@drawable/qd_archive"
                 tools:tint="@color/textPrimaryDark" />
 
             <ImageView
@@ -236,7 +244,7 @@
                 android:background="@drawable/circle"
                 android:backgroundTint="?android:attr/divider"
                 android:padding="8dp"
-                android:src="@drawable/ic_person_black_24dp"
+                android:src="@drawable/qd_person"
                 app:tint="?android:attr/textColorTertiary"
                 app:layout_constraintBottom_toBottomOf="@id/leftBackground"
                 app:layout_constraintStart_toStartOf="@id/leftBackground"
@@ -270,3 +278,11 @@
     </LinearLayout>
 
 </ScrollView>
+
+    <View
+        android:layout_width="12dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/sprocket_rail"
+        android:importantForAccessibility="no" />
+
+</FrameLayout>

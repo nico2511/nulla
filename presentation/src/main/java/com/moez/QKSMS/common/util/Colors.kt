@@ -19,12 +19,19 @@
 package dev.octoshrimpy.quik.common.util
 
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import androidx.core.content.res.getColorOrThrow
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.model.Recipient
+import dev.octoshrimpy.quik.util.AccentPresets
 import dev.octoshrimpy.quik.util.Preferences
+import dev.octoshrimpy.quik.util.ProBillingHook
+import dev.octoshrimpy.quik.util.formatAccentHex
+import dev.octoshrimpy.quik.util.resolveEffectiveAccentForThread
+import dev.octoshrimpy.quik.util.resolveEffectiveAccentStored
+import dev.octoshrimpy.quik.util.textColorOnAccent
 import io.reactivex.Observable
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,14 +41,133 @@ import kotlin.math.pow
 @Singleton
 class Colors @Inject constructor(
     private val context: Context,
-    private val prefs: Preferences
+    private val prefs: Preferences,
+    private val proBillingHook: ProBillingHook
 ) {
 
-    data class Theme(val theme: Int, private val colors: Colors) {
+    data class Accent(val nameRes: Int, val color: Int)
+
+    /**
+     * Print inks for the monochrome dot-matrix UI. Signal red is the default.
+     * Anything saved from the old Material grid is snapped to the nearest one.
+     */
+    val accents: List<Accent> = listOf(
+        Accent(R.string.accent_signal, AccentPresets.SIGNAL),
+        Accent(R.string.accent_cobalt, AccentPresets.COBALT),
+        Accent(R.string.accent_pine, AccentPresets.PINE),
+        Accent(R.string.accent_oxide, AccentPresets.OXIDE),
+        Accent(R.string.accent_plum, AccentPresets.PLUM),
+        Accent(R.string.accent_graphite, AccentPaint.GRAPHITE),
+        Accent(R.string.accent_teal, AccentPresets.TEAL),
+        Accent(R.string.accent_dusk, AccentPresets.DUSK),
+        Accent(R.string.accent_honey, AccentPresets.HONEY),
+        Accent(R.string.accent_fog, AccentPresets.FOG),
+        Accent(R.string.accent_lichen, AccentPresets.LICHEN),
+        Accent(R.string.accent_rose, AccentPresets.ROSE),
+    )
+
+    fun snapAccent(color: Int): Int {
+        AccentPaint.canonicalize(color)?.let { return it }
+        return AccentPresets.snapTowardPreset(color)
+    }
+
+    fun isPresetAccent(color: Int): Boolean = AccentPresets.isPreset(snapAccent(color))
+
+    /** Effective accent for the current Pro state, painted for night mode. */
+    fun accentColor(): Int = paintedAccent(prefs.theme().get())
+
+    /**
+     * Canonical accent, shifted when Graphite would sit on a night surface.
+     * Callers that save a colour keep [snapAccent]. Swatches and labels use this
+     * without the Pro gate so the stored choice stays visible in the picker.
+     */
+    fun displayAccent(color: Int): Int = AccentPaint.display(snapAccent(color), night())
+
+    /**
+     * Single resolver for painting: Pro gate, then graphite night shift.
+     */
+    fun paintedAccent(storedColor: Int, proUnlocked: Boolean = proBillingHook.isUnlocked()): Int {
+        val effective = resolveEffectiveAccentStored(
+            snapAccent(storedColor),
+            proBillingHook.enforcementEnabled,
+            proUnlocked
+        )
+        return AccentPaint.display(effective, night())
+    }
+
+    private fun night(): Boolean {
+        val system = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                Configuration.UI_MODE_NIGHT_YES
+        return AccentPaint.night(prefs.nightMode.get(), prefs.night.get(), system)
+    }
+
+    /** Same night mode as accent painting (thread swatches, Graphite shift). */
+    fun accentNight(): Boolean = night()
+
+    /**
+     * True when the painted accent for this thread is not the default Signal red
+     * (after Pro gating and [AccentPaint.display]). Used to tint message bubbles only;
+     * chrome still uses [accentForThread].
+     */
+    fun bubbleUsesThreadAccent(threadId: Long, proUnlocked: Boolean = proBillingHook.isUnlocked()): Boolean {
+        val defaultSnapped = snapAccent(Preferences.DEFAULT_THEME_COLOR)
+        val effectiveDefault = resolveEffectiveAccentStored(
+            defaultSnapped,
+            proBillingHook.enforcementEnabled,
+            proUnlocked
+        )
+        val defaultPainted = AccentPaint.display(effectiveDefault, night())
+        return accentForThread(threadId, proUnlocked) != defaultPainted
+    }
+
+    fun accentLabel(color: Int = accentColor()): String {
+        val snapped = snapAccent(color)
+        val preset = accents.find { it.color == snapped }
+        return preset?.let { context.getString(it.nameRes) } ?: "#${formatAccentHex(snapped)}"
+    }
+
+    fun themeSurfaceColor(): Int = context.getColorCompat(
+        if (night()) R.color.backgroundDark else R.color.backgroundLight
+    )
+
+    /**
+     * Painted accent for one conversation: per-thread override, then global, then Pro gate.
+     */
+    fun accentForThread(threadId: Long, proUnlocked: Boolean = proBillingHook.isUnlocked()): Int {
+        val global = prefs.theme().get()
+        val hasConversation = threadId != 0L && prefs.hasThreadTheme(threadId)
+        val conversation = if (hasConversation) prefs.threadTheme(threadId).get() else global
+        val effective = resolveEffectiveAccentForThread(
+            hasConversation,
+            conversation,
+            global,
+            proBillingHook.enforcementEnabled,
+            proUnlocked
+        )
+        return AccentPaint.display(snapAccent(effective), night())
+    }
+
+    /** True when custom accents are painted (Pro on Play, or FOSS). */
+    fun styleIsAppWide(): Boolean {
+        return !proBillingHook.enforcementEnabled || proBillingHook.isUnlocked()
+    }
+
+    data class Theme(
+        val theme: Int,
+        private val colors: Colors,
+        private val contentOnTheme: Int? = null,
+    ) {
         val highlight by lazy { colors.highlightColorForTheme(theme) }
-        val textPrimary by lazy { colors.textPrimaryOnThemeForColor(theme) }
+        val textPrimary by lazy {
+            contentOnTheme ?: colors.textPrimaryOnThemeForColor(theme)
+        }
         val textSecondary by lazy { colors.textSecondaryOnThemeForColor(theme) }
         val textTertiary by lazy { colors.textTertiaryOnThemeForColor(theme) }
+    }
+
+    fun themeForThread(threadId: Long): Theme {
+        val accent = accentForThread(threadId)
+        return Theme(accent, this, textColorOnAccent(accent))
     }
 
     val materialColors: List<List<Int>> = listOf(
@@ -67,9 +193,6 @@ class Colors @Inject constructor(
             .map { res -> context.resources.obtainTypedArray(res) }
             .map { typedArray -> (0 until typedArray.length()).map(typedArray::getColorOrThrow) }
 
-    private val randomColors: List<Int> = context.resources.obtainTypedArray(R.array.random_colors)
-            .let { typedArray -> (0 until typedArray.length()).map(typedArray::getColorOrThrow) }
-
     private val minimumContrastRatio = 2
 
     // Cache these values so they don't need to be recalculated
@@ -77,24 +200,62 @@ class Colors @Inject constructor(
     private val secondaryTextLuminance = measureLuminance(context.getColorCompat(R.color.textSecondaryDark))
     private val tertiaryTextLuminance = measureLuminance(context.getColorCompat(R.color.textTertiaryDark))
 
-    fun theme(recipient: Recipient? = null): Theme {
-        val pref = prefs.theme(recipient?.id ?: 0)
-        val color = when {
-            recipient == null || !prefs.autoColor.get() || pref.isSet -> pref.get()
-            else -> generateColor(recipient)
-        }
+    /**
+     * Monochrome avatar colour. List rows use this so per-contact colours stay
+     * off the conversation list; the red accent is reserved for unread and actions.
+     */
+    fun neutral(): Theme {
+        val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+                Configuration.UI_MODE_NIGHT_YES
+        val color = context.getColorCompat(
+            if (night) R.color.avatarNeutralDark else R.color.avatarNeutralLight
+        )
         return Theme(color, this)
     }
 
-    fun themeObservable(recipient: Recipient? = null): Observable<Theme> {
-        val pref = when {
-            recipient == null -> prefs.theme()
-            prefs.autoColor.get() -> prefs.theme(recipient.id, generateColor(recipient))
-            else -> prefs.theme(recipient.id, prefs.theme().get())
-        }
-        return pref.asObservable()
-                .map { color -> Theme(color, this) }
+    /**
+     * Stable grey for one address. Five slots, never a hue and never the signal red.
+     * Light greys keep white initials at 6:1 or better.
+     * Night greys keep #111111 initials at 10:1 or better, and stay above 9:1 on #1B1B1B.
+     */
+    fun speakerInk(address: String): Int {
+        val slots = intArrayOf(
+            R.color.speakerInk0,
+            R.color.speakerInk1,
+            R.color.speakerInk2,
+            R.color.speakerInk3,
+            R.color.speakerInk4
+        )
+        val index = if (address.isEmpty()) 0 else address.hashCode().absoluteValue % slots.size
+        return context.getColorCompat(slots[index])
     }
+
+    fun theme(recipient: Recipient? = null, threadId: Long = 0L): Theme {
+        return if (threadId != 0L) themeForThread(threadId) else Theme(accentColor(), this)
+    }
+
+    fun themeObservable(recipient: Recipient? = null, threadId: Long = 0L): Observable<Theme> {
+        if (threadId == 0L) {
+            return Observable.combineLatest(
+                prefs.theme().asObservable(),
+                prefs.nullaPro.asObservable(),
+            ) { color, proUnlocked ->
+                Theme(paintedAccent(color, proUnlocked), this@Colors)
+            }
+        }
+        return Observable.combineLatest(
+            prefs.theme().asObservable(),
+            prefs.nullaPro.asObservable(),
+            prefs.keyChanges.filter { key ->
+                key == "theme" || key == "nullaPro" || key == "quickdotPro" || key == "thread_theme_$threadId"
+            }.startWith(""),
+        ) { _, proUnlocked, _ ->
+            themeForThread(threadId)
+        }
+    }
+
+    fun themeObservableForThread(threadId: Long): Observable<Theme> =
+        if (threadId == 0L) themeObservable() else themeObservable(threadId = threadId)
 
     fun highlightColorForTheme(theme: Int): Int = FloatArray(3)
             .apply { Color.colorToHSV(theme, this) }
@@ -133,8 +294,4 @@ class Colors @Inject constructor(
         return 0.2126 * array[0] + 0.7152 * array[1] + 0.0722 * array[2] + 0.05
     }
 
-    private fun generateColor(recipient: Recipient): Int {
-        val index = recipient.address.hashCode().absoluteValue % randomColors.size
-        return randomColors[index]
-    }
 }

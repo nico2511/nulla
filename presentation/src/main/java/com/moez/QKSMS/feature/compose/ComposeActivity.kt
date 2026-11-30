@@ -28,13 +28,16 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.text.TextUtils
 import android.text.format.DateFormat
+import android.widget.ImageView
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.view.ContextMenu
 import android.view.DragEvent.ACTION_DRAG_ENDED
 import android.view.DragEvent.ACTION_DRAG_EXITED
@@ -50,9 +53,12 @@ import androidx.appcompat.app.AlertDialog
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProviders
+import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
 import com.google.android.flexbox.FlexboxLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import com.jakewharton.rxbinding2.view.clicks
@@ -64,15 +70,19 @@ import com.uber.autodispose.autoDisposable
 import dagger.android.AndroidInjection
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
+import dev.octoshrimpy.quik.common.Navigator
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.autoScrollToStart
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
+import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.common.util.extensions.hideKeyboard
 import dev.octoshrimpy.quik.common.util.extensions.makeToast
+import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.scrapViews
 import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
 import dev.octoshrimpy.quik.common.util.extensions.setTint
+import dev.octoshrimpy.quik.util.textColorOnAccent
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.util.extensions.showKeyboard
 import dev.octoshrimpy.quik.common.widget.MicInputCloudView
@@ -86,6 +96,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import dev.octoshrimpy.quik.databinding.ComposeActivityBinding
+import dev.octoshrimpy.quik.databinding.PinnedDialogBodyBinding
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
 import java.text.SimpleDateFormat
@@ -104,8 +115,11 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     @Inject lateinit var messageAdapter: MessagesAdapter
     @Inject lateinit var externalNavigator : ExternalNavigator
     @Inject lateinit var viewModelFactory: ViewModelProvider.Factory
+    @Inject lateinit var navigator: Navigator
 
     private lateinit var binding: ComposeActivityBinding
+    private var replyProLocked = false
+    private var replyActionView: View? = null
 
     override val activityVisibleIntent: Subject<Boolean> = PublishSubject.create()
     override val chipsSelectedIntent: Subject<HashMap<String, String?>> = PublishSubject.create()
@@ -135,8 +149,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     override val scheduleSelectedIntent: Subject<Long> = PublishSubject.create()
     override val changeSimIntent by lazy { binding.sim.clicks() }
     override val scheduleCancelIntent by lazy { binding.scheduledCancel.clicks() }
-    override val sendIntent by lazy {  Observable.merge(binding.send.clicks(), binding.scheduledSend.clicks()) }
-    override val viewQksmsPlusIntent: Subject<Unit> = PublishSubject.create()
+    override val sendIntent by lazy {
+        Observable.merge(
+            binding.send.clicks(),
+            binding.scheduledSend.clicks()
+        )
+    }
+    override val replyDismissIntent by lazy { binding.quoteClose.clicks() }
+    override val replySwipeIntent: Subject<Long> = PublishSubject.create()
     override val backPressedIntent: Subject<Unit> = PublishSubject.create()
     override val confirmDeleteIntent: Subject<List<Long>> = PublishSubject.create()
     override val clearCurrentMessageIntent: Subject<Boolean> = PublishSubject.create()
@@ -160,6 +180,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     override val recordAudioRecord: Subject<MicInputCloudView.ViewState> = PublishSubject.create()
 
     private var seekBarUpdater: Disposable? = null
+    private var selectionActive = false
 
     private val viewModel by lazy { ViewModelProviders.of(this, viewModelFactory)[ComposeViewModel::class.java] }
 
@@ -171,25 +192,19 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         uris.forEach(attachAnyFileSelectedIntent::onNext)
     }
 
-    private val pickFilesWithDocsUI = registerForActivityResult(
-        ActivityResultContracts.GetMultipleContents()
+    private val pickFiles = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
-        uris.forEach(attachAnyFileSelectedIntent::onNext)
-    }
-
-    private val pickFilesWithChooser = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val data = result.data ?: return@registerForActivityResult
-
-            val uris = data.clipData?.let { clipData ->
-                (0 until clipData.itemCount).mapNotNull { clipData.getItemAt(it).uri }
-            } ?: listOfNotNull(data.data)
-
-            uris.forEach { uri ->
-                attachAnyFileSelectedIntent.onNext(uri)
+        uris.forEach { uri ->
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+                // The grant from the picker is enough to read the file while composing.
             }
+            attachAnyFileSelectedIntent.onNext(uri)
         }
     }
 
@@ -210,12 +225,77 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         return SpeechRecognizer.isRecognitionAvailable(this)
     }
 
+    private val replySwipeCallback by lazy { object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.RIGHT) {
+        private val iconLength = 24.dpToPx(this@ComposeActivity)
+        private val iconLeft = 16.dpToPx(this@ComposeActivity)
+        private val replyIcon: Bitmap by lazy {
+            ContextCompat.getDrawable(this@ComposeActivity, R.drawable.qd_reply)!!
+                .apply { setTint(getColorCompat(R.color.accent)) }
+                .toBitmap(iconLength, iconLength)
+        }
+        private val replyLockIcon: Bitmap by lazy {
+            ContextCompat.getDrawable(this@ComposeActivity, R.drawable.qd_lock)!!
+                .apply { setTint(getColorCompat(R.color.accent)) }
+                .toBitmap(iconLength, iconLength)
+        }
+
+        override fun isLongPressDragEnabled(): Boolean = false
+
+        override fun getSwipeDirs(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder
+        ): Int = if (selectionActive) 0 else ItemTouchHelper.RIGHT
+
+        override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float = 0.35f
+
+        override fun onMove(
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            target: RecyclerView.ViewHolder
+        ): Boolean = false
+
+        override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+            val position = viewHolder.adapterPosition
+            if (position != RecyclerView.NO_POSITION) {
+                messageAdapter.getItem(position)?.id?.let(replySwipeIntent::onNext)
+                messageAdapter.notifyItemChanged(position)
+            }
+        }
+
+        override fun onChildDraw(
+            c: Canvas,
+            recyclerView: RecyclerView,
+            viewHolder: RecyclerView.ViewHolder,
+            dX: Float,
+            dY: Float,
+            actionState: Int,
+            isCurrentlyActive: Boolean
+        ) {
+            if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX > 0f) {
+                val item = viewHolder.itemView
+                val icon = if (replyProLocked) replyLockIcon else replyIcon
+                val top = item.top + (item.height - icon.height) / 2f
+                c.drawBitmap(icon, item.left + iconLeft.toFloat(), top, null)
+            }
+            super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+        }
+    }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
         super.onCreate(savedInstanceState)
         binding = ComposeActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        consumeBackPress {
+            backPressedIntent.onNext(Unit)
+            true
+        }
         showBackButton(true)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+        binding.toolbarAvatar.square = true
+        binding.toolbarAvatar.calmHeader = true
+        applyThreadSprocket()
         viewModel.bindView(this)
 
         binding.contentView.layoutTransition = LayoutTransition().apply {
@@ -231,6 +311,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
             binding.messageList.setHasFixedSize(true)
             binding.messageList.adapter = messageAdapter
+            ItemTouchHelper(replySwipeCallback).attachToRecyclerView(binding.messageList)
 
             binding.messageAttachments.adapter = composeAttachmentAdapter
 
@@ -238,38 +319,46 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
             theme
                 .doOnNext {
-                    binding.loading.setTint(it.theme)
+                    val surface = resolveThemeColor(R.attr.bubbleColor)
+                    val onSurface = resolveThemeColor(android.R.attr.textColorPrimary)
+                    binding.loading.setTint(onSurface)
+                    val accent = colors.accentForThread(threadId.blockingFirst())
+                    binding.send.setBackgroundTint(accent)
+                    binding.send.setTint(textColorOnAccent(accent))
+                    binding.scheduledSend.setBackgroundTint(accent)
+                    binding.scheduledSend.setTint(textColorOnAccent(accent))
+                    binding.scheduledAccentRule.setBackgroundTint(accent)
+                    // Attach stays an outline. The menu behind it is monochrome.
+                    // Red is reserved for send and failure.
+                    binding.attach.backgroundTintList = null
+                    binding.attach.setTint(onSurface)
+                    binding.contact.setBackgroundTint(surface); binding.contact.setTint(onSurface)
+                    binding.contactLabel.setBackgroundTint(surface); binding.contactLabel.setTextColor(onSurface)
+                    binding.schedule.setBackgroundTint(surface); binding.schedule.setTint(onSurface)
+                    binding.scheduleLabel.setBackgroundTint(surface); binding.scheduleLabel.setTextColor(onSurface)
+                    binding.attachAFileIcon.setBackgroundTint(surface); binding.attachAFileIcon.setTint(onSurface)
+                    binding.attachAFileLabel.setBackgroundTint(surface); binding.attachAFileLabel.setTextColor(onSurface)
+                    binding.attachAnAudioMessageIcon.setBackgroundTint(surface); binding.attachAnAudioMessageIcon.setTint(onSurface)
+                    binding.attachAnAudioMessageLabel.setBackgroundTint(surface); binding.attachAnAudioMessageLabel.setTextColor(onSurface)
+                    binding.gallery.setBackgroundTint(surface); binding.gallery.setTint(onSurface)
+                    binding.galleryLabel.setBackgroundTint(surface); binding.galleryLabel.setTextColor(onSurface)
+                    binding.camera.setBackgroundTint(surface); binding.camera.setTint(onSurface)
+                    binding.cameraLabel.setBackgroundTint(surface); binding.cameraLabel.setTextColor(onSurface)
 
-                    // entire attach menu
-                    binding.attach.setBackgroundTint(it.theme); binding.attach.setTint(it.textPrimary)
-                    binding.contact.setBackgroundTint(it.theme); binding.contact.setTint(it.textPrimary)
-                    binding.contactLabel.setBackgroundTint(it.theme); binding.contactLabel.setTint(it.textPrimary)
-                    binding.schedule.setBackgroundTint(it.theme); binding.schedule.setTint(it.textPrimary)
-                    binding.scheduleLabel.setBackgroundTint(it.theme); binding.scheduleLabel.setTint(it.textPrimary)
-                    binding.attachAFileIcon.setBackgroundTint(it.theme); binding.attachAFileIcon.setTint(it.textPrimary)
-                    binding.attachAFileLabel.setBackgroundTint(it.theme); binding.attachAFileLabel.setTint(it.textPrimary)
-                    binding.attachAnAudioMessageIcon.setBackgroundTint(it.theme); binding.attachAnAudioMessageIcon.setTint(it.textPrimary)
-                    binding.attachAnAudioMessageLabel.setBackgroundTint(it.theme); binding.attachAnAudioMessageLabel.setTint(it.textPrimary)
-                    binding.gallery.setBackgroundTint(it.theme); binding.gallery.setTint(it.textPrimary)
-                    binding.galleryLabel.setBackgroundTint(it.theme); binding.galleryLabel.setTint(it.textPrimary)
-                    binding.camera.setBackgroundTint(it.theme); binding.camera.setTint(it.textPrimary)
-                    binding.cameraLabel.setBackgroundTint(it.theme); binding.cameraLabel.setTint(it.textPrimary)
+                    // Speech-to-text stays a monochrome square. Red is reserved for send.
+                    binding.speechToTextIcon.setTint(onSurface)
 
-                    // speech to text floating button
-                    binding.speechToTextIconBorder.setBackgroundTint(it.theme)
-                    binding.speechToTextIcon.setBackgroundTint(it.textPrimary)
-                    binding.speechToTextIcon.setTint(it.theme)
-
-                    // audio message recording
-                    binding.audioMsgRecord.setColor(it.theme)
-                    binding.audioMsgPlayerPlayPause.setTint(it.theme)
+                    // Recording controls stay monochrome, same as the floating mic.
+                    binding.audioMsgRecord.setColor(onSurface)
+                    binding.audioMsgPlayerPlayPause.setTint(onSurface)
                     binding.audioMsgPlayerSeekBar.apply {
-                        thumbTintList = ColorStateList.valueOf(it.theme)
-                        progressBackgroundTintList = ColorStateList.valueOf(it.theme)
-                        progressTintList = ColorStateList.valueOf(it.theme)
+                        thumbTintList = ColorStateList.valueOf(onSurface)
+                        progressBackgroundTintList = ColorStateList.valueOf(onSurface)
+                        progressTintList = ColorStateList.valueOf(onSurface)
                     }
 
                     messageAdapter.theme = it
+                    messageAdapter.notifyDataSetChanged()
                 }
                 .autoDisposable(scope())
                 .subscribe()
@@ -281,30 +370,28 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 .subscribe { registerForContextMenu(it) }
 
             // drag drop handlers for speech-to-text icon
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                binding.speechToTextIcon.setOnLongClickListener {
-                    it.startDragAndDrop(null, View.DragShadowBuilder(binding.speechToTextFrame), null, 0)
-                    binding.speechToTextFrame.isVisible = false
+            binding.speechToTextIcon.setOnLongClickListener {
+                it.startDragAndDrop(null, View.DragShadowBuilder(binding.speechToTextFrame), null, 0)
+                binding.speechToTextFrame.isVisible = false
 
-                    binding.contentView.setOnDragListener { _, event ->
-                        when (event.action) {
-                            ACTION_DROP -> {
-                                binding.speechToTextFrame.x = (event.x - (binding.speechToTextFrame.width / 2))
-                                binding.speechToTextFrame.y = (event.y - (binding.speechToTextFrame.height / 2))
+                binding.contentView.setOnDragListener { _, event ->
+                    when (event.action) {
+                        ACTION_DROP -> {
+                            binding.speechToTextFrame.x = (event.x - (binding.speechToTextFrame.width / 2))
+                            binding.speechToTextFrame.y = (event.y - (binding.speechToTextFrame.height / 2))
 
-                                // get offset from root view as a percentage of root view for saving
-                                prefs.showSttOffsetX.set((binding.speechToTextFrame.x - binding.contentView.x) / binding.contentView.width)
-                                prefs.showSttOffsetY.set((binding.speechToTextFrame.y - binding.contentView.y) / binding.contentView.height)
-                            }
-
-                            ACTION_DRAG_ENDED, ACTION_DRAG_EXITED -> {
-                                binding.speechToTextFrame.isVisible = true
-                            }
+                            // get offset from root view as a percentage of root view for saving
+                            prefs.showSttOffsetX.set((binding.speechToTextFrame.x - binding.contentView.x) / binding.contentView.width)
+                            prefs.showSttOffsetY.set((binding.speechToTextFrame.y - binding.contentView.y) / binding.contentView.height)
                         }
-                        true
+
+                        ACTION_DRAG_ENDED, ACTION_DRAG_EXITED -> {
+                            binding.speechToTextFrame.isVisible = true
+                        }
                     }
                     true
                 }
+                true
             }
 
             // start/stop audio message recording
@@ -361,7 +448,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                         QkMediaPlayer.PlayingState.Playing -> {
                             binding.audioMsgPlayerPlayPause.tag = QkMediaPlayer.PlayingState.Playing
                             QkMediaPlayer.start()
-                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.exo_icon_pause)
+                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.qd_pause)
                             seekBarUpdater = getSeekBarUpdater().subscribe {
                                 binding.audioMsgPlayerSeekBar.progress = QkMediaPlayer.currentPosition
                                 binding.audioMsgPlayerSeekBar.max = QkMediaPlayer.duration
@@ -372,14 +459,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                         QkMediaPlayer.PlayingState.Paused -> {
                             binding.audioMsgPlayerPlayPause.tag = QkMediaPlayer.PlayingState.Paused
                             QkMediaPlayer.pause()
-                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.exo_icon_play)
+                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.qd_play)
                             seekBarUpdater?.dispose()
                         }
 
                         else -> {
                             binding.audioMsgPlayerPlayPause.tag = QkMediaPlayer.PlayingState.Stopped
                             QkMediaPlayer.reset()
-                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.exo_icon_play)
+                            binding.audioMsgPlayerPlayPause.setImageResource(R.drawable.qd_play)
                             seekBarUpdater?.dispose()
                             binding.audioMsgPlayerSeekBar.progress = 0
                             binding.audioMsgPlayerSeekBar.isEnabled = false
@@ -445,6 +532,13 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             state.query.isNotEmpty() -> state.query
             else -> state.conversationtitle
         }
+        if (state.selectedMessages > 0) {
+            binding.toolbarTitle.maxLines = 2
+            binding.toolbarTitle.ellipsize = null
+        } else {
+            binding.toolbarTitle.maxLines = 1
+            binding.toolbarTitle.ellipsize = TextUtils.TruncateAt.END
+        }
 
         binding.toolbarSubtitle.setVisible(state.query.isNotEmpty())
         binding.toolbarSubtitle.text = getString(R.string.compose_subtitle_results, state.searchSelectionPosition,
@@ -452,6 +546,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.toolbarTitle.setVisible(!state.editingMode)
         binding.chips.setVisible(state.editingMode)
+
+        val conversation = state.messages?.first?.takeIf { it.isValid }
+        val recipient = conversation?.recipients?.takeIf { it.isValid && it.size == 1 }?.firstOrNull()
+        val showAvatar = recipient != null && !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
+        binding.toolbarAvatar.setVisible(showAvatar)
+        if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)
         binding.composeBar.setVisible(!state.loading)
 
         // Don't set the adapters unless needed
@@ -472,10 +572,22 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.toolbar.menu.findItem(R.id.details)?.isVisible = !state.editingMode && state.selectedMessages == 1
         binding.toolbar.menu.findItem(R.id.delete)?.isVisible = !state.editingMode && ((state.selectedMessages > 0) || state.canSend)
         binding.toolbar.menu.findItem(R.id.forward)?.isVisible = !state.editingMode && state.selectedMessages == 1
+        binding.toolbar.menu.findItem(R.id.reply)?.let { item ->
+            item.isVisible = !state.editingMode && state.selectedMessages == 1
+            if (item.isVisible) {
+                updateReplyActionView(state.replyProLocked, colors.accentForThread(state.threadId))
+            }
+        }
+        replyProLocked = state.replyProLocked
         binding.toolbar.menu.findItem(R.id.show_status)?.isVisible = !state.editingMode && state.selectedMessages > 0
+        selectionActive = state.selectedMessages > 0
         binding.toolbar.menu.findItem(R.id.previous)?.isVisible = state.selectedMessages == 0 && state.query.isNotEmpty()
         binding.toolbar.menu.findItem(R.id.next)?.isVisible = state.selectedMessages == 0 && state.query.isNotEmpty()
         binding.toolbar.menu.findItem(R.id.clear)?.isVisible = state.selectedMessages == 0 && state.query.isNotEmpty()
+        binding.toolbar.menu.findItem(R.id.move_to_people)?.isVisible =
+            !state.editingMode && state.selectedMessages == 0 && state.moveToPeople
+        binding.toolbar.menu.findItem(R.id.move_to_services)?.isVisible =
+            !state.editingMode && state.selectedMessages == 0 && state.moveToServices
 
         chipsAdapter.data = state.selectedChips
 
@@ -528,9 +640,22 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.simIndex.text = state.subscription?.simSlotIndex?.plus(1)?.toString()
 
         // show either send, audio msg record, or sendScheduled button
-        binding.send.visibility = if (state.canSend && !state.loading && state.scheduled == 0L) View.VISIBLE else View.INVISIBLE
+        val showSend = state.canSend && !state.loading && state.scheduled == 0L
+        if (showSend && binding.send.visibility != View.VISIBLE) {
+            binding.send.scaleX = 0.72f
+            binding.send.scaleY = 0.72f
+            binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+        }
+        binding.send.visibility = if (showSend) View.VISIBLE else View.INVISIBLE
         binding.recordAudioMsg.visibility = if (state.canSend && !state.loading) View.INVISIBLE else View.VISIBLE
         binding.scheduledSend.visibility = if (state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE else View.INVISIBLE
+
+        val reply = state.reply
+        binding.quoteBar.setVisible(reply != null && !state.loading && state.validRecipientNumbers != 0)
+        if (reply != null) {
+            binding.quoteName.text = reply.name
+            binding.quoteExcerpt.text = reply.excerpt
+        }
 
         // if not in editing mode, and there are no non-me participants that can be sent to,
         // hide controls that allow constructing a reply and inform user no valid recipients
@@ -584,11 +709,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     }
 
     override fun showDetails(details: String) {
-        AlertDialog.Builder(this)
-            .setTitle(R.string.compose_details_title)
-            .setMessage(details)
-            .setCancelable(true)
-            .show()
+        showPinnedDialog(R.string.compose_details_title, details)
     }
 
     override fun showMessageLinkAskDialog(uri: Uri) {
@@ -699,20 +820,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     }
 
     override fun requestFilePicker() {
-        // On older Android versions, let's still use the older method of creating a chooser,
-        // and allowing the user to pick which file they would like.
-        // On Android 17 however, we must use Documents UI, so let's do it properly.
-        if (Build.VERSION.SDK_INT >= 37) {
-            pickFilesWithDocsUI.launch("*/*")
-        } else {
-            val intent = Intent(Intent.ACTION_PICK)
-                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                .addFlags(Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
-                .putExtra(Intent.EXTRA_LOCAL_ONLY, false)
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                .setType("*/*")
-            pickFilesWithChooser.launch(Intent.createChooser(intent, null))
-        }
+        // Documents UI returns a content URI the app can read without READ_MEDIA_*.
+        pickFiles.launch(arrayOf("*/*"))
     }
 
     override fun setDraft(draft: String) {
@@ -727,13 +836,6 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             ?.let(binding.messageList::scrollToPosition)
     }
 
-    override fun showQksmsPlusSnackbar(message: Int) {
-        Snackbar.make(binding.contentView, message, Snackbar.LENGTH_LONG).run {
-            setAction(R.string.button_more) { viewQksmsPlusIntent.onNext(Unit) }
-            setActionTextColor(colors.theme().theme)
-            show()
-        }
-    }
 
     override fun showDeleteDialog(messages: List<Long>) {
         val count = messages.size
@@ -757,24 +859,40 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     }
 
     override fun showReactionsDialog(reactions: List<String>) {
+        showPinnedDialog(R.string.compose_reactions_title, reactions.joinToString("\n"))
+    }
+
+    private fun showPinnedDialog(title: Int, body: String) {
+        val dialogBinding = PinnedDialogBodyBinding.inflate(layoutInflater)
+        dialogBinding.title.setText(title)
+        dialogBinding.body.text = body
         AlertDialog.Builder(this)
-            .setTitle(R.string.compose_reactions_title)
-            .setMessage(reactions.joinToString("\n"))
+            .setView(dialogBinding.root)
+            .setCancelable(true)
             .show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.compose, menu)
+        replyActionView = menu?.findItem(R.id.reply)?.actionView
+        replyActionView?.setOnClickListener {
+            optionsItemIntent.onNext(R.id.reply)
+        }
         return super.onCreateOptionsMenu(menu)
+    }
+
+    private fun updateReplyActionView(locked: Boolean, accent: Int) {
+        val root = replyActionView ?: return
+        root.contentDescription = getString(
+            if (locked) R.string.compose_reply_swipe_pro_cd else R.string.compose_menu_reply
+        )
+        root.findViewById<ImageView>(R.id.replyBackground)?.setBackgroundTint(accent)
+        root.findViewById<ImageView>(R.id.replyLock)?.isVisible = locked
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         optionsItemIntent.onNext(item.itemId)
         return true
-    }
-
-    override fun getColoredMenuItems(): List<Int> {
-        return super.getColoredMenuItems() + R.id.call
     }
 
     override fun onCreateContextMenu(
@@ -832,9 +950,23 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         super.onRestoreInstanceState(savedInstanceState)
     }
 
-    override fun onBackPressed() = backPressedIntent.onNext(Unit)
+    /** Rail A is the subtle sprocket. Rail B removes it from this thread only. */
+    private fun applyThreadSprocket() {
+        val rail = binding.sprocket
+        if (ThreadChrome.SPROCKET_SUBTLE) {
+            rail.setBackgroundResource(R.drawable.sprocket_rail_subtle)
+            rail.layoutParams.width = 8.dpToPx(this)
+            rail.setVisible(true)
+        } else {
+            rail.setVisible(false)
+        }
+    }
 
     override fun focusMessage() {
         binding.message.requestFocus()
+    }
+
+    override fun requestProPurchase() {
+        navigator.showProRecap()
     }
 }

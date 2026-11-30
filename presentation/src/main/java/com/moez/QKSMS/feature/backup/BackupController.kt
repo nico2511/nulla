@@ -156,7 +156,7 @@ class BackupController : QkController<BackupControllerBinding, BackupView, Backu
     override fun render(state: BackupState) {
         when {
             state.backupProgress.running -> {
-                binding.progressIcon.setImageResource(R.drawable.ic_file_upload_black_24dp)
+                binding.progressIcon.setImageResource(R.drawable.qd_upload)
                 binding.progressTitle.setText(R.string.backup_backing_up)
                 binding.progressSummary.text = state.backupProgress.getLabel(activity!!)
                 binding.progressSummary.isVisible = binding.progressSummary.text.isNotEmpty()
@@ -172,7 +172,7 @@ class BackupController : QkController<BackupControllerBinding, BackupView, Backu
             }
 
             state.restoreProgress.running -> {
-                binding.progressIcon.setImageResource(R.drawable.ic_file_download_black_24dp)
+                binding.progressIcon.setImageResource(R.drawable.qd_download)
                 binding.progressTitle.setText(R.string.backup_restoring)
                 binding.progressSummary.text = state.restoreProgress.getLabel(activity!!)
                 binding.progressSummary.isVisible = binding.progressSummary.text.isNotEmpty()
@@ -201,16 +201,6 @@ class BackupController : QkController<BackupControllerBinding, BackupView, Backu
         selectedBackupDetailsDialog.setShowing(state.selectedBackupDetails != null)
 
         stopRestoreDialog.setShowing(state.showStopRestoreDialog)
-
-        binding.fabIcon.setImageResource(when (state.upgraded) {
-            true -> R.drawable.ic_file_upload_black_24dp
-            false -> R.drawable.ic_star_black_24dp
-        })
-
-        binding.fabLabel.setText(when (state.upgraded) {
-            true -> R.string.backup_now
-            false -> R.string.title_qksms_plus
-        })
     }
 
     override fun setBackupLocationClicks(): Observable<*> = binding.location.clicks()

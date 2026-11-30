@@ -29,19 +29,46 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingTop="8dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="16dp">
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            style="@style/TextDisplay"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="24dp"
+            android:paddingTop="24dp"
+            android:paddingEnd="24dp"
+            android:paddingBottom="4dp"
+            android:text="@string/main_screen_title" />
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            style="@style/TextSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="4dp"
+            android:drawableStart="@drawable/matrix_band"
+            android:drawableEnd="@drawable/matrix_band"
+            android:drawablePadding="8dp"
+            android:drawableTint="?android:attr/textColorTertiary"
+            android:gravity="center"
+            android:text="@string/drawer_section_mailbox" />
 
         <LinearLayout
             android:id="@+id/inbox"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 android:id="@+id/inboxIcon"
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_inbox_black_24dp"
-                tools:tint="@color/tools_theme" />
+                android:src="@drawable/qd_inbox"
+                tools:tint="?android:attr/textColorPrimary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/inboxLabel"
                 style="@style/DrawerText"
                 android:text="@string/drawer_inbox" />
 
@@ -51,49 +78,49 @@
             android:id="@+id/archived"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 android:id="@+id/archivedIcon"
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_archive_white_24dp"
+                android:src="@drawable/qd_archive"
                 tools:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/archivedLabel"
                 style="@style/DrawerText"
                 android:text="@string/drawer_archived" />
 
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="?android:attr/divider" />
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            style="@style/TextSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="4dp"
+            android:drawableStart="@drawable/matrix_band"
+            android:drawableEnd="@drawable/matrix_band"
+            android:drawablePadding="8dp"
+            android:drawableTint="?android:attr/textColorTertiary"
+            android:gravity="center"
+            android:text="@string/drawer_section_tools" />
 
         <LinearLayout
             android:id="@+id/backup"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_import_export_black_24dp"
+                android:src="@drawable/qd_swap"
                 app:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 style="@style/DrawerText"
                 android:text="@string/backup_title" />
-
-            <dev.octoshrimpy.quik.common.widget.QkTextView
-                android:id="@+id/plusBadge1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/rounded_rectangle_2dp"
-                android:padding="4dp"
-                android:text="@string/title_qksms_plus"
-                android:textStyle="bold"
-                app:textSize="tertiary"
-                tools:backgroundTint="@color/tools_theme"
-                tools:textColor="@color/textPrimaryDark" />
 
         </LinearLayout>
 
@@ -101,26 +128,16 @@
             android:id="@+id/scheduled"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_event_black_24dp"
+                android:src="@drawable/qd_event"
                 app:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 style="@style/DrawerText"
                 android:text="@string/drawer_scheduled" />
-
-            <dev.octoshrimpy.quik.common.widget.QkTextView
-                android:id="@+id/plusBadge2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/rounded_rectangle_2dp"
-                android:padding="4dp"
-                android:text="@string/title_qksms_plus"
-                android:textStyle="bold"
-                app:textSize="tertiary"
-                tools:backgroundTint="@color/tools_theme"
-                tools:textColor="@color/textPrimaryDark" />
 
         </LinearLayout>
 
@@ -128,9 +145,11 @@
             android:id="@+id/blocking"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_block_white_24dp"
+                android:src="@drawable/qd_block"
                 app:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -143,6 +162,8 @@
             android:id="@+id/messageUtils"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
                 android:src="@drawable/dashboard_2_gear"
@@ -154,20 +175,29 @@
 
         </LinearLayout>
 
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="8dp"
-            android:background="?android:attr/divider" />
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            style="@style/TextSection"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="4dp"
+            android:drawableStart="@drawable/matrix_band"
+            android:drawableEnd="@drawable/matrix_band"
+            android:drawablePadding="8dp"
+            android:drawableTint="?android:attr/textColorTertiary"
+            android:gravity="center"
+            android:text="@string/drawer_section_app" />
 
         <LinearLayout
             android:id="@+id/settings"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_settings_black_24dp"
+                android:src="@drawable/qd_settings"
                 app:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -180,9 +210,11 @@
             android:id="@+id/about"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_info_black_24dp"
+                android:src="@drawable/qd_info"
                 app:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -191,43 +223,15 @@
 
         </LinearLayout>
 
-<!--        <LinearLayout-->
-<!--            android:id="@+id/plus"-->
-<!--            style="@style/DrawerRow">-->
-
-<!--            <ImageView-->
-<!--                style="@style/DrawerIcon"-->
-<!--                android:src="@drawable/ic_star_black_24dp"-->
-<!--                android:tint="?android:attr/textColorSecondary" />-->
-
-<!--            <dev.octoshrimpy.quik.common.widget.QkTextView-->
-<!--                style="@style/DrawerText"-->
-<!--                android:text="@string/drawer_plus" />-->
-
-<!--        </LinearLayout>-->
-
-<!--        <LinearLayout-->
-<!--            android:id="@+id/help"-->
-<!--            style="@style/DrawerRow">-->
-
-<!--            <ImageView-->
-<!--                style="@style/DrawerIcon"-->
-<!--                android:src="@drawable/ic_help_black_24dp"-->
-<!--                android:tint="?android:attr/textColorSecondary" />-->
-
-<!--            <dev.octoshrimpy.quik.common.widget.QkTextView-->
-<!--                style="@style/DrawerText"-->
-<!--                android:text="@string/drawer_help" />-->
-
-<!--        </LinearLayout>-->
-
         <LinearLayout
             android:id="@+id/invite"
             style="@style/DrawerRow">
 
+            <View style="@style/DrawerMark" />
+
             <ImageView
                 style="@style/DrawerIcon"
-                android:src="@drawable/ic_people_black_24dp"
+                android:src="@drawable/qd_person_add"
                 app:tint="?android:attr/textColorSecondary" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -237,85 +241,25 @@
         </LinearLayout>
 
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/plusBanner"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/rounded_rectangle_outline_2dp"
-            android:backgroundTint="?android:attr/divider"
-            android:foreground="?attr/selectableItemBackground"
-            android:padding="16dp">
-
-            <ImageView
-                android:id="@+id/plusIcon"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_star_black_24dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                tools:tint="@color/tools_theme" />
-
-            <dev.octoshrimpy.quik.common.widget.QkTextView
-                android:id="@+id/plusTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="16dp"
-                android:layout_marginEnd="16dp"
-                android:text="@string/drawer_plus_banner_title"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textStyle="bold"
-                app:layout_constraintEnd_toStartOf="@id/plusNext"
-                app:layout_constraintStart_toEndOf="@id/plusIcon"
-                app:layout_constraintTop_toTopOf="parent"
-                app:textSize="primary" />
-
-            <dev.octoshrimpy.quik.common.widget.QkTextView
-                android:id="@+id/plusSummary"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/drawer_plus_banner_summary"
-                android:textColor="?android:attr/textColorSecondary"
-                app:layout_constraintEnd_toEndOf="@id/plusTitle"
-                app:layout_constraintStart_toStartOf="@id/plusTitle"
-                app:layout_constraintTop_toBottomOf="@id/plusTitle"
-                app:textSize="secondary" />
-
-            <ImageView
-                android:id="@+id/plusNext"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/ic_chevron_right_black_24dp"
-                app:tint="?android:attr/textColorTertiary"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/rateLayout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/rounded_rectangle_outline_2dp"
-            android:backgroundTint="?android:attr/divider">
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="@drawable/rounded_rectangle_4dp"
+            android:backgroundTint="?attr/bubbleColor">
 
             <ImageView
                 android:id="@+id/rateIcon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_marginStart="16dp"
-                android:src="@drawable/ic_favorite_black_24dp"
+                android:src="@drawable/qd_heart"
                 app:layout_constraintBottom_toBottomOf="@id/rateSummary"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="@id/rateTitle"
-                tools:tint="@color/tools_theme" />
+                app:tint="@color/accent" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/rateTitle"
@@ -324,9 +268,9 @@
                 android:layout_marginStart="16dp"
                 android:layout_marginTop="16dp"
                 android:layout_marginEnd="16dp"
+                style="@style/TextStamp"
                 android:text="@string/rate_title"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/rateIcon"
                 app:layout_constraintTop_toTopOf="parent"
@@ -354,9 +298,9 @@
                 android:paddingStart="16dp"
                 android:paddingTop="16dp"
                 android:paddingBottom="16dp"
+                style="@style/TextStamp"
                 android:text="@string/rate_dismiss"
                 android:textColor="?android:attr/textColorTertiary"
-                android:textStyle="bold"
                 app:layout_constraintEnd_toStartOf="@id/rateOkay"
                 app:layout_constraintTop_toBottomOf="@id/rateSummary"
                 app:textSize="secondary" />
@@ -369,9 +313,9 @@
                 android:layout_marginEnd="8dp"
                 android:background="?attr/selectableItemBackground"
                 android:padding="16dp"
+                style="@style/TextStamp"
                 android:text="@string/rate_okay"
-                android:textColor="?android:attr/textColorSecondary"
-                android:textStyle="bold"
+                android:textColor="@color/accent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/rateSummary"
                 app:textSize="secondary" />

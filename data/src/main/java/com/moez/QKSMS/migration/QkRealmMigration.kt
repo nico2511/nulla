@@ -21,6 +21,8 @@ package dev.octoshrimpy.quik.migration
 import android.annotation.SuppressLint
 import dev.octoshrimpy.quik.extensions.map
 import dev.octoshrimpy.quik.mapper.CursorToContactImpl
+import dev.octoshrimpy.quik.model.ConversationInboxClassifier
+import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.util.Preferences
 import io.realm.DynamicRealm
 import io.realm.DynamicRealmObject
@@ -37,7 +39,7 @@ class QkRealmMigration @Inject constructor(
 ) : RealmMigration {
 
     companion object {
-        const val SCHEMA_VERSION: Long = 15
+        const val SCHEMA_VERSION: Long = 16
     }
 
     @SuppressLint("ApplySharedPref")
@@ -298,6 +300,36 @@ class QkRealmMigration @Inject constructor(
             }
 
             version ++
+        }
+
+        if (version == 15L) {
+            realm.schema.get("Conversation")
+                ?.addField("inboxBucket", Int::class.java, FieldAttribute.REQUIRED, FieldAttribute.INDEXED)
+                ?.addField("inboxBucketOverride", Int::class.java, FieldAttribute.REQUIRED)
+                ?.transform { conversationObj ->
+                    conversationObj.setInt("inboxBucketOverride", InboxBucket.NONE.persistedValue)
+                    val recipients = conversationObj.getList("recipients")
+                    val bucket = when {
+                        recipients.size > 1 -> InboxBucket.PEOPLE
+                        recipients.isEmpty() -> InboxBucket.SERVICES
+                        else -> {
+                            val recipient = recipients.first()!!
+                            val address = recipient.getString("address") ?: ""
+                            val hasContact = recipient.getObject("contact") != null
+                            when {
+                                ConversationInboxClassifier.isAlphanumericSender(address) ->
+                                    InboxBucket.SERVICES
+                                ConversationInboxClassifier.isShortCode(address) ->
+                                    InboxBucket.SERVICES
+                                !hasContact -> InboxBucket.SERVICES
+                                else -> InboxBucket.PEOPLE
+                            }
+                        }
+                    }
+                    conversationObj.setInt("inboxBucket", bucket.persistedValue)
+                }
+
+            version++
         }
 
         check(version >= SCHEMA_VERSION) {

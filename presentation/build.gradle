@@ -22,16 +22,46 @@ apply plugin: 'kotlin-android'
 apply plugin: 'kotlin-kapt'
 
 android {
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
-        applicationId 'dev.octoshrimpy.quik'
-        minSdkVersion 23
-        targetSdkVersion 33
-        versionCode 2239
-        versionName '4.3.7'
-        setProperty("archivesBaseName", "QUIK-v${versionName}")
+        applicationId 'app.nulla.sms'
+        minSdkVersion 24
+        targetSdkVersion 36
+        versionCode 21
+        versionName '0.1.20'
+        setProperty("archivesBaseName", "Nulla-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    flavorDimensions "distribution"
+    productFlavors {
+        play {
+            dimension "distribution"
+            // Play Console listing. One-time product nulla_pro.
+            applicationId "app.nulla.sms"
+            // Base64 X.509 license public key. Gradle property or env
+            // PLAY_LICENSE_KEY. Empty in a release build fails closed:
+            // purchases are not unlocked until the signature verifies.
+            def licenseKey = (
+                    project.findProperty("PLAY_LICENSE_KEY")
+                            ?: System.getenv("PLAY_LICENSE_KEY")
+                            ?: ""
+            ).toString().trim()
+                    .replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\$", "\\\$")
+                    .replace("\r", "")
+                    .replace("\n", "")
+            buildConfigField "String", "PLAY_LICENSE_KEY", "\"${licenseKey}\""
+            proguardFile "proguard-billing.pro"
+        }
+        foss {
+            dimension "distribution"
+            // GitHub and F-Droid. Same id so it replaces the Play build.
+            // No Play Billing dependency is added for this flavor.
+            applicationId "app.nulla.sms"
+        }
     }
 
     signingConfigs {
@@ -40,7 +70,8 @@ android {
             def keystoreProps = new Properties()
             def keystorePropsFile = rootProject.file('./.gradle/.gradlerc')
             storeFile file('./my-release-key.keystore')
-            keyAlias 'quik_release'
+            storeType 'PKCS12'
+            keyAlias 'quickdot'
             if (keystorePropsFile.exists()) {
                 keystoreProps.load(new FileInputStream(keystorePropsFile))
             } else {
@@ -68,7 +99,7 @@ android {
         debug {
             applicationIdSuffix ".debug"
             versionNameSuffix "-debug"
-            resValue("string", "app_name", "QUIK-Debug")
+            resValue("string", "app_name", "Nulla")
             resValue("string", "application_id", defaultConfig.applicationId)
             signingConfig signingConfigs.debug
         }
@@ -94,6 +125,17 @@ android {
     lint {
         abortOnError false
     }
+
+    androidResources {
+        noCompress 'ttf'
+    }
+
+    // Store native libraries uncompressed and 16 KB zip-aligned (AGP 8.5.1+).
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
+        }
+    }
     namespace 'dev.octoshrimpy.quik'
     buildFeatures {
         buildConfig true
@@ -110,6 +152,13 @@ configurations {
     debug
     release
     fdroid
+}
+
+// Pin kotlin-stdlib to the project Kotlin version (androidx.core 1.13+ needs 1.8+).
+configurations.configureEach {
+    resolutionStrategy.force "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    resolutionStrategy.force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
+    resolutionStrategy.force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:$kotlin_version"
 }
 
 dependencies {
@@ -203,6 +252,7 @@ dependencies {
     implementation "com.github.chrisbanes:photoview:2.1.4"
     implementation "com.f2prateek.rx.preferences2:rx-preferences:$rx_preferences_version"
     implementation "com.github.google:flexbox-layout:0.3.1"
+    implementation "androidx.gridlayout:gridlayout:1.0.0"
     implementation "com.jakewharton.timber:timber:$timber_version"
     implementation "com.squareup.moshi:moshi-kotlin:$moshi_version"
     implementation "me.leolin:ShortcutBadger:1.1.22"
@@ -212,11 +262,21 @@ dependencies {
     implementation project(':data')
     implementation project(':domain')
 
+    // Play flavor only. FOSS must not package Play Billing or other Google Play libraries.
+    playImplementation "com.android.billingclient:billing:$billing_version"
+
 }
 // Check to make sure that the keystore file is present when building a release
 gradle.taskGraph.whenReady { taskGraph ->
-    if ((taskGraph.hasTask(':assembleRelease') ||
-            taskGraph.allTasks.any { it.name == 'assembleRelease' }) &&
+    def releaseNames = [
+            'assembleRelease',
+            'assemblePlayRelease',
+            'assembleFossRelease',
+            'bundleRelease',
+            'bundlePlayRelease'
+    ] as Set
+    def needsKey = taskGraph.allTasks.any { releaseNames.contains(it.name) }
+    if (needsKey &&
             !file('./.gradle/.gradlerc').exists() &&
             System.getenv("CI") != "true") {
         throw new GradleException("Keystore properties file not found")

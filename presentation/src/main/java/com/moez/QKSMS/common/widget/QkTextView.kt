@@ -19,7 +19,9 @@
 package dev.octoshrimpy.quik.common.widget
 
 import android.content.Context
+import android.graphics.Typeface
 import android.util.AttributeSet
+import android.widget.TextView
 import androidx.appcompat.widget.AppCompatTextView
 import dev.octoshrimpy.quik.common.util.TextViewStyler
 import dev.octoshrimpy.quik.injection.appComponent
@@ -30,6 +32,15 @@ open class QkTextView @JvmOverloads constructor(
 ) : AppCompatTextView(context, attrs) {
 
     @Inject lateinit var textViewStyler: TextViewStyler
+
+    /**
+     * Thread titles and avatar initials pin Doto bold. AppCompat's
+     * setTypeface(face, style) and the framework bold-text adjustment both
+     * rebuild the face with Typeface.create. On Android 14 that drops a custom
+     * face whose family name collided with another weight and draws the system
+     * sans instead. A pinned face is put back.
+     */
+    private var pinnedTypeface: Typeface? = null
 
     /**
      * Collapse a multiline list of strings into a single line
@@ -52,6 +63,42 @@ open class QkTextView @JvmOverloads constructor(
         } else {
             TextViewStyler.applyEditModeAttributes(this, attrs)
         }
+    }
+
+    fun pinTypeface(typeface: Typeface?) {
+        pinnedTypeface = typeface
+        if (typeface != null) applyFace(typeface) else super.setTypeface(null)
+    }
+
+    fun unpinTypeface() {
+        pinnedTypeface = null
+    }
+
+    override fun setTypeface(tf: Typeface?) {
+        val pin = pinnedTypeface
+        if (pin != null) {
+            applyFace(pin)
+            return
+        }
+        super.setTypeface(tf)
+    }
+
+    override fun setTypeface(tf: Typeface?, style: Int) {
+        val pin = pinnedTypeface
+        if (pin != null) {
+            applyFace(pin)
+            return
+        }
+        super.setTypeface(tf, style)
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        pinnedTypeface?.let { applyFace(it) }
+    }
+
+    private fun applyFace(typeface: Typeface) {
+        applyPinnedTypeface(this, typeface) { super.setTypeface(it) }
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {

@@ -181,7 +181,7 @@ class NotificationManagerImpl @Inject constructor(
 
         val notification = NotificationCompat.Builder(context, getChannelIdForNotification(threadId))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .setColor(colors.theme(lastRecipient).theme)
+                .setColor(colors.accentForThread(threadId))
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setNumber(messages.size)
@@ -282,7 +282,7 @@ class NotificationManagerImpl @Inject constructor(
         // Add all of the people from this conversation to the notification, so that the system can
         // appropriately bypass DND mode
         conversation.recipients.forEach { recipient ->
-            notification.addPerson(recipient.toPerson(context, colors))
+            notification.addPerson(recipient.toPerson(context, colors, threadId))
         }
 
         // Add the action buttons
@@ -301,7 +301,7 @@ class NotificationManagerImpl @Inject constructor(
                                 MessageMarkReceiver.MarkType.Archived.getRequestCode(threadId),
                                 intent,
                                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            NotificationCompat.Action.Builder(R.drawable.ic_archive_white_24dp, actionLabels[action], pi)
+                            NotificationCompat.Action.Builder(R.drawable.qd_notif_archive, actionLabels[action], pi)
                                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_ARCHIVE).build()
                         }
 
@@ -312,7 +312,7 @@ class NotificationManagerImpl @Inject constructor(
                                     .putExtra("messageIds", messageIds)
                             val pi = PendingIntent.getBroadcast(context, threadId.toInt(), intent,
                                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            NotificationCompat.Action.Builder(R.drawable.ic_delete_white_24dp, actionLabels[action], pi)
+                            NotificationCompat.Action.Builder(R.drawable.qd_notif_delete, actionLabels[action], pi)
                                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_DELETE).build()
                         }
 
@@ -320,7 +320,7 @@ class NotificationManagerImpl @Inject constructor(
                             val intent = Intent(context, BlockThreadReceiver::class.java).putExtra("threadId", threadId)
                             val pi = PendingIntent.getBroadcast(context, threadId.toInt(), intent,
                                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            NotificationCompat.Action.Builder(R.drawable.ic_block_white_24dp, actionLabels[action], pi)
+                            NotificationCompat.Action.Builder(R.drawable.qd_notif_block, actionLabels[action], pi)
                                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MUTE).build()
                         }
 
@@ -333,22 +333,11 @@ class NotificationManagerImpl @Inject constructor(
                                 MessageMarkReceiver.MarkType.Read.getRequestCode(threadId),
                                 intent,
                                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            NotificationCompat.Action.Builder(R.drawable.ic_check_white_24dp, actionLabels[action], pi)
+                            NotificationCompat.Action.Builder(R.drawable.qd_notif_check, actionLabels[action], pi)
                                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).build()
                         }
 
-                        Preferences.NOTIFICATION_ACTION_REPLY -> {
-                            if (Build.VERSION.SDK_INT >= 24) {
-                                getReplyAction(threadId)
-                            } else {
-                                val intent = Intent(context, QkReplyActivity::class.java).putExtra("threadId", threadId)
-                                val pi = PendingIntent.getActivity(context, threadId.toInt(), intent,
-                                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                                NotificationCompat.Action
-                                        .Builder(R.drawable.ic_reply_white_24dp, actionLabels[action], pi)
-                                        .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build()
-                            }
-                        }
+                        Preferences.NOTIFICATION_ACTION_REPLY -> getReplyAction(threadId)
 
                         Preferences.NOTIFICATION_ACTION_CALL -> {
                             val address = conversation.recipients[0]?.address
@@ -356,7 +345,7 @@ class NotificationManagerImpl @Inject constructor(
                             val intent = Intent(intentAction, "tel:$address".toUri())
                             val pi = PendingIntent.getActivity(context, threadId.toInt(), intent,
                                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            NotificationCompat.Action.Builder(R.drawable.ic_call_white_24dp, actionLabels[action], pi)
+                            NotificationCompat.Action.Builder(R.drawable.qd_notif_call, actionLabels[action], pi)
                                     .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_CALL).build()
                         }
 
@@ -364,7 +353,7 @@ class NotificationManagerImpl @Inject constructor(
                             val intent = Intent(context, SpeakThreadsReceiver::class.java).putExtra("threadId", threadId)
                             val pi = PendingIntent.getBroadcast(context, 0, intent,
                                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            NotificationCompat.Action.Builder(R.drawable.ic_speaker_black_24dp, actionLabels[action], pi)
+                            NotificationCompat.Action.Builder(R.drawable.qd_notif_speaker, actionLabels[action], pi)
                                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_NONE).build()
                         }
 
@@ -432,7 +421,7 @@ class NotificationManagerImpl @Inject constructor(
         )
 
         val resendAction = NotificationCompat.Action.Builder(
-            R.drawable.ic_send_black_24dp,
+            R.drawable.qd_notif_send,
             context.getString(R.string.notification_message_failed_action),
             resendPendingIntent
         )
@@ -443,9 +432,9 @@ class NotificationManagerImpl @Inject constructor(
                 .setContentTitle(context.getString(R.string.notification_message_failed_title))
                 .setContentText(context.getString(R.string.notification_message_failed_text, conversation.getTitle()))
                 .addAction(resendAction)
-                .setColor(colors.theme(lastRecipient).theme)
+                .setColor(colors.accentForThread(threadId))
                 .setPriority(NotificationManagerCompat.IMPORTANCE_MAX)
-                .setSmallIcon(R.drawable.ic_notification_failed)
+                .setSmallIcon(R.drawable.qd_notif_failed)
                 .setAutoCancel(true)
                 .setContentIntent(contentPI)
                 .setSound(Uri.parse(prefs.ringtone(threadId).get()))
@@ -470,7 +459,7 @@ class NotificationManagerImpl @Inject constructor(
             remoteInput.setChoices(responseSet)
         }
 
-        return NotificationCompat.Action.Builder(R.drawable.ic_reply_white_24dp, title, replyPI)
+        return NotificationCompat.Action.Builder(R.drawable.qd_notif_reply, title, replyPI)
                 .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
                 .addRemoteInput(remoteInput.build())
                 .build()
@@ -584,7 +573,7 @@ class NotificationManagerImpl @Inject constructor(
                 .setContentTitle(context.getString(R.string.backup_restoring))
                 .setShowWhen(false)
                 .setWhen(System.currentTimeMillis()) // Set this anyway in case it's shown
-                .setSmallIcon(R.drawable.ic_file_download_black_24dp)
+                .setSmallIcon(R.drawable.qd_notif_download)
                 .setColor(colors.theme().theme)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
                 .setPriority(NotificationCompat.PRIORITY_MIN)

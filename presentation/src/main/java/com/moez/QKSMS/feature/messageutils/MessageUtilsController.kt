@@ -1,7 +1,7 @@
 package dev.octoshrimpy.quik.feature.messageutils
 
 import android.animation.ObjectAnimator
-import android.app.AlertDialog
+import androidx.appcompat.app.AlertDialog
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +11,7 @@ import com.jakewharton.rxbinding2.view.clicks
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkController
 import dev.octoshrimpy.quik.common.util.extensions.animateLayoutChanges
+import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
 import dev.octoshrimpy.quik.databinding.MessageUtilsControllerBinding
 import dev.octoshrimpy.quik.feature.settings.autodelete.AutoDeleteDialog
 import dev.octoshrimpy.quik.injection.appComponent
@@ -47,6 +48,10 @@ class MessageUtilsController : QkController<MessageUtilsControllerBinding, Messa
 
     override fun onViewCreated() {
         super.onViewCreated()
+        val destructive = context.getColorCompat(R.color.accent)
+        binding.deduplicateMessages.setIconTint(destructive)
+        binding.autoDeduplicate.setIconTint(destructive)
+        binding.autoDelete.setIconTint(destructive)
         binding.root.postDelayed({
             binding.parent.animateLayoutChanges = true
         }, 100)
@@ -94,7 +99,7 @@ class MessageUtilsController : QkController<MessageUtilsControllerBinding, Messa
     }
 
     override fun showDeduplicationConfirmationDialog(): Single<Boolean> = Single.create { emitter ->
-        AlertDialog.Builder(activity)
+        AlertDialog.Builder(activity!!)
             .setTitle(R.string.deduplicate_messages_title)
             .setMessage(R.string.deduplicate_message_confirmation_dialog_message)
             .setPositiveButton(R.string.button_continue) { _, _ -> emitter.onSuccess(true) }
