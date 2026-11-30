@@ -70,7 +70,7 @@
             android:layout_margin="16dp"
             android:background="@drawable/square_ripple"
             android:contentDescription="@string/message_content_filters_add_cd"
-            android:elevation="4dp"
+            android:elevation="0dp"
             android:padding="14dp"
             android:src="@drawable/qd_add"
             app:tint="@color/white"

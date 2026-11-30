@@ -65,7 +65,7 @@
             android:layout_height="36dp"
             android:layout_marginStart="12dp"
             android:background="@drawable/square_key"
-            android:elevation="4dp"
+            android:elevation="0dp"
             android:padding="6dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"

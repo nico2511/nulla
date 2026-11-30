@@ -38,7 +38,7 @@ class ChangelogDialog(activity: MainActivity) {
     init {
         val layout = ChangelogDialogBinding.inflate(LayoutInflater.from(activity))
 
-        dialog = AlertDialog.Builder(activity, R.style.QuickdotAlertDialog)
+        dialog = AlertDialog.Builder(activity, R.style.RamsAlertDialog)
                 .setCancelable(true)
                 .setView(layout.root)
                 .create()

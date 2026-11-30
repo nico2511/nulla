@@ -63,7 +63,7 @@
         android:layout_width="16dp"
         android:layout_height="16dp"
         android:background="@drawable/circle"
-        android:elevation="4dp"
+        android:elevation="0dp"
         android:padding="2dp"
         android:src="@drawable/circle"
         tools:tint="@color/tools_theme"
@@ -96,7 +96,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:background="@drawable/circle"
-            android:elevation="4dp"
+            android:elevation="0dp"
             tools:tint="@color/tools_theme" />
 
     </FrameLayout>

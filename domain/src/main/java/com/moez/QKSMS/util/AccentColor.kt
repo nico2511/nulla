@@ -59,6 +59,8 @@ const val WCAG_ACCENT_SURFACE_MIN_RATIO = 3.0
 
 /** Preset swatches shown on the theme screen (Signal first). */
 object AccentPresets {
+    private const val LEGACY_QUICKDOT_SIGNAL = 0xFFE10600.toInt()
+
     const val SIGNAL = 0xFFE8541E.toInt()
     const val COBALT = 0xFF2457C5.toInt()
     const val PINE = 0xFF1B7F4E.toInt()
@@ -78,6 +80,10 @@ object AccentPresets {
     )
 
     fun isPreset(color: Int): Boolean = colors.contains(opaqueRgb(color))
+
+    /** Stored prefs from Quickdot map to Braun orange without touching the key. */
+    fun migrateLegacyAccent(color: Int): Int =
+        if (opaqueRgb(color) == LEGACY_QUICKDOT_SIGNAL) SIGNAL else color
 
     /**
      * Snap legacy Material picks to the nearest preset when every channel is within

@@ -310,7 +310,7 @@
     <string name="settings_theme_summary_applied">%1$s · applies across the app</string>
     <string name="settings_theme_summary_one">%1$s · per-conversation accent (Nulla Pro)</string>
     <string name="settings_theme_summary_pro_required">%1$s · Nulla Pro required to apply</string>
-    <string name="accent_signal">Signal</string>
+    <string name="accent_signal">Braun</string>
     <string name="accent_cobalt">Cobalt</string>
     <string name="accent_pine">Pine</string>
     <string name="accent_oxide">Oxide</string>
@@ -332,7 +332,7 @@
     <string name="theme_style_conversation">Set an accent for this conversation</string>
     <string name="theme_style_conversation_done">This conversation uses its own accent</string>
     <string name="theme_reset_conversation_accent">Reset</string>
-    <string name="theme_pro_note">Without Nulla Pro, the accent stays the default red. Pro unlocks custom colours, per-conversation accents, and reply quotes with a one-time purchase.</string>
+    <string name="theme_pro_note">Without Nulla Pro, the accent stays the default Braun orange. Pro unlocks custom colours, per-conversation accents, and reply quotes with a one-time purchase.</string>
     <string name="settings_pro_title">Nulla Pro</string>
     <string name="settings_pro_price">One-time purchase</string>
     <string name="settings_pro_summary">Custom accents, per-conversation colours, and reply quotes. One-time purchase on Google Play.</string>
@@ -354,7 +354,7 @@
     <string name="pro_recap_feature_accent_title">Custom accent everywhere</string>
     <string name="pro_recap_feature_accent_summary">Your accent on bubbles, Send, rules, avatars, and notifications in every conversation.</string>
     <string name="pro_recap_feature_palette_title">Extended palette</string>
-    <string name="pro_recap_feature_palette_summary">Twelve preset accents, including the default red.</string>
+    <string name="pro_recap_feature_palette_summary">Twelve preset accents, including the default Braun orange.</string>
     <string name="pro_recap_feature_hex_title">Hex picker</string>
     <string name="pro_recap_feature_hex_summary">Enter any #RRGGBB colour with a contrast check on your background.</string>
     <string name="pro_recap_feature_conversation_title">Per-conversation accent</string>

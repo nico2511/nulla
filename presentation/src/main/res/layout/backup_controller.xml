@@ -161,7 +161,7 @@
         android:layout_gravity="bottom|end"
         android:layout_margin="16dp"
         android:background="@drawable/square_ripple"
-        android:elevation="4dp"
+        android:elevation="0dp"
         android:gravity="center"
         tools:backgroundTint="@color/tools_theme">
 
