@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dockTooltipBubble"
+    android:layout_width="wrap_content"
+    android:layout_height="32dp"
+    android:background="@drawable/nulla_dock_tooltip_bg"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/dockTooltipText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter_medium"
+        android:textColor="@color/surfaceLight"
+        android:textSize="13sp" />
+</LinearLayout>

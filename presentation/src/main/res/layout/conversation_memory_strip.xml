@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/conversationMemoryHost"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="0dp">
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            android:id="@+id/memoryLabel"
+            android:layout_width="44dp"
+            android:layout_height="52dp"
+            android:fontFamily="@font/inter"
+            android:gravity="center"
+            android:letterSpacing="0.08"
+            android:rotation="-90"
+            android:text="@string/compose_memory_label"
+            android:textColor="@color/ramsTextMeta"
+            android:textSize="10sp" />
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/memoryCapsuleRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                tools:layout_height="52dp" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/memoryRule"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:background="@color/ramsBorder" />
+</LinearLayout>

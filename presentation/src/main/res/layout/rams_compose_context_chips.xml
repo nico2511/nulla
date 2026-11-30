@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/composeContextScroll"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipToPadding="false"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="10dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:id="@+id/composeContextRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/composeChipSim"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/rams_compose_ctx_chip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@color/accent" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/composeChipSimLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/inter_medium"
+                android:textColor="@color/textPrimary"
+                android:textSize="12.5sp"
+                tools:text="SIM 1" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/composeChipLater"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/rams_compose_ctx_chip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/rams_ic_clock" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/inter_medium"
+                android:text="@string/compose_chip_later"
+                android:textColor="@color/textPrimary"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/composeChipPosition"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/rams_compose_ctx_chip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/rams_ic_location_pin" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:fontFamily="@font/inter_medium"
+                android:text="@string/compose_chip_position"
+                android:textColor="@color/textPrimary"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/composeChipAgenda"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/rams_compose_ctx_chip"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="9dp"
+            android:paddingEnd="9dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/composeChipAgendaLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/inter_medium"
+                android:textColor="@color/accent"
+                android:textSize="12.5sp"
+                tools:text="10 h → Agenda" />
+        </LinearLayout>
+    </LinearLayout>
+</HorizontalScrollView>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/calmStripRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="16dp"
+    android:layout_marginTop="4dp"
+    android:layout_marginEnd="16dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/calmLabel"
+        style="@style/TextStamp"
+        android:layout_width="44dp"
+        android:layout_height="wrap_content"
+        android:text="@string/nulla_maintenant_calm_label"
+        android:textColor="@color/ramsTextMeta"
+        android:textSize="11.5sp" />
+
+    <LinearLayout
+        android:id="@+id/calmTile0"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/rams_maintenant_tile_dash"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <View
+            android:id="@+id/calmTile0Dot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@color/accent" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/calmTile0Name"
+                style="@style/TextPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_medium"
+                android:maxLines="1"
+                android:textSize="13.5sp"
+                tools:text="Léa Martin" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/calmTile0Meta"
+                style="@style/TextStamp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ramsTextMeta"
+                android:textSize="11.5sp"
+                tools:text="Lu · 14:05" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/calmTile1"
+        android:layout_width="0dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:background="@drawable/rams_maintenant_tile_dash"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <View
+            android:id="@+id/calmTile1Dot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:background="@color/accent" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/calmTile1Name"
+                style="@style/TextPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter_medium"
+                android:maxLines="1"
+                android:textSize="13.5sp"
+                tools:text="Maman" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/calmTile1Meta"
+                style="@style/TextStamp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ramsTextMeta"
+                android:textSize="11.5sp"
+                tools:text="Lu · hier" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

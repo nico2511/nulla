@@ -29,7 +29,12 @@ import dev.octoshrimpy.quik.mapper.CursorToConversation
 import dev.octoshrimpy.quik.mapper.CursorToRecipient
 import dev.octoshrimpy.quik.model.Contact
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.camerapill.CameraPillOtp
 import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.MaintenantCalmTile
+import dev.octoshrimpy.quik.model.MaintenantOtpCard
+import dev.octoshrimpy.quik.model.MaintenantOtpFormatting
+import dev.octoshrimpy.quik.model.MaintenantPolicy
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.Recipient
@@ -43,11 +48,14 @@ import io.reactivex.Completable
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.schedulers.Schedulers
+import io.realm.Sort
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import io.realm.Case
 import io.realm.Realm
 import io.realm.RealmQuery
 import io.realm.RealmResults
-import io.realm.Sort
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -109,7 +117,9 @@ class ConversationRepositoryImpl @Inject constructor(
             NullaDockMode.SERVICES ->
                 query.equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
             NullaDockMode.MAINTENANT ->
-                query.filterMaintenant()
+                query
+                    .filterMaintenant()
+                    .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
         }
         return query.findAllAsync()
     }
@@ -679,5 +689,103 @@ class ConversationRepositoryImpl @Inject constructor(
                 .count()
                 .toInt()
         }
+
+    override fun snapshotMaintenantOtpCards(nowMillis: Long): List<MaintenantOtpCard> =
+        Realm.getDefaultInstance().use { realm ->
+            val conversations = realm.where(Conversation::class.java)
+                .notEqualTo("id", 0L)
+                .equalTo("archived", false)
+                .equalTo("blocked", false)
+                .equalTo("inMaintenant", true)
+                .equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+                .isNotNull("lastMessage")
+                .findAll()
+                .sort("lastMessage.date", Sort.DESCENDING)
+                .let(realm::copyFromRealm)
+
+            val timeHm = SimpleDateFormat("HH:mm", Locale.getDefault())
+            val partial = conversations.mapNotNull { conversation ->
+                val message = conversation.lastMessage ?: return@mapNotNull null
+                if (!MaintenantPolicy.appearsInMaintenant(conversation, nowMillis)) {
+                    return@mapNotNull null
+                }
+                val text = message.getText()
+                val code = CameraPillOtp.extractCode(text) ?: return@mapNotNull null
+                val age = nowMillis - message.date
+                val remaining = (MaintenantPolicy.OTP_MAX_AGE_MS - age).coerceAtLeast(0)
+                val elapsed = (age.toFloat() / MaintenantPolicy.OTP_MAX_AGE_MS).coerceIn(0f, 1f)
+                val title = conversation.getTitle()
+                OtpPartial(
+                    conversationId = conversation.id,
+                    title = title,
+                    initials = CameraPillOtp.initials(title),
+                    metaLine = MaintenantOtpFormatting.metaLine(
+                        text,
+                        timeHm.format(Date(message.date)),
+                    ),
+                    code = code,
+                    codeDisplay = MaintenantOtpFormatting.formatCodeForDisplay(code),
+                    messageDate = message.date,
+                    expiresInMs = remaining,
+                    elapsedFraction = elapsed,
+                    snippet = text.lineSequence().firstOrNull().orEmpty().take(80),
+                )
+            }
+            val total = partial.size
+            partial.mapIndexed { index, item ->
+                val behind = partial.getOrNull(index + 1)?.let { next ->
+                    "${next.title} · ${next.snippet}"
+                }
+                MaintenantOtpCard(
+                    conversationId = item.conversationId,
+                    title = item.title,
+                    initials = item.initials,
+                    metaLine = item.metaLine,
+                    code = item.code,
+                    codeDisplay = item.codeDisplay,
+                    messageDate = item.messageDate,
+                    expiresInMs = item.expiresInMs,
+                    elapsedFraction = item.elapsedFraction,
+                    indexOneBased = index + 1,
+                    stackTotal = total,
+                    behindHint = behind,
+                )
+            }
+        }
+
+    override fun snapshotMaintenantCalmTiles(limit: Int): List<MaintenantCalmTile> =
+        Realm.getDefaultInstance().use { realm ->
+            realm.where(Conversation::class.java)
+                .notEqualTo("id", 0L)
+                .equalTo("archived", false)
+                .equalTo("blocked", false)
+                .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+                .equalTo("inMaintenant", false)
+                .isNotNull("lastMessage")
+                .findAll()
+                .sort("lastMessage.date", Sort.DESCENDING)
+                .let(realm::copyFromRealm)
+                .take(limit)
+                .map { conversation ->
+                    MaintenantCalmTile(
+                        conversationId = conversation.id,
+                        name = conversation.getTitle(),
+                        lastMessageDate = conversation.lastMessage?.date ?: 0L,
+                    )
+                }
+        }
+
+    private data class OtpPartial(
+        val conversationId: Long,
+        val title: String,
+        val initials: String,
+        val metaLine: String,
+        val code: String,
+        val codeDisplay: String,
+        val messageDate: Long,
+        val expiresInMs: Long,
+        val elapsedFraction: Float,
+        val snippet: String,
+    )
 
 }

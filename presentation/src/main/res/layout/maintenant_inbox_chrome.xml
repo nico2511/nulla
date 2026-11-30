@@ -61,6 +61,14 @@
             tools:text="Trié sur l'appareil · 11 automates rangés" />
     </LinearLayout>
 
+    <include
+        android:id="@+id/otpStack"
+        layout="@layout/maintenant_otp_stack" />
+
+    <include
+        android:id="@+id/calmStrip"
+        layout="@layout/maintenant_calm_strip" />
+
     <LinearLayout
         android:id="@+id/maintenantSection"
         android:layout_width="match_parent"

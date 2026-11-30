@@ -57,6 +57,7 @@ import dev.octoshrimpy.quik.repository.SyncRepository
 import dev.octoshrimpy.quik.util.Preferences
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.rxkotlin.plusAssign
 import io.reactivex.schedulers.Schedulers
 import io.realm.Realm
@@ -128,6 +129,8 @@ class MainViewModel @Inject constructor(
             serviceSignals = serviceSignals,
             peopleWaiting = peopleWaiting,
             servicesSorted = servicesSorted,
+            otpCards = conversationRepo.snapshotMaintenantOtpCards(),
+            calmTiles = conversationRepo.snapshotMaintenantCalmTiles(),
         )
     }
 
@@ -157,6 +160,15 @@ class MainViewModel @Inject constructor(
         disposables += syncMessages
 
         // Show the syncing UI
+        disposables += Observable.interval(1, TimeUnit.SECONDS)
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe {
+                val current = (state as BehaviorSubject<MainState>).value ?: return@subscribe
+                if (current.dockMode == NullaDockMode.MAINTENANT && current.page is Inbox) {
+                    refreshDockBadges()
+                }
+            }
+
         disposables += syncRepository.syncProgress
             .sample(16, TimeUnit.MILLISECONDS)
             .distinctUntilChanged()

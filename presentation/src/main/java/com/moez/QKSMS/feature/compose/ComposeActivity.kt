@@ -19,6 +19,7 @@
 package dev.octoshrimpy.quik.feature.compose
 
 import android.Manifest
+import android.location.LocationManager
 import android.animation.LayoutTransition
 import android.app.Activity
 import android.app.DatePickerDialog
@@ -71,6 +72,7 @@ import dagger.android.AndroidInjection
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.Navigator
+import dev.octoshrimpy.quik.compat.SubscriptionManagerCompat
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.autoScrollToStart
@@ -91,6 +93,7 @@ import dev.octoshrimpy.quik.feature.camerapill.CameraPillActivityDelegate
 import dev.octoshrimpy.quik.feature.compose.editing.ChipsAdapter
 import dev.octoshrimpy.quik.feature.contacts.ContactsActivity
 import dev.octoshrimpy.quik.model.Attachment
+import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.model.Recipient
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -118,8 +121,16 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     @Inject lateinit var viewModelFactory: ViewModelProvider.Factory
     @Inject lateinit var navigator: Navigator
     @Inject lateinit var cameraPillDelegate: CameraPillActivityDelegate
+    @Inject lateinit var memoryBinder: ConversationMemoryBinder
+    @Inject lateinit var subscriptionManager: SubscriptionManagerCompat
 
     private lateinit var binding: ComposeActivityBinding
+    private var pendingLocationInsert = false
+    private var latestMemoryCapsules: List<ConversationMemoryExtractor.Capsule> = emptyList()
+
+    companion object {
+        private const val REQUEST_LOCATION = 9107
+    }
     private var replyProLocked = false
     private var replyActionView: View? = null
 
@@ -292,7 +303,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         cameraPillDelegate.attach(this)
         showBackButton(true)
         supportActionBar?.setDisplayShowTitleEnabled(false)
+        binding.toolbar.setNavigationIcon(R.drawable.rams_toolbar_back)
         viewModel.bindView(this)
+
+        val composeChips = binding.composeContextChips
+        composeChips.composeChipLater.setOnClickListener { scheduleAction.onNext(true) }
+        composeChips.composeChipSim.setOnClickListener { binding.sim.performClick() }
+        composeChips.composeChipPosition.setOnClickListener { requestLocationInsert() }
+        composeChips.composeChipAgenda.setOnClickListener { openAgendaFromMemory() }
 
         binding.contentView.layoutTransition = LayoutTransition().apply {
             disableTransitionType(LayoutTransition.CHANGING)
@@ -601,6 +619,24 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.loading.setVisible(state.loading)
 
+        latestMemoryCapsules = state.memoryCapsules
+        memoryBinder.bind(binding.conversationMemory, state.memoryCapsules)
+
+        val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
+        val composeChips = binding.composeContextChips
+        composeChips.root.setVisible(showComposeShortcuts)
+        val dualSim = subscriptionManager.activeSubscriptionInfoList.size > 1
+        composeChips.composeChipSim.setVisible(showComposeShortcuts && dualSim && state.subscription != null)
+        state.subscription?.simSlotIndex?.plus(1)?.let { slot ->
+            composeChips.composeChipSimLabel.text = getString(R.string.compose_sim_chip, slot)
+        }
+        val agendaLabel = state.agendaChipLabel
+        composeChips.composeChipAgenda.setVisible(showComposeShortcuts && agendaLabel != null)
+        if (agendaLabel != null) {
+            composeChips.composeChipAgendaLabel.text = agendaLabel
+            composeChips.composeChipAgenda.setBackgroundResource(R.drawable.rams_compose_ctx_chip_hl)
+        }
+
         binding.sendAsGroup.setVisible(state.recipientCount > 1)
         binding.sendAsGroupSwitch.isChecked = state.sendAsGroup
         binding.sendAsGroupSummary.setText(
@@ -643,7 +679,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.counter.text = state.remaining
         binding.counter.setVisible(binding.counter.text.isNotBlank())
 
-        binding.sim.setVisible(state.subscription != null)
+        val useSimChip = showComposeShortcuts && dualSim && state.subscription != null
+        binding.sim.setVisible(state.subscription != null && !useSimChip)
         binding.sim.contentDescription = getString(R.string.compose_sim_cd, state.subscription?.displayName)
         binding.simIndex.text = state.subscription?.simSlotIndex?.plus(1)?.toString()
 
@@ -964,6 +1001,64 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
     override fun requestProPurchase() {
         navigator.showProRecap()
+    }
+
+    private fun requestLocationInsert() {
+        val granted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (!granted) {
+            pendingLocationInsert = true
+            ActivityCompat.requestPermissions(
+                this,
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
+                REQUEST_LOCATION,
+            )
+            return
+        }
+        insertLastKnownLocation()
+    }
+
+    private fun insertLastKnownLocation() {
+        val locationManager = getSystemService(LocationManager::class.java) ?: return
+        val location = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
+            ?: locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+        if (location == null) {
+            makeToast(R.string.compose_location_permission_denied)
+            return
+        }
+        val maps = "https://maps.google.com/?q=${location.latitude},${location.longitude}"
+        val prefix = if (binding.message.text.isNullOrBlank()) "" else "\n"
+        binding.message.append("$prefix$maps")
+        binding.message.setSelection(binding.message.text?.length ?: 0)
+        makeToast(R.string.compose_location_inserted)
+    }
+
+    private fun openAgendaFromMemory() {
+        val rendezVous = latestMemoryCapsules.firstOrNull {
+            it.kind == ConversationMemoryExtractor.Kind.RENDEZ_VOUS
+        } ?: return
+        memoryBinder.openCalendarFor(rendezVous)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (requestCode == REQUEST_LOCATION) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted && pendingLocationInsert) {
+                pendingLocationInsert = false
+                insertLastKnownLocation()
+            } else if (!granted) {
+                makeToast(R.string.compose_location_permission_denied)
+            }
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun onBackPressed() = backPressedIntent.onNext(Unit)
