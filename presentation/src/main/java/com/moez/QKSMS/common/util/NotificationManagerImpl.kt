@@ -31,6 +31,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import dev.octoshrimpy.quik.theme.NotificationRamsStyle
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
@@ -181,14 +182,14 @@ class NotificationManagerImpl @Inject constructor(
 
         val notification = NotificationCompat.Builder(context, getChannelIdForNotification(threadId))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .setColor(colors.theme(lastRecipient).theme)
+                .setColor(NotificationRamsStyle.ACCENT_COLOR)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setNumber(messages.size)
                 .setAutoCancel(true)
                 .setContentIntent(contentPI)
                 .setDeleteIntent(seenPI)
-                .setLights(Color.WHITE, 500, 2000)
+                .setLights(NotificationRamsStyle.ACCENT_COLOR, 500, 2000)
                 .setWhen(conversation.lastMessage?.date ?: System.currentTimeMillis())
                 .setVibrate(if (prefs.vibration(threadId).get()) VIBRATE_PATTERN else longArrayOf(0))
 
@@ -443,13 +444,13 @@ class NotificationManagerImpl @Inject constructor(
                 .setContentTitle(context.getString(R.string.notification_message_failed_title))
                 .setContentText(context.getString(R.string.notification_message_failed_text, conversation.getTitle()))
                 .addAction(resendAction)
-                .setColor(colors.theme(lastRecipient).theme)
+                .setColor(NotificationRamsStyle.ACCENT_COLOR)
                 .setPriority(NotificationManagerCompat.IMPORTANCE_MAX)
                 .setSmallIcon(R.drawable.ic_notification_failed)
                 .setAutoCancel(true)
                 .setContentIntent(contentPI)
                 .setSound(Uri.parse(prefs.ringtone(threadId).get()))
-                .setLights(Color.WHITE, 500, 2000)
+                .setLights(NotificationRamsStyle.ACCENT_COLOR, 500, 2000)
                 .setVibrate(if (prefs.vibration(threadId).get()) VIBRATE_PATTERN else longArrayOf(0))
 
         notificationManager.notify(threadId.toInt() + 100000, notification.build())
