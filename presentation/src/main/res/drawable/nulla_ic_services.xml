@@ -7,17 +7,17 @@
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M12,4 L20,9 L20,19 L12,24 L4,19 L4,9 Z"
-        android:strokeWidth="1.75"
+        android:strokeWidth="1.6"
         android:strokeColor="#FF000000"
         android:strokeLineJoin="miter" />
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M12,4 L12,14"
-        android:strokeWidth="1.75"
+        android:strokeWidth="1.6"
         android:strokeColor="#FF000000" />
     <path
         android:fillColor="@android:color/transparent"
         android:pathData="M20,9 L12,14 L4,9"
-        android:strokeWidth="1.75"
+        android:strokeWidth="1.6"
         android:strokeColor="#FF000000" />
 </vector>

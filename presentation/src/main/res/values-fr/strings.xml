@@ -447,6 +447,12 @@
     <string name="nulla_maintenant_wait_minutes">Attend depuis %1$d min</string>
     <string name="nulla_maintenant_stat">%1$d signaux · %2$d personnes attendent</string>
     <string name="nulla_maintenant_local_meta">Trié sur l\'appareil · %1$d automates rangés</string>
+    <string name="nulla_maintenant_otp_copy">Copier</string>
+    <string name="nulla_maintenant_otp_open">Ouvrir la conversation</string>
+    <string name="nulla_maintenant_calm_label">Calme</string>
+    <string name="nulla_maintenant_calm_meta">Lu · %1$s</string>
+    <string name="thread_day_today">Aujourd\'hui</string>
+    <string name="thread_day_yesterday">Hier</string>
     <string name="nulla_screen_personnes">Personnes</string>
     <string name="nulla_screen_services">Services</string>
     <string name="main_menu_move_to_people">Déplacer vers Personnes</string>

@@ -20,6 +20,8 @@ package dev.octoshrimpy.quik.repository
 
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.MaintenantCalmTile
+import dev.octoshrimpy.quik.model.MaintenantOtpCard
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.SearchResult
@@ -114,4 +116,8 @@ interface ConversationRepository {
     fun countDockBadge(dockMode: NullaDockMode): Int
 
     fun countMaintenantInBucket(bucket: InboxBucket): Int
+
+    fun snapshotMaintenantOtpCards(nowMillis: Long = System.currentTimeMillis()): List<MaintenantOtpCard>
+
+    fun snapshotMaintenantCalmTiles(limit: Int = 2): List<MaintenantCalmTile>
 }

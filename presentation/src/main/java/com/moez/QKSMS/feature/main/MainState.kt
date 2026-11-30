@@ -20,6 +20,8 @@ package dev.octoshrimpy.quik.feature.main
 
 import dev.octoshrimpy.quik.common.widget.NullaDockView
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.MaintenantCalmTile
+import dev.octoshrimpy.quik.model.MaintenantOtpCard
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.SearchResult
 import dev.octoshrimpy.quik.repository.SyncRepository
@@ -30,6 +32,8 @@ data class MaintenantChrome(
     val serviceSignals: Int = 0,
     val peopleWaiting: Int = 0,
     val servicesSorted: Int = 0,
+    val otpCards: List<MaintenantOtpCard> = emptyList(),
+    val calmTiles: List<MaintenantCalmTile> = emptyList(),
 )
 
 data class MainState(

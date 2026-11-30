@@ -83,6 +83,7 @@ class MainActivity : QkThemedActivity(), MainView {
     @Inject lateinit var externalNavigator: ExternalNavigator
     @Inject lateinit var conversationsAdapter: ConversationsAdapter
     @Inject lateinit var maintenantAdapter: MaintenantConversationsAdapter
+    @Inject lateinit var maintenantChromeBinder: MaintenantInboxChromeBinder
     @Inject lateinit var drawerBadgesExperiment: DrawerBadgesExperiment
     @Inject lateinit var searchAdapter: SearchAdapter
     @Inject lateinit var itemTouchCallback: ConversationItemTouchCallback
@@ -292,6 +293,13 @@ class MainActivity : QkThemedActivity(), MainView {
             val section = binding.maintenantChrome.maintenantSection
             section.isVisible = chrome.peopleWaiting > 0
             binding.maintenantChrome.maintenantSectionCount.text = chrome.peopleWaiting.toString()
+            maintenantChromeBinder.bind(binding.maintenantChrome, chrome, binding.root)
+            val hasSurface = chrome.otpCards.isNotEmpty() ||
+                chrome.peopleWaiting > 0 ||
+                chrome.calmTiles.isNotEmpty()
+            if (hasSurface && maintenantAdapter.itemCount == 0) {
+                binding.empty.isVisible = false
+            }
         }
 
         binding.toolbar.menu.apply {

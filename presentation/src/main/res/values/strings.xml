@@ -56,6 +56,12 @@
     <string name="nulla_maintenant_wait_minutes">Waiting for %1$d min</string>
     <string name="nulla_maintenant_stat">%1$d signals · %2$d people waiting</string>
     <string name="nulla_maintenant_local_meta">Sorted on device · %1$d service threads</string>
+    <string name="nulla_maintenant_otp_copy">Copy</string>
+    <string name="nulla_maintenant_otp_open">Open conversation</string>
+    <string name="nulla_maintenant_calm_label">Calm</string>
+    <string name="nulla_maintenant_calm_meta">Read · %1$s</string>
+    <string name="thread_day_today">Today</string>
+    <string name="thread_day_yesterday">Yesterday</string>
     <string name="nulla_screen_personnes">People</string>
     <string name="nulla_screen_services">Services</string>
     <string name="main_menu_move_to_people">Move to People</string>

@@ -32,6 +32,7 @@ package dev.octoshrimpy.quik.feature.compose
  * false removes that rail. Rails on other screens stay as they are.
  */
 object ThreadChrome {
-    const val DATE_RULE_FINE = true
+    const val DATE_RULE_FINE = false
+    const val RAMS_EV_GRID = true
     const val SPROCKET_SUBTLE = true
 }

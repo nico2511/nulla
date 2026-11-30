@@ -98,6 +98,23 @@ class NullaDockView @JvmOverloads constructor(
         segmentPersonnes.setOnClickListener { selectMode(NullaDockMode.PERSONNES) }
         segmentServices.setOnClickListener { selectMode(NullaDockMode.SERVICES) }
 
+        segmentMaintenant.setOnLongClickListener {
+            NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_maintenant_tooltip))
+            true
+        }
+        segmentPersonnes.setOnLongClickListener {
+            NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_personnes_tooltip))
+            true
+        }
+        segmentServices.setOnLongClickListener {
+            NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_services_tooltip))
+            true
+        }
+        segmentCompose.setOnLongClickListener {
+            NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_compose_tooltip))
+            true
+        }
+
         renderActiveMode()
     }
 

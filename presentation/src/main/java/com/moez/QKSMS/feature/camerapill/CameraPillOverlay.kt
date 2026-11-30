@@ -287,10 +287,11 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillRing.isVisible = true
                 binding.cameraPillSendProgress.isVisible = true
                 binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_sending_cd)
+                applySendRingDiameter()
             }
             CameraPillController.Phase.SENT -> {
-                binding.cameraPillRing.isVisible = true
-                binding.cameraPillSendProgress.isVisible = false
+                binding.cameraPillRing.isVisible = false
+                binding.cameraPillBanner.isVisible = true
                 binding.cameraPillSentCheck.isVisible = true
                 binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_sent_cd)
             }
@@ -304,6 +305,18 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
         }
         latestPlacement?.let { positionPill(it) }
+    }
+
+    private fun applySendRingDiameter() {
+        val ringPx = resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
+        binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
+            width = ringPx
+            height = ringPx
+        }
+        binding.cameraPillRing.updateLayoutParams<LayoutParams> {
+            width = ringPx
+            height = ringPx
+        }
     }
 
     private val Int.dp: Int

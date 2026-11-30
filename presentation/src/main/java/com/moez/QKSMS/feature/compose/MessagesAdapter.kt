@@ -50,6 +50,7 @@ import dev.octoshrimpy.quik.common.util.AccentStartRuleDrawable
 import dev.octoshrimpy.quik.common.util.BubbleTone
 import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.util.DateFormatter
+import dev.octoshrimpy.quik.common.util.extensions.isSameDay
 import dev.octoshrimpy.quik.common.util.TextViewStyler
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
@@ -372,16 +373,38 @@ class MessagesAdapter @Inject constructor(
         // Bind the timestamp
         val subscription = subs.find { it.subscriptionId == message.subId }
 
+        val showTimestamp = ((message.date - (previous?.date ?: 0))
+            .millisecondsToMinutes() >= BubbleUtils.TIMESTAMP_THRESHOLD) ||
+            (message.subId != previous?.subId) && (subscription != null)
+
         timestamp.apply {
-            text = dateFormatter.getMessageTimestamp(message.date)
-                .uppercase(context.resources.configuration.locales[0])
-            setVisible(
-                    ((message.date - (previous?.date ?: 0))
-                        .millisecondsToMinutes() >= BubbleUtils.TIMESTAMP_THRESHOLD) ||
-                            (message.subId != previous?.subId) &&
-                            (subscription != null)
-            )
+            text = when {
+                ThreadChrome.RAMS_EV_GRID -> dateFormatter.getTimestamp(message.date)
+                else -> dateFormatter.getMessageTimestamp(message.date)
+                    .uppercase(context.resources.configuration.locales[0])
+            }
+            setVisible(showTimestamp)
             applyDateBand(this)
+        }
+
+        if (ThreadChrome.RAMS_EV_GRID) {
+            val previousDate = previous?.date
+            val showDay = previousDate == null ||
+                Calendar.getInstance().apply { timeInMillis = message.date }
+                    .isSameDay(Calendar.getInstance().apply { timeInMillis = previousDate }).not()
+            if (isOutgoing) {
+                val band = MessageListItemOutBinding.bind(holder.itemView)
+                band.dayBand.setVisible(showDay)
+                if (showDay) {
+                    band.dayStamp.text = dateFormatter.getThreadDayLabel(message.date)
+                }
+            } else {
+                val band = MessageListItemInBinding.bind(holder.itemView)
+                band.dayBand.setVisible(showDay)
+                if (showDay) {
+                    band.dayStamp.text = dateFormatter.getThreadDayLabel(message.date)
+                }
+            }
         }
 
         simIndex.text = subscription?.simSlotIndex?.plus(1)?.toString()
@@ -623,6 +646,11 @@ class MessagesAdapter @Inject constructor(
 
     /** Date rule A is three quiet dots. Date rule B is the label alone, with spacing. */
     private fun applyDateBand(timestamp: TextView) {
+        if (ThreadChrome.RAMS_EV_GRID) {
+            timestamp.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, null, null)
+            timestamp.compoundDrawablePadding = 0
+            return
+        }
         if (ThreadChrome.DATE_RULE_FINE) {
             val tint = context.resolveThemeColor(android.R.attr.textColorTertiary)
             timestamp.setCompoundDrawablesRelativeWithIntrinsicBounds(
