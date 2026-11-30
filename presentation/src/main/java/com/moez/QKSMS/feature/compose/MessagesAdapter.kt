@@ -325,12 +325,19 @@ class MessagesAdapter @Inject constructor(
             meters = listOf(binding.meter1, binding.meter2, binding.meter3)
 
             // Bind the avatar and bubble colour
-            binding.avatar.apply {
-                setRecipient(contactCache[message.address])
-                setVisible(!canGroup(message, next), View.INVISIBLE)
+            if (ThreadChrome.RAMS_EV_GRID) {
+                binding.avatar.visibility = View.GONE
+            } else {
+                binding.avatar.apply {
+                    setRecipient(contactCache[message.address])
+                    setVisible(!canGroup(message, next), View.INVISIBLE)
+                }
             }
-            identity = binding.identity
-            identity.setBackgroundTint(accent)
+            identity = if (ThreadChrome.RAMS_EV_GRID) null else binding.identity
+            binding.identity.setVisible(!ThreadChrome.RAMS_EV_GRID)
+            if (!ThreadChrome.RAMS_EV_GRID) {
+                binding.identity.setBackgroundTint(accent)
+            }
 
             body.apply {
                 highlightColor = accent.withAlpha(0x33)
@@ -373,9 +380,13 @@ class MessagesAdapter @Inject constructor(
         // Bind the timestamp
         val subscription = subs.find { it.subscriptionId == message.subId }
 
-        val showTimestamp = ((message.date - (previous?.date ?: 0))
-            .millisecondsToMinutes() >= BubbleUtils.TIMESTAMP_THRESHOLD) ||
-            (message.subId != previous?.subId) && (subscription != null)
+        val showTimestamp = if (ThreadChrome.RAMS_EV_GRID) {
+            true
+        } else {
+            ((message.date - (previous?.date ?: 0))
+                .millisecondsToMinutes() >= BubbleUtils.TIMESTAMP_THRESHOLD) ||
+                (message.subId != previous?.subId) && (subscription != null)
+        }
 
         timestamp.apply {
             text = when {

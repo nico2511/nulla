@@ -284,7 +284,11 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             actionState: Int,
             isCurrentlyActive: Boolean
         ) {
-            if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX > 0f) {
+            if (
+                isCurrentlyActive &&
+                actionState == ItemTouchHelper.ACTION_STATE_SWIPE &&
+                dX > 0f
+            ) {
                 val item = viewHolder.itemView
                 val icon = if (replyProLocked) replyLockIcon else replyIcon
                 val top = item.top + (item.height - icon.height) / 2f
@@ -304,6 +308,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         showBackButton(true)
         supportActionBar?.setDisplayShowTitleEnabled(false)
         binding.toolbar.setNavigationIcon(R.drawable.rams_toolbar_back)
+        binding.toolbar.overflowIcon = ContextCompat.getDrawable(this, R.drawable.rams_toolbar_overflow)
         viewModel.bindView(this)
 
         val composeChips = binding.composeContextChips
@@ -599,9 +604,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.toolbar.menu.findItem(R.id.delete)?.isVisible = !state.editingMode && ((state.selectedMessages > 0) || state.canSend)
         binding.toolbar.menu.findItem(R.id.forward)?.isVisible = !state.editingMode && state.selectedMessages == 1
         binding.toolbar.menu.findItem(R.id.reply)?.let { item ->
-            item.isVisible = !state.editingMode && state.selectedMessages == 1
-            if (item.isVisible) {
+            val showReply = !state.editingMode && state.selectedMessages == 1
+            item.isVisible = showReply
+            if (showReply) {
                 updateReplyActionView(state.replyProLocked, colors.accentForThread(state.threadId))
+            } else {
+                replyActionView?.visibility = View.GONE
             }
         }
         replyProLocked = state.replyProLocked

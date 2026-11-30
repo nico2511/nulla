@@ -63,7 +63,7 @@ object CameraCutoutPlacementCalculator {
             )
         }
 
-        val centerX = overlayWidthPx / 2f
+        val centerX = overlayWidthPx / 2f + horizontalOffsetPx
         val centerY = minTouchPx / 2f
         return CameraCutoutPlacement(
             centerXInOverlay = centerX,

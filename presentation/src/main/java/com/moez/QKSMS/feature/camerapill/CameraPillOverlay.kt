@@ -212,29 +212,48 @@ class CameraPillOverlay @JvmOverloads constructor(
     }
 
     private fun positionPill(placement: CameraCutoutPlacement) {
-        val size = placement.ringDiameterPx
-        val left = (placement.centerXInOverlay - size / 2f).roundToInt()
-        val top = (placement.centerYInOverlay - size / 2f).roundToInt()
+        val touchSize = touchDiameterPx(placement)
+        val left = (placement.centerXInOverlay - touchSize / 2f).roundToInt()
+        val top = (placement.centerYInOverlay - touchSize / 2f).roundToInt()
 
         binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
             gravity = Gravity.TOP or Gravity.START
-            width = size
-            height = size
+            width = touchSize
+            height = touchSize
             leftMargin = left.coerceAtLeast(0)
             topMargin = top.coerceAtLeast(0)
         }
-        binding.cameraPillRing.updateLayoutParams<LayoutParams> {
-            width = ViewGroup.LayoutParams.MATCH_PARENT
-            height = ViewGroup.LayoutParams.MATCH_PARENT
+        if (latest.phase == CameraPillController.Phase.SENDING) {
+            val ringPx = resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
+            binding.cameraPillRing.updateLayoutParams<LayoutParams> {
+                width = ringPx
+                height = ringPx
+                gravity = Gravity.CENTER
+            }
+        } else {
+            binding.cameraPillRing.updateLayoutParams<LayoutParams> {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+                gravity = Gravity.CENTER
+            }
         }
 
         binding.cameraPillTouch.post {
-            val cardTop = top + size + 8.dp
+            val cardTop = top + touchSize + 8.dp
             binding.cameraPillCard.updateLayoutParams<LayoutParams> {
                 gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 topMargin = cardTop.coerceAtLeast(0)
             }
         }
+    }
+
+    /** Même centre horizontal pour capsule 36dp, bannière et anneau repos/envoi. */
+    private fun touchDiameterPx(placement: CameraCutoutPlacement): Int {
+        if (latest.phase == CameraPillController.Phase.SENDING) {
+            return resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
+        }
+        val headPx = resources.getDimensionPixelSize(R.dimen.camera_pill_head_height)
+        return placement.ringDiameterPx.coerceAtLeast(headPx)
     }
 
     private fun render(model: CameraPillController.UiModel) {
@@ -287,7 +306,6 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillRing.isVisible = true
                 binding.cameraPillSendProgress.isVisible = true
                 binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_sending_cd)
-                applySendRingDiameter()
             }
             CameraPillController.Phase.SENT -> {
                 binding.cameraPillRing.isVisible = false
@@ -305,18 +323,6 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
         }
         latestPlacement?.let { positionPill(it) }
-    }
-
-    private fun applySendRingDiameter() {
-        val ringPx = resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
-        binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
-            width = ringPx
-            height = ringPx
-        }
-        binding.cameraPillRing.updateLayoutParams<LayoutParams> {
-            width = ringPx
-            height = ringPx
-        }
     }
 
     private val Int.dp: Int
