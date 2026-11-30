@@ -64,6 +64,7 @@ import dev.octoshrimpy.quik.databinding.MainSyncingBinding
 import dev.octoshrimpy.quik.feature.changelog.ChangelogDialog
 import dev.octoshrimpy.quik.feature.conversations.ConversationItemTouchCallback
 import dev.octoshrimpy.quik.feature.conversations.ConversationsAdapter
+import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.manager.ChangelogManager
 import dev.octoshrimpy.quik.repository.SyncRepository
 import io.reactivex.Observable
@@ -90,7 +91,8 @@ class MainActivity : QkThemedActivity(), MainView {
     override val onNewIntentIntent: Subject<Intent> = PublishSubject.create()
     override val activityResumedIntent: Subject<Boolean> = PublishSubject.create()
     override val queryChangedIntent by lazy { binding.toolbarSearch.textChanges() }
-    override val composeIntent by lazy { binding.compose.clicks() }
+    override val composeIntent by lazy { binding.nullaDock.composeClicks }
+    override val dockModeIntent by lazy { binding.nullaDock.modeSelected }
     override val drawerToggledIntent: Observable<Boolean> by lazy {
         binding.drawerLayout.drawerOpen(Gravity.START)
     }
@@ -208,8 +210,6 @@ class MainActivity : QkThemedActivity(), MainView {
                     syncingBinding.syncingProgress.indeterminateTintList =
                         ColorStateList.valueOf(accent)
                     binding.drawer.rateIcon.setTint(accent)
-                    binding.compose.setBackgroundTint(accent)
-                    binding.compose.setTint(getColorCompat(android.R.color.white))
                     conversationsAdapter.notifyDataSetChanged()
                 }
     }
@@ -246,6 +246,16 @@ class MainActivity : QkThemedActivity(), MainView {
             else -> true
         }
 
+        val moveToPeople = when (state.page) {
+            is Inbox -> state.page.moveToPeople
+            else -> false
+        }
+
+        val moveToServices = when (state.page) {
+            is Inbox -> state.page.moveToServices
+            else -> false
+        }
+
         val selectedConversations = when (state.page) {
             is Inbox -> state.page.selected
             is Archived -> state.page.selected
@@ -257,11 +267,21 @@ class MainActivity : QkThemedActivity(), MainView {
         binding.toolbarTitle.setVisible(selectedConversations > 0)
         binding.emptyMark.setVisible(state.page !is Searching)
         if (selectedConversations == 0) {
-            binding.screenTitle.setText(when (state.page) {
-                is Archived -> R.string.title_archived
-                else -> R.string.main_screen_title
-            })
+            binding.screenTitle.setText(
+                when (state.page) {
+                    is Archived -> R.string.title_archived
+                    is Inbox -> when (state.dockMode) {
+                        NullaDockMode.MAINTENANT -> R.string.nulla_screen_maintenant
+                        NullaDockMode.PERSONNES -> R.string.nulla_screen_personnes
+                        NullaDockMode.SERVICES -> R.string.nulla_screen_services
+                    }
+                    else -> R.string.main_screen_title
+                }
+            )
         }
+
+        binding.nullaDock.setActiveMode(state.dockMode)
+        binding.nullaDock.setBadges(state.dockBadges)
 
         binding.toolbar.menu.apply {
             findItem(R.id.select_all)?.isVisible =
@@ -280,11 +300,14 @@ class MainActivity : QkThemedActivity(), MainView {
                     selectedConversations > 1
             findItem(R.id.block)?.isVisible = selectedConversations != 0
             findItem(R.id.rename)?.isVisible = selectedConversations == 1
+            findItem(R.id.move_to_people)?.isVisible = moveToPeople
+            findItem(R.id.move_to_services)?.isVisible = moveToServices
         }
 
         binding.drawer.rateLayout.setVisible(state.showRating)
 
-        binding.compose.setVisible(state.page is Inbox || state.page is Archived)
+        val showDock = state.page is Inbox
+        binding.nullaDock.setVisible(showDock)
         conversationsAdapter.emptyView = binding.empty.takeIf {
             state.page is Inbox || state.page is Archived
         }
@@ -298,7 +321,13 @@ class MainActivity : QkThemedActivity(), MainView {
                     binding.recyclerView.adapter = conversationsAdapter
                 conversationsAdapter.updateData(state.page.data)
                 itemTouchHelper.attachToRecyclerView(binding.recyclerView)
-                binding.emptyMessage.setText(R.string.inbox_empty_text)
+                binding.emptyMessage.setText(
+                    when (state.dockMode) {
+                        NullaDockMode.MAINTENANT -> R.string.inbox_empty_maintenant
+                        NullaDockMode.PERSONNES -> R.string.inbox_empty_personnes
+                        NullaDockMode.SERVICES -> R.string.inbox_empty_services
+                    }
+                )
             }
 
             is Searching -> {

@@ -39,6 +39,12 @@ open class Conversation(
     var name: String = "", // custom title
 
     var sendAsGroup: Boolean = true,
+
+    /** Valeur [InboxBucket.persistedValue] effective, dénormalisée pour les requêtes Realm. */
+    @Index var inboxBucket: Int = InboxBucket.PEOPLE.persistedValue,
+
+    /** Correction utilisateur ; 0 = automatique. */
+    var inboxBucketOverride: Int = InboxBucket.NONE.persistedValue,
 ) : RealmObject() {
 
     val date: Long get() = lastMessage?.date ?: if (draft.isNotEmpty()) draftDate else 0

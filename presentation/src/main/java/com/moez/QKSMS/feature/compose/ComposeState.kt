@@ -60,4 +60,6 @@ data class ComposeState(
     val saveDraft: Boolean = true,
     val reply: ReplyTarget? = null,
     val replyProLocked: Boolean = false,
+    val moveToPeople: Boolean = false,
+    val moveToServices: Boolean = false,
 )
