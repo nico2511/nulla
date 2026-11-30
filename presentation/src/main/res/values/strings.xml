@@ -51,6 +51,11 @@
     <string name="camera_pill_reply_cd">Reply to conversation</string>
     <string name="camera_pill_scrim_cd">Close preview</string>
     <string name="nulla_screen_maintenant">Now</string>
+    <string name="nulla_maintenant_section_waiting">Waiting for a reply</string>
+    <string name="nulla_maintenant_reply">Reply</string>
+    <string name="nulla_maintenant_wait_minutes">Waiting for %1$d min</string>
+    <string name="nulla_maintenant_stat">%1$d signals · %2$d people waiting</string>
+    <string name="nulla_maintenant_local_meta">Sorted on device · %1$d service threads</string>
     <string name="nulla_screen_personnes">People</string>
     <string name="nulla_screen_services">Services</string>
     <string name="main_menu_move_to_people">Move to People</string>

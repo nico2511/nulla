@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingStart="16dp"
+    android:paddingTop="5dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="5dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/nulla_rams_card"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/accentBar"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:background="@color/accent"
+            tools:layout_height="120dp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingStart="17dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="14dp">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <dev.octoshrimpy.quik.common.widget.GroupAvatarView
+                    android:id="@+id/avatars"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/inter_medium"
+                    android:maxLines="1"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold"
+                    app:layout_constraintEnd_toStartOf="@id/date"
+                    app:layout_constraintStart_toEndOf="@id/avatars"
+                    app:layout_constraintTop_toTopOf="parent"
+                    tools:text="Camille Roux" />
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/waitLabel"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="@font/inter"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textSize="12sp"
+                    app:layout_constraintEnd_toStartOf="@id/date"
+                    app:layout_constraintStart_toEndOf="@id/avatars"
+                    app:layout_constraintTop_toBottomOf="@id/title"
+                    tools:text="Attend depuis 4 min" />
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/date"
+                    style="@style/TextStamp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/ramsTextMeta"
+                    android:textSize="11.5sp"
+                    app:layout_constraintBottom_toBottomOf="@id/waitLabel"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/title"
+                    tools:text="17:28" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/snippet"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:ellipsize="end"
+                android:fontFamily="@font/inter"
+                android:lineSpacingMultiplier="1.45"
+                android:maxLines="4"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="15.5sp"
+                tools:text="On se retrouve avant au café…" />
+
+            <LinearLayout
+                android:id="@+id/keys"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/rams_keys_segment"
+                android:orientation="horizontal">
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/keyReply"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/rams_keys_on"
+                    android:fontFamily="@font/inter_medium"
+                    android:gravity="center"
+                    android:text="@string/nulla_maintenant_reply"
+                    android:textColor="@color/surfaceLight"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</FrameLayout>

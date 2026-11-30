@@ -117,12 +117,36 @@ class MainViewModel @Inject constructor(
             dockMode = dockMode,
         )
 
+    private fun loadMaintenantChrome(): MaintenantChrome {
+        val dateLabel = java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault())
+            .format(java.util.Date())
+        val peopleWaiting = conversationRepo.countMaintenantInBucket(InboxBucket.PEOPLE)
+        val serviceSignals = conversationRepo.countMaintenantInBucket(InboxBucket.SERVICES)
+        val servicesSorted = conversationRepo.countDockBadge(NullaDockMode.SERVICES)
+        return MaintenantChrome(
+            dateLabel = dateLabel,
+            serviceSignals = serviceSignals,
+            peopleWaiting = peopleWaiting,
+            servicesSorted = servicesSorted,
+        )
+    }
+
     private fun refreshDockBadges() {
-        newState { copy(dockBadges = loadDockBadges()) }
+        newState {
+            copy(
+                dockBadges = loadDockBadges(),
+                maintenantChrome = loadMaintenantChrome(),
+            )
+        }
     }
 
     init {
-        newState { copy(dockBadges = loadDockBadges()) }
+        newState {
+            copy(
+                dockBadges = loadDockBadges(),
+                maintenantChrome = loadMaintenantChrome(),
+            )
+        }
         disposables += deleteConversations
         disposables += markAllSeen
         disposables += markArchived

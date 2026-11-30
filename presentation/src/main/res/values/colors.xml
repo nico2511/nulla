@@ -45,6 +45,7 @@
     <color name="nulla_camera_pill_accent">#E8541E</color>
     <color name="nulla_camera_success">#2E7D52</color>
     <color name="ramsBorder">#C8C6BE</color>
+    <color name="ramsTextMeta">#5F5E58</color>
 
     <color name="textPrimary">#1A1A18</color>
     <color name="textPrimaryDisabled">#4C111111</color>

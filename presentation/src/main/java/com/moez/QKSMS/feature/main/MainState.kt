@@ -25,11 +25,19 @@ import dev.octoshrimpy.quik.model.SearchResult
 import dev.octoshrimpy.quik.repository.SyncRepository
 import io.realm.RealmResults
 
+data class MaintenantChrome(
+    val dateLabel: String = "",
+    val serviceSignals: Int = 0,
+    val peopleWaiting: Int = 0,
+    val servicesSorted: Int = 0,
+)
+
 data class MainState(
     val hasError: Boolean = false,
     val page: MainPage = Inbox(),
     val dockMode: NullaDockMode = NullaDockMode.MAINTENANT,
     val dockBadges: NullaDockView.BadgeCounts = NullaDockView.BadgeCounts(),
+    val maintenantChrome: MaintenantChrome = MaintenantChrome(),
     val drawerOpen: Boolean = false,
     val showRating: Boolean = false,
     val syncing: SyncRepository.SyncProgress = SyncRepository.SyncProgress.Idle,

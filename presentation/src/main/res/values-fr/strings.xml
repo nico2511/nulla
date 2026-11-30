@@ -442,6 +442,11 @@
     <string name="camera_pill_reply_cd">Répondre à la conversation</string>
     <string name="camera_pill_scrim_cd">Fermer l’aperçu</string>
     <string name="nulla_screen_maintenant">Maintenant</string>
+    <string name="nulla_maintenant_section_waiting">Ils attendent une réponse</string>
+    <string name="nulla_maintenant_reply">Répondre</string>
+    <string name="nulla_maintenant_wait_minutes">Attend depuis %1$d min</string>
+    <string name="nulla_maintenant_stat">%1$d signaux · %2$d personnes attendent</string>
+    <string name="nulla_maintenant_local_meta">Trié sur l\'appareil · %1$d automates rangés</string>
     <string name="nulla_screen_personnes">Personnes</string>
     <string name="nulla_screen_services">Services</string>
     <string name="main_menu_move_to_people">Déplacer vers Personnes</string>

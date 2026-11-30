@@ -66,6 +66,7 @@ import dev.octoshrimpy.quik.feature.camerapill.CameraPillActivityDelegate
 import dev.octoshrimpy.quik.feature.changelog.ChangelogDialog
 import dev.octoshrimpy.quik.feature.conversations.ConversationItemTouchCallback
 import dev.octoshrimpy.quik.feature.conversations.ConversationsAdapter
+import dev.octoshrimpy.quik.feature.conversations.MaintenantConversationsAdapter
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.manager.ChangelogManager
 import dev.octoshrimpy.quik.repository.SyncRepository
@@ -81,6 +82,7 @@ class MainActivity : QkThemedActivity(), MainView {
     @Inject lateinit var disposables: CompositeDisposable
     @Inject lateinit var externalNavigator: ExternalNavigator
     @Inject lateinit var conversationsAdapter: ConversationsAdapter
+    @Inject lateinit var maintenantAdapter: MaintenantConversationsAdapter
     @Inject lateinit var drawerBadgesExperiment: DrawerBadgesExperiment
     @Inject lateinit var searchAdapter: SearchAdapter
     @Inject lateinit var itemTouchCallback: ConversationItemTouchCallback
@@ -118,7 +120,9 @@ class MainActivity : QkThemedActivity(), MainView {
     override val optionsItemIntent: Subject<Int> = PublishSubject.create()
     override val dismissRatingIntent by lazy { binding.drawer.rateDismiss.clicks() }
     override val rateIntent by lazy { binding.drawer.rateOkay.clicks() }
-    override val conversationsSelectedIntent by lazy { conversationsAdapter.selectionChanges }
+    override val conversationsSelectedIntent by lazy {
+        Observable.merge(conversationsAdapter.selectionChanges, maintenantAdapter.selectionChanges)
+    }
     override val confirmDeleteIntent: Subject<List<Long>> = PublishSubject.create()
     override val renameConversationIntent: Subject<String> = PublishSubject.create()
     override val swipeConversationIntent by lazy { itemTouchCallback.swipes }
@@ -180,6 +184,7 @@ class MainActivity : QkThemedActivity(), MainView {
 
         itemTouchCallback.adapter = conversationsAdapter
         conversationsAdapter.autoScrollToStart(binding.recyclerView)
+        maintenantAdapter.autoScrollToStart(binding.recyclerView)
 
         // Don't allow clicks to pass through the drawer layout
         binding.drawer.root.clicks().autoDisposable(scope()).subscribe()
@@ -269,6 +274,26 @@ class MainActivity : QkThemedActivity(), MainView {
         binding.nullaDock.setActiveMode(state.dockMode)
         binding.nullaDock.setBadges(state.dockBadges)
 
+        val maintenantInbox = state.page is Inbox && state.dockMode == NullaDockMode.MAINTENANT
+        binding.maintenantChrome.root.isVisible = maintenantInbox && state.page is Inbox &&
+            (state.page as Inbox).selected == 0
+        if (binding.maintenantChrome.root.isVisible) {
+            val chrome = state.maintenantChrome
+            binding.maintenantChrome.maintenantDate.text = chrome.dateLabel
+            binding.maintenantChrome.maintenantStat.text = getString(
+                R.string.nulla_maintenant_stat,
+                chrome.serviceSignals,
+                chrome.peopleWaiting,
+            )
+            binding.maintenantChrome.maintenantLocalMeta.text = getString(
+                R.string.nulla_maintenant_local_meta,
+                chrome.servicesSorted,
+            )
+            val section = binding.maintenantChrome.maintenantSection
+            section.isVisible = chrome.peopleWaiting > 0
+            binding.maintenantChrome.maintenantSectionCount.text = chrome.peopleWaiting.toString()
+        }
+
         binding.toolbar.menu.apply {
             findItem(R.id.select_all)?.isVisible =
                 (conversationsAdapter.itemCount > 1) && selectedConversations != 0
@@ -294,9 +319,9 @@ class MainActivity : QkThemedActivity(), MainView {
 
         val showDock = state.page is Inbox
         binding.nullaDock.setVisible(showDock)
-        conversationsAdapter.emptyView = binding.empty.takeIf {
-            state.page is Inbox || state.page is Archived
-        }
+        val empty = binding.empty.takeIf { state.page is Inbox || state.page is Archived }
+        conversationsAdapter.emptyView = empty
+        maintenantAdapter.emptyView = empty
         searchAdapter.emptyView = binding.empty.takeIf { state.page is Searching }
 
         when (state.page) {
@@ -311,9 +336,13 @@ class MainActivity : QkThemedActivity(), MainView {
                         NullaDockMode.SERVICES -> getString(R.string.nulla_screen_services)
                     }
                 }
-                if (binding.recyclerView.adapter !== conversationsAdapter)
-                    binding.recyclerView.adapter = conversationsAdapter
-                conversationsAdapter.updateData(state.page.data)
+                val useMaintenant = state.dockMode == NullaDockMode.MAINTENANT
+                val listAdapter = if (useMaintenant) maintenantAdapter else conversationsAdapter
+                if (binding.recyclerView.adapter !== listAdapter) {
+                    binding.recyclerView.adapter = listAdapter
+                }
+                listAdapter.updateData(state.page.data)
+                itemTouchCallback.adapter = listAdapter
                 itemTouchHelper.attachToRecyclerView(binding.recyclerView)
                 binding.emptyMessage.setText(
                     when (state.dockMode) {
@@ -457,9 +486,18 @@ class MainActivity : QkThemedActivity(), MainView {
         binding.toolbarSearch.text = null
     }
 
-    override fun clearSelection() = conversationsAdapter.clearSelection()
+    override fun clearSelection() {
+        conversationsAdapter.clearSelection()
+        maintenantAdapter.clearSelection()
+    }
 
-    override fun toggleSelectAll() = conversationsAdapter.toggleSelectAll()
+    override fun toggleSelectAll() {
+        if (binding.recyclerView.adapter === maintenantAdapter) {
+            maintenantAdapter.toggleSelectAll()
+        } else {
+            conversationsAdapter.toggleSelectAll()
+        }
+    }
 
     override fun themeChanged() = binding.recyclerView.scrapViews()
 

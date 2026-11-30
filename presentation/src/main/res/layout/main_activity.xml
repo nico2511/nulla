@@ -76,6 +76,17 @@
 
         </LinearLayout>
 
+        <include
+            android:id="@+id/maintenantChrome"
+            layout="@layout/maintenant_inbox_chrome"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/toolbar"
+            tools:visibility="visible" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/recyclerView"
             android:layout_width="match_parent"
@@ -86,8 +97,9 @@
             android:paddingBottom="8dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
             app:layout_constraintBottom_toTopOf="@id/nullaDock"
-            app:layout_constraintTop_toBottomOf="@id/toolbar"
-            tools:listitem="@layout/conversation_list_item" />
+            app:layout_constraintTop_toBottomOf="@id/maintenantChrome"
+            app:layout_goneMarginTop="0dp"
+            tools:listitem="@layout/maintenant_hcard_item" />
 
         <dev.octoshrimpy.quik.common.widget.NullaDockView
             android:id="@+id/nullaDock"

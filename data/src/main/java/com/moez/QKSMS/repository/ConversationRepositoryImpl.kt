@@ -668,4 +668,16 @@ class ConversationRepositoryImpl @Inject constructor(
             query.count().toInt()
         }
 
+    override fun countMaintenantInBucket(bucket: InboxBucket): Int =
+        Realm.getDefaultInstance().use { realm ->
+            realm.where(Conversation::class.java)
+                .notEqualTo("id", 0L)
+                .equalTo("archived", false)
+                .equalTo("blocked", false)
+                .equalTo("inMaintenant", true)
+                .equalTo("inboxBucket", bucket.persistedValue)
+                .count()
+                .toInt()
+        }
+
 }

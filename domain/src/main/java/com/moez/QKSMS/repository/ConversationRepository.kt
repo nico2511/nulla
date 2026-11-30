@@ -113,4 +113,5 @@ interface ConversationRepository {
 
     fun countDockBadge(dockMode: NullaDockMode): Int
 
+    fun countMaintenantInBucket(bucket: InboxBucket): Int
 }

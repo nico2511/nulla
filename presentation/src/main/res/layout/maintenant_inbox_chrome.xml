@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="6dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="10dp">
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            android:id="@+id/maintenantDate"
+            style="@style/TextPrimary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_medium"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            tools:text="Lun. 30 nov." />
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            android:id="@+id/maintenantStat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/inter"
+            android:maxLines="1"
+            android:textColor="@color/ramsTextMeta"
+            android:textSize="13.5sp"
+            tools:text="2 signaux · 2 personnes attendent" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="4dp">
+
+        <View
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:background="@drawable/nulla_ldot_green" />
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            android:id="@+id/maintenantLocalMeta"
+            style="@style/TextStamp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:textColor="@color/ramsTextMeta"
+            android:textSize="11.5sp"
+            tools:text="Trié sur l'appareil · 11 automates rangés" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/maintenantSection"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            style="@style/TextPrimary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/inter_medium"
+            android:text="@string/nulla_maintenant_section_waiting"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            android:id="@+id/maintenantSectionCount"
+            style="@style/TextStamp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/ramsTextMeta"
+            android:textSize="11.5sp"
+            tools:text="2" />
+    </LinearLayout>
+
+</LinearLayout>
