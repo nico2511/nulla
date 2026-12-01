@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/detectedCardRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="8dp"
+    android:background="@drawable/rams_detected_card_bg"
+    android:orientation="vertical"
+    android:paddingStart="12dp"
+    android:paddingTop="10dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="10dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/detectedLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/space_mono_regular"
+        android:text="@string/thread_detected_on_device"
+        android:textAllCaps="false"
+        android:textColor="@color/ramsTextMeta"
+        android:textSize="10.5sp" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/detectedTime"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="@font/space_mono_bold"
+        android:textColor="@color/textPrimary"
+        android:textSize="22sp"
+        tools:text="10:00" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/detectedSubtitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/inter_medium"
+        android:textColor="@color/textPrimary"
+        android:textSize="13sp"
+        tools:text="Demain · Café de la gare" />
+
+    <LinearLayout
+        android:id="@+id/detectedActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="start"
+        android:orientation="horizontal" />
+
+</LinearLayout>

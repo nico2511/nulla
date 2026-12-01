@@ -128,6 +128,9 @@ class SettingsPresenter @Inject constructor(
         disposables += prefs.showStt.asObservable()
             .subscribe { enabled -> newState { copy(showStt = enabled) } }
 
+        disposables += prefs.onDeviceDetection.asObservable()
+            .subscribe { enabled -> newState { copy(onDeviceDetection = enabled) } }
+
         disposables += prefs.unicode.asObservable()
                 .subscribe { enabled -> newState { copy(stripUnicodeEnabled = enabled) } }
 
@@ -224,6 +227,8 @@ class SettingsPresenter @Inject constructor(
                             prefs.showSttOffsetX.set(Float.MIN_VALUE)
                             prefs.showSttOffsetY.set(Float.MIN_VALUE)
                         }
+
+                        R.id.onDeviceDetection -> prefs.onDeviceDetection.set(!prefs.onDeviceDetection.get())
 
                         R.id.unicode -> prefs.unicode.set(!prefs.unicode.get())
 

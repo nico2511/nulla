@@ -141,6 +141,7 @@ class ComposeViewModel @Inject constructor(
     private val saveImage: SaveImage,
     private val proBillingHook: ProBillingHook,
     private val setConversationInboxBucket: SetConversationInboxBucket,
+    private val onDeviceDetectionService: dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceDetectionService,
 ) : QkViewModel<ComposeView, ComposeState>(ComposeState(
         editingMode = threadId == 0L && addresses.isEmpty(),
         threadId = threadId,
@@ -251,34 +252,38 @@ class ComposeViewModel @Inject constructor(
                 .switchMap { messages -> messages.asObservable() }
                 .subscribe(messages::onNext)
 
-        disposables += messages
-            .filter { messageList ->
-                val realm = messageList as? RealmResults<*> ?: return@filter true
-                realm.isLoaded && realm.isValid
-            }
+        disposables += Observables.combineLatest(
+            messages
+                .filter { messageList ->
+                    val realm = messageList as? RealmResults<*> ?: return@filter true
+                    realm.isLoaded && realm.isValid
+                },
+            prefs.onDeviceDetection.asObservable().distinctUntilChanged(),
+        ) { messageList, _ -> messageList }
             .observeOn(Schedulers.computation())
             .map { messageList ->
-                val texts = messageList.map { it.getText() }.asReversed()
+                val messages = messageList.toList()
                 var imageCount = 0
-                for (message in messageList) {
+                for (message in messages) {
                     imageCount += message.parts.count { part -> part.type.startsWith("image") }
                 }
-                val base = ConversationMemoryExtractor.fromMessageTexts(texts)
-                val capsules = ConversationMemoryExtractor.mergeWithMms(base, imageCount)
-                val rendezVous = capsules.firstOrNull {
-                    it.kind == ConversationMemoryExtractor.Kind.RENDEZ_VOUS
-                }
-                val agendaLabel = rendezVous
-                    ?.valueText
-                    ?.substringBefore(" ·")
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() }
+                val capsules = onDeviceDetectionService.memoryCapsules(messages, imageCount)
+                val threadCards = onDeviceDetectionService.threadCards(messages)
+                val agendaTime = onDeviceDetectionService.agendaChipTime(messages)
+                val agendaLabel = agendaTime
                     ?.let { time -> context.getString(R.string.compose_chip_agenda, time) }
-                Pair(capsules, agendaLabel)
+                DetectionSnapshot(capsules, threadCards, agendaLabel, agendaTime != null)
             }
             .observeOn(AndroidSchedulers.mainThread())
-            .subscribe { (capsules, agendaLabel) ->
-                newState { copy(memoryCapsules = capsules, agendaChipLabel = agendaLabel) }
+            .subscribe { snapshot ->
+                newState {
+                    copy(
+                        memoryCapsules = snapshot.capsules,
+                        threadDetections = snapshot.threadCards,
+                        agendaChipLabel = snapshot.agendaLabel,
+                        agendaChipHighlighted = snapshot.agendaHighlighted,
+                    )
+                }
             }
 
         disposables += conversation
@@ -1460,4 +1465,10 @@ class ComposeViewModel @Inject constructor(
         return ReplyTarget(QuoteText.sanitizeName(rawName), excerpt)
     }
 
+    private data class DetectionSnapshot(
+        val capsules: List<ConversationMemoryExtractor.Capsule>,
+        val threadCards: Map<Long, dev.octoshrimpy.quik.model.ondevice.ThreadCard>,
+        val agendaLabel: String?,
+        val agendaHighlighted: Boolean,
+    )
 }

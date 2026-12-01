@@ -75,6 +75,7 @@ import dev.octoshrimpy.quik.feature.extensions.isEmojiOnly
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.Recipient
+import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 import dev.octoshrimpy.quik.databinding.MessageListItemInBinding
 import dev.octoshrimpy.quik.databinding.MessageListItemOutBinding
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
@@ -97,6 +98,7 @@ class MessagesAdapter @Inject constructor(
     private val phoneNumberUtils: PhoneNumberUtils,
     private val prefs: Preferences,
     private val textViewStyler: TextViewStyler,
+    private val threadDetectedCardBinder: ThreadDetectedCardBinder,
 ) : QkRealmAdapter<Message, QkViewHolder>() {
     class AudioState(
         var partId: Long = -1,
@@ -129,6 +131,13 @@ class MessagesAdapter @Inject constructor(
             contactCache.clear()
 
             updateData(value?.second)
+        }
+
+    var threadDetections: Map<Long, ThreadCard> = emptyMap()
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyDataSetChanged()
         }
 
     /**
@@ -556,6 +565,12 @@ class MessagesAdapter @Inject constructor(
             }
             val mmsAccent = if (isOutgoing) null else MessageListItemInBinding.bind(holder.itemView).mmsAccentRail
             bindRamsMmsChrome(message, accent, mmsCaption, mmsAccent)
+            val detectedBinding = if (isOutgoing) {
+                MessageListItemOutBinding.bind(holder.itemView).detectedCard
+            } else {
+                MessageListItemInBinding.bind(holder.itemView).detectedCard
+            }
+            threadDetectedCardBinder.bind(detectedBinding, threadDetections[message.id])
         }
     }
 
