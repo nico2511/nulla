@@ -20,20 +20,25 @@ package dev.octoshrimpy.quik.common.util.extensions
 
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import dev.octoshrimpy.quik.model.ComposeThreadBottomPolicy
 
 fun RecyclerView.Adapter<*>.autoScrollToStart(recyclerView: RecyclerView) {
     registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
         override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
             val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
-
             if (layoutManager.stackFromEnd) {
                 if (positionStart > 0) {
                     notifyItemChanged(positionStart - 1)
                 }
-
-                val lastPosition = layoutManager.findLastVisibleItemPosition()
-                if (positionStart >= getItemCount() - 1 && lastPosition == positionStart - 1) {
-                    recyclerView.scrollToPosition(positionStart)
+                val count = itemCount + positionStart
+                // L’observer peut arriver avant itemCount() : on reconstruit le total inséré.
+                val adapterCount = getItemCount().takeIf { it > 0 } ?: count
+                val bottom = ComposeThreadBottomPolicy.bottomAdapterPosition(adapterCount)
+                val lastVisible = layoutManager.findLastVisibleItemPosition()
+                val atBottom = ComposeThreadBottomPolicy.isAtBottom(lastVisible, adapterCount)
+                val insertsNewest = positionStart + itemCount - 1 >= bottom
+                if (insertsNewest && atBottom) {
+                    layoutManager.scrollToPositionWithOffset(bottom, 0)
                 }
             } else {
                 val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()

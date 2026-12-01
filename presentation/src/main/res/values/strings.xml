@@ -264,6 +264,7 @@
     <string name="compose_sim_changed_toast">SIM %1$d (%2$s) selected</string>
     <string name="compose_sim_cd">%s selected, change SIM card</string>
     <string name="compose_send_cd">Send message</string>
+    <string name="compose_jump_bottom_cd">Scroll to latest message</string>
     <string name="compose_vocal_hold_cd">Hold to record a voice message</string>
     <string name="compose_vocal_hold_hint">Hold to record</string>
     <string name="compose_vocal_slide_cancel">← slide to cancel</string>

@@ -126,6 +126,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     @Inject lateinit var subscriptionManager: SubscriptionManagerCompat
 
     private lateinit var binding: ComposeActivityBinding
+    private lateinit var threadScrollCoordinator: ComposeThreadScrollCoordinator
     private var pendingLocationInsert = false
     private var latestMemoryCapsules: List<ConversationMemoryExtractor.Capsule> = emptyList()
 
@@ -333,12 +334,19 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.chips.layoutManager = FlexboxLayoutManager(this)
 
         messageAdapter.autoScrollToStart(binding.messageList)
-        ComposeDockScrollPolicy.attach(
-            binding.messageList,
+        binding.messageList.setHasFixedSize(true)
+        binding.messageList.adapter = messageAdapter
+        threadScrollCoordinator = ComposeThreadScrollCoordinator(
+            list = binding.messageList,
+            jumpButton = binding.jumpToBottom,
+            newMessageDot = binding.jumpToBottomNew,
+        )
+        threadScrollCoordinator.attach(
             binding.composeInputTray,
             binding.conversationMemory.root,
             binding.quoteBar,
             binding.ramsVoiceRecordStrip,
+            binding.composeContextChips.root,
         )
         voiceRecordTouch = ComposeVoiceRecordTouch(
             send = binding.send,
@@ -355,9 +363,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         )
         messageAdapter.emptyView = binding.messagesEmpty
 
-            binding.messageList.setHasFixedSize(true)
-            binding.messageList.adapter = messageAdapter
-            ItemTouchHelper(replySwipeCallback).attachToRecyclerView(binding.messageList)
+        ItemTouchHelper(replySwipeCallback).attachToRecyclerView(binding.messageList)
 
             binding.messageAttachments.adapter = composeAttachmentAdapter
 
@@ -706,6 +712,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.messageList.setVisible(!state.editingMode || state.sendAsGroup || state.selectedChips.size == 1)
         messageAdapter.data = state.messages
         messageAdapter.highlight = state.searchSelectionId
+        val messagesLoaded = state.messages?.second?.isLoaded == true
+        if (::threadScrollCoordinator.isInitialized) {
+            threadScrollCoordinator.onThreadMessages(
+                threadId = state.threadId,
+                itemCount = messageAdapter.itemCount,
+                messagesLoaded = messagesLoaded,
+            )
+        }
 
         binding.scheduledGroup.isVisible = state.scheduled != 0L
         binding.scheduledTime.text = dateFormatter.getScheduledTimestamp(state.scheduled)
