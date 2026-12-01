@@ -570,7 +570,9 @@ class MessagesAdapter @Inject constructor(
             } else {
                 MessageListItemInBinding.bind(holder.itemView).detectedCard
             }
-            threadDetectedCardBinder.bind(detectedBinding, threadDetections[message.id])
+            runCatching {
+                threadDetectedCardBinder.bind(detectedBinding, threadDetections[message.id])
+            }
         }
     }
 

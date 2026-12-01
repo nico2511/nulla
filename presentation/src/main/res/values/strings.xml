@@ -73,6 +73,15 @@
     <string name="thread_detected_call">Call</string>
     <string name="settings_on_device_detection_title">On-device detection</string>
     <string name="settings_on_device_detection_summary">Dates, places, and codes stay on your phone — nothing is sent online.</string>
+    <string name="crash_banner_title">Nulla crashed · Copy report</string>
+    <string name="crash_banner_copy">Copy</string>
+    <string name="crash_banner_share">Share</string>
+    <string name="crash_banner_dismiss">Dismiss</string>
+    <string name="crash_report_copied">Crash report copied</string>
+    <string name="about_crash_report_title">Crash report</string>
+    <string name="about_crash_report_summary">Copy or share the latest local crash log</string>
+    <string name="about_crash_report_empty">No crash report on this device yet</string>
+    <string name="about_crash_report_dialog_message">The last crash was saved on this device only. Copy it to send to support.</string>
     <string name="compose_sim_chip">SIM %1$d</string>
     <string name="compose_location_permission_denied">Location permission is required to insert your position.</string>
     <string name="compose_location_inserted">Location inserted</string>

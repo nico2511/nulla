@@ -48,6 +48,8 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.androidxcompat.drawerOpen
 import dev.octoshrimpy.quik.common.base.QkThemedActivity
+import android.widget.Toast
+import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
 import dev.octoshrimpy.quik.common.util.EdgeToEdge
 import dev.octoshrimpy.quik.common.util.extensions.autoScrollToStart
 import dev.octoshrimpy.quik.common.util.extensions.dismissKeyboard
@@ -150,6 +152,7 @@ class MainActivity : QkThemedActivity(), MainView {
     }
     private val changelogDialog by lazy { ChangelogDialog(this) }
     private val backPressedSubject: Subject<NavItem> = PublishSubject.create()
+    private var crashBannerRoot: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         AndroidInjection.inject(this)
@@ -168,6 +171,8 @@ class MainActivity : QkThemedActivity(), MainView {
                 .autoDisposable(scope(Lifecycle.Event.ON_DESTROY))
                 .subscribe(snackbarButtonIntent)
         }
+
+        bindCrashReportBannerIfNeeded()
 
         syncingBinding = MainSyncingBinding.bind(binding.syncing.inflate()).also {
             val status = getColorCompat(R.color.ramsGreen)
@@ -591,6 +596,28 @@ class MainActivity : QkThemedActivity(), MainView {
 
     override fun onOptionsItemSelected(item: MenuItem) =
         optionsItemIntent.onNext(item.itemId).let { true }
+
+    private fun bindCrashReportBannerIfNeeded() {
+        if (!NullaCrashReporter.shouldShowCrashBanner(this)) return
+        if (crashBannerRoot == null) {
+            crashBannerRoot = binding.crashReportBanner.inflate()
+        }
+        val root = crashBannerRoot ?: return
+        root.isVisible = true
+        root.findViewById<View>(R.id.crashBannerCopy).setOnClickListener {
+            if (NullaCrashReporter.copyLatestReport(this)) {
+                Toast.makeText(this, R.string.crash_report_copied, Toast.LENGTH_SHORT).show()
+            }
+        }
+        root.findViewById<View>(R.id.crashBannerShare).setOnClickListener {
+            val share = NullaCrashReporter.shareLatestReportIntent(this) ?: return@setOnClickListener
+            startActivity(Intent.createChooser(share, getString(R.string.crash_banner_share)))
+        }
+        root.findViewById<View>(R.id.crashBannerDismiss).setOnClickListener {
+            NullaCrashReporter.dismissCrashBanner(this)
+            root.isVisible = false
+        }
+    }
 
     private fun tintAccentMarks(root: View, color: Int) {
         if (root.tag == "accentMark") {

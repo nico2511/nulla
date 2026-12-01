@@ -34,6 +34,13 @@
         android:paddingBottom="8dp">
 
         <dev.octoshrimpy.quik.common.widget.PreferenceView
+            android:id="@+id/crashReport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:summary="@string/about_crash_report_summary"
+            app:title="@string/about_crash_report_title" />
+
+        <dev.octoshrimpy.quik.common.widget.PreferenceView
             android:id="@+id/version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

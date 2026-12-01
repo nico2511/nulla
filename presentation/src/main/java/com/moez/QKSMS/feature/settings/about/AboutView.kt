@@ -28,4 +28,6 @@ interface AboutView : QkViewContract<Unit> {
 
     fun showOpenSourceLicenses()
 
+    fun showCrashReport()
+
 }

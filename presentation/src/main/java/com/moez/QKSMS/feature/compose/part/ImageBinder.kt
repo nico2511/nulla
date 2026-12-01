@@ -25,6 +25,7 @@ import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.BubbleImageView
 import dev.octoshrimpy.quik.databinding.MmsImagePreviewListItemBinding
+import dev.octoshrimpy.quik.databinding.MmsImagePreviewRamsBinding
 import dev.octoshrimpy.quik.extensions.isImage
 import dev.octoshrimpy.quik.extensions.isVideo
 import dev.octoshrimpy.quik.feature.compose.ThreadChrome
@@ -32,6 +33,7 @@ import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.util.GlideApp
 import dev.octoshrimpy.quik.util.tryOrNull
+import timber.log.Timber
 import javax.inject.Inject
 
 class ImageBinder @Inject constructor(colors: Colors, private val context: Context) : PartBinder() {
@@ -51,21 +53,45 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
         part: MmsPart,
         message: Message,
         canGroupWithPrevious: Boolean,
-        canGroupWithNext: Boolean
+        canGroupWithNext: Boolean,
     ) {
-        val binding = MmsImagePreviewListItemBinding.bind(holder.itemView)
-        binding.video.setVisible(part.isVideo())
+        runCatching {
+            bindPartInternal(holder, part, message, canGroupWithPrevious, canGroupWithNext)
+        }.onFailure { error -> Timber.w(error, "MMS image bind failed partId=%s", part.id) }
+    }
+
+    private fun bindPartInternal(
+        holder: QkViewHolder,
+        part: MmsPart,
+        message: Message,
+        canGroupWithPrevious: Boolean,
+        canGroupWithNext: Boolean,
+    ) {
+        val thumbnail: BubbleImageView
+        val videoOverlay: android.view.View
+        if (ThreadChrome.RAMS_EV_GRID) {
+            val binding = MmsImagePreviewRamsBinding.bind(holder.itemView)
+            thumbnail = binding.thumbnail
+            videoOverlay = binding.video
+        } else {
+            val binding = MmsImagePreviewListItemBinding.bind(holder.itemView)
+            thumbnail = binding.thumbnail
+            videoOverlay = binding.video
+        }
+        videoOverlay.setVisible(part.isVideo())
         holder.itemView.setOnClickListener { clicks.onNext(part.id) }
 
-        binding.thumbnail.bubbleStyle = when {
-            !canGroupWithPrevious && canGroupWithNext -> if (message.isMe()) BubbleImageView.Style.OUT_FIRST else BubbleImageView.Style.IN_FIRST
-            canGroupWithPrevious && canGroupWithNext -> if (message.isMe()) BubbleImageView.Style.OUT_MIDDLE else BubbleImageView.Style.IN_MIDDLE
-            canGroupWithPrevious && !canGroupWithNext -> if (message.isMe()) BubbleImageView.Style.OUT_LAST else BubbleImageView.Style.IN_LAST
-            else -> BubbleImageView.Style.ONLY
+        if (!ThreadChrome.RAMS_EV_GRID) {
+            thumbnail.bubbleStyle = when {
+                !canGroupWithPrevious && canGroupWithNext -> if (message.isMe()) BubbleImageView.Style.OUT_FIRST else BubbleImageView.Style.IN_FIRST
+                canGroupWithPrevious && canGroupWithNext -> if (message.isMe()) BubbleImageView.Style.OUT_MIDDLE else BubbleImageView.Style.IN_MIDDLE
+                canGroupWithPrevious && !canGroupWithNext -> if (message.isMe()) BubbleImageView.Style.OUT_LAST else BubbleImageView.Style.IN_LAST
+                else -> BubbleImageView.Style.ONLY
+            }
         }
 
         tryOrNull(true) {
-            GlideApp.with(context).load(part.getUri()).fitCenter().into(binding.thumbnail)
+            GlideApp.with(context).load(part.getUri()).fitCenter().into(thumbnail)
         }
     }
 

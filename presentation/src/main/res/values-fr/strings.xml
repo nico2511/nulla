@@ -512,6 +512,15 @@
     <string name="thread_detected_call">Appeler</string>
     <string name="settings_on_device_detection_title">Détection sur l\u2019appareil</string>
     <string name="settings_on_device_detection_summary">Dates, lieux et codes restent sur le téléphone — rien n\u2019est envoyé en ligne.</string>
+    <string name="crash_banner_title">Nulla a planté · Copier le rapport</string>
+    <string name="crash_banner_copy">Copier</string>
+    <string name="crash_banner_share">Partager</string>
+    <string name="crash_banner_dismiss">Masquer</string>
+    <string name="crash_report_copied">Rapport copié</string>
+    <string name="about_crash_report_title">Rapport de plantage</string>
+    <string name="about_crash_report_summary">Copier ou partager le dernier journal local</string>
+    <string name="about_crash_report_empty">Aucun rapport de plantage sur cet appareil</string>
+    <string name="about_crash_report_dialog_message">Le dernier plantage est enregistré uniquement sur le téléphone. Copiez-le pour le support.</string>
     <string name="compose_sim_chip">SIM %1$d</string>
     <string name="compose_location_permission_denied">La permission de localisation est nécessaire pour insérer la position.</string>
     <string name="compose_location_inserted">Position insérée</string>

@@ -101,6 +101,7 @@ import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.BehaviorSubject
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
+import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
 import timber.log.Timber
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -210,7 +211,11 @@ class ComposeViewModel @Inject constructor(
             .mergeWith(initialConversation)
             .filter { it.isLoaded }
             .filter { conversation ->
-                conversation.isValid.also { if (!it) newState { copy(hasError = true) } }
+                if (conversation.isValid) return@filter true
+                val reason = "conversation_invalid id=${conversation.id} loaded=${conversation.isLoaded}"
+                NullaCrashReporter.recordComposeFinish(reason)
+                newState { copy(hasError = true, finishReason = reason) }
+                false
             }
             .subscribe(conversation::onNext)
 
@@ -399,7 +404,9 @@ class ComposeViewModel @Inject constructor(
                     // If there's no contacts already selected, and the user cancelled the contact
                     // selection, close the activity
                     if (hashmap.isEmpty() && chips.isEmpty()) {
-                        newState { copy(hasError = true) }
+                        val reason = "compose_no_recipients"
+                        NullaCrashReporter.recordComposeFinish(reason)
+                        newState { copy(hasError = true, finishReason = reason) }
                     }
                     // Filter out any numbers that are already selected
                     hashmap.filter { (address) ->
@@ -1403,7 +1410,11 @@ class ComposeViewModel @Inject constructor(
                     when {
                         state.selectedMessages > 0 -> view.clearSelection()
                         state.reply != null -> newState { copy(reply = null) }
-                        else -> newState { copy(hasError = true) }
+                        else -> {
+                            val reason = "compose_navigate_up"
+                            NullaCrashReporter.recordComposeFinish(reason)
+                            newState { copy(hasError = true, finishReason = reason) }
+                        }
                     }
                 }
                 .autoDisposable(view.scope())

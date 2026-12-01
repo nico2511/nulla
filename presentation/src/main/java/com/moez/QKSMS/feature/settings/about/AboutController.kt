@@ -18,9 +18,13 @@
  */
 package dev.octoshrimpy.quik.feature.settings.about
 
+import android.content.Intent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
 import com.bluelinelabs.conductor.RouterTransaction
 import com.jakewharton.rxbinding2.view.clicks
 import dev.octoshrimpy.quik.BuildConfig
@@ -71,6 +75,29 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
                 .pushChangeHandler(QkChangeHandler())
                 .popChangeHandler(QkChangeHandler())
         )
+    }
+
+    override fun showCrashReport() {
+        val act = activity ?: return
+        val hasReport = NullaCrashReporter.latestReportText(act) != null
+        if (!hasReport) {
+            Toast.makeText(act, R.string.about_crash_report_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(act)
+            .setTitle(R.string.about_crash_report_title)
+            .setMessage(R.string.about_crash_report_dialog_message)
+            .setPositiveButton(R.string.crash_banner_copy) { _, _ ->
+                if (NullaCrashReporter.copyLatestReport(act)) {
+                    Toast.makeText(act, R.string.crash_report_copied, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNeutralButton(R.string.crash_banner_share) { _, _ ->
+                val share = NullaCrashReporter.shareLatestReportIntent(act) ?: return@setNeutralButton
+                act.startActivity(Intent.createChooser(share, act.getString(R.string.crash_banner_share)))
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
 }

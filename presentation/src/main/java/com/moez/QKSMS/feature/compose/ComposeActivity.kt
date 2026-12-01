@@ -92,6 +92,7 @@ import dev.octoshrimpy.quik.extensions.mapNotNull
 import dev.octoshrimpy.quik.feature.camerapill.CameraPillActivityDelegate
 import dev.octoshrimpy.quik.feature.compose.editing.ChipsAdapter
 import dev.octoshrimpy.quik.feature.contacts.ContactsActivity
+import timber.log.Timber
 import dev.octoshrimpy.quik.model.Attachment
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.model.Recipient
@@ -570,6 +571,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
     override fun render(state: ComposeState) {
         if (state.hasError) {
+            state.finishReason?.let { dev.octoshrimpy.quik.common.crash.NullaCrashReporter.recordComposeFinish(it) }
             finish()
             return
         }
@@ -663,7 +665,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.loading.setVisible(state.loading)
 
         latestMemoryCapsules = state.memoryCapsules
-        memoryBinder.bind(binding.conversationMemory, state.memoryCapsules)
+        runCatching { memoryBinder.bind(binding.conversationMemory, state.memoryCapsules) }
+            .onFailure { Timber.w(it, "memory strip bind failed") }
 
         val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
         val composeChips = binding.composeContextChips
@@ -684,7 +687,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             )
         }
 
-        messageAdapter.threadDetections = state.threadDetections
+        runCatching { messageAdapter.threadDetections = state.threadDetections }
+            .onFailure { Timber.w(it, "threadDetections update failed") }
 
         binding.sendAsGroup.setVisible(state.recipientCount > 1)
         binding.sendAsGroupSwitch.isChecked = state.sendAsGroup

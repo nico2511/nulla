@@ -21,6 +21,7 @@ import dev.octoshrimpy.quik.model.ondevice.ActionLabel
 import dev.octoshrimpy.quik.model.ondevice.OnDeviceDetectionEngine
 import dev.octoshrimpy.quik.model.ondevice.TapAction
 import dev.octoshrimpy.quik.model.ondevice.ThreadCard
+import timber.log.Timber
 import javax.inject.Inject
 
 class ThreadDetectedCardBinder @Inject constructor(
@@ -29,6 +30,14 @@ class ThreadDetectedCardBinder @Inject constructor(
 ) {
 
     fun bind(slot: ThreadDetectedCardRamsBinding, card: ThreadCard?) {
+        runCatching { bindInternal(slot, card) }.onFailure { error ->
+            Timber.w(error, "thread detected card bind failed")
+            slot.root.isVisible = false
+            slot.detectedActions.removeAllViews()
+        }
+    }
+
+    private fun bindInternal(slot: ThreadDetectedCardRamsBinding, card: ThreadCard?) {
         if (card == null) {
             slot.root.isVisible = false
             slot.detectedActions.removeAllViews()
@@ -45,7 +54,10 @@ class ThreadDetectedCardBinder @Inject constructor(
             chip.text = labelFor(action.labelResKey, card)
             if (action.highlight) {
                 chip.setBackgroundResource(R.drawable.rams_compose_ctx_chip_hl)
-                chip.setTextColor(context.getColor(R.color.accent))
+                chip.setTextColor(
+                    runCatching { context.getColor(R.color.accent) }
+                        .getOrElse { context.getColor(android.R.color.holo_orange_dark) },
+                )
             }
             chip.setOnClickListener {
                 dispatch(action.action, card, action.payload)

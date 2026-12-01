@@ -35,6 +35,8 @@ data class ReplyTarget(
 
 data class ComposeState(
     val hasError: Boolean = false,
+    /** Journalisé localement avant [ComposeActivity.finish] (pas un crash JVM). */
+    val finishReason: String? = null,
     val editingMode: Boolean = false,
     val threadId: Long = 0,
     val selectedChips: List<Recipient> = ArrayList(),

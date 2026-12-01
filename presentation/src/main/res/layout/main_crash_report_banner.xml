@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/rams_detected_card_bg"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp">
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/crashBannerTitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="@font/inter_medium"
+        android:text="@string/crash_banner_title"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="12.5sp" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/crashBannerCopy"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:fontFamily="@font/inter_medium"
+        android:padding="8dp"
+        android:text="@string/crash_banner_copy"
+        android:textColor="@color/accent"
+        android:textSize="12sp" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/crashBannerShare"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:fontFamily="@font/inter_medium"
+        android:padding="8dp"
+        android:text="@string/crash_banner_share"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/crashBannerDismiss"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:fontFamily="@font/inter_medium"
+        android:padding="8dp"
+        android:text="@string/crash_banner_dismiss"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp" />
+</LinearLayout>
