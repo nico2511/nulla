@@ -628,8 +628,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val showAvatar = recipient != null && !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
         binding.toolbarAvatar.setVisible(showAvatar)
         if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)
-        val automaticSender = !state.editingMode && state.validRecipientNumbers == 0
-        binding.composeBar.setVisible(!state.loading && !automaticSender)
+        binding.composeBar.setVisible(!state.loading)
 
         // Don't set the adapters unless needed
         if (state.editingMode && binding.chips.adapter == null) binding.chips.adapter = chipsAdapter
@@ -832,7 +831,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         // if not in editing mode, and there are no non-me participants that can be sent to,
         // hide controls that allow constructing a reply and inform user no valid recipients
-        if (automaticSender) {
+        if (!state.editingMode && state.validRecipientNumbers == 0) {
+            binding.composeBar.visibility = View.GONE
             binding.sim.visibility = View.GONE
             binding.recordAudioMsg.visibility = View.GONE
             binding.noValidRecipients.visibility = View.VISIBLE
@@ -851,8 +851,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             }
         } else {
             binding.noValidRecipients.visibility = View.GONE
-            binding.composeInputTray.isVisible = !state.loading
-            binding.composeContextChips.root.isVisible = showComposeShortcuts
+            binding.composeInputTray.isVisible = true
             ConstraintSet().apply {
                 clone(binding.contentView)
                 connect(
