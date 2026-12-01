@@ -678,8 +678,13 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         composeChips.composeChipAgenda.setVisible(showComposeShortcuts && agendaLabel != null)
         if (agendaLabel != null) {
             composeChips.composeChipAgendaLabel.text = agendaLabel
-            composeChips.composeChipAgenda.setBackgroundResource(R.drawable.rams_compose_ctx_chip_hl)
+            composeChips.composeChipAgenda.setBackgroundResource(
+                if (state.agendaChipHighlighted) R.drawable.rams_compose_ctx_chip_hl
+                else R.drawable.rams_compose_ctx_chip,
+            )
         }
+
+        messageAdapter.threadDetections = state.threadDetections
 
         binding.sendAsGroup.setVisible(state.recipientCount > 1)
         binding.sendAsGroupSwitch.isChecked = state.sendAsGroup

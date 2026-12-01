@@ -66,6 +66,13 @@
     <string name="compose_chip_later">Later</string>
     <string name="compose_chip_position">Location</string>
     <string name="compose_chip_agenda">%1$s → Calendar</string>
+    <string name="thread_detected_on_device">Detected on device</string>
+    <string name="thread_detected_add_agenda">Add %1$s</string>
+    <string name="thread_detected_itinerary">Directions</string>
+    <string name="thread_detected_copy">Copy</string>
+    <string name="thread_detected_call">Call</string>
+    <string name="settings_on_device_detection_title">On-device detection</string>
+    <string name="settings_on_device_detection_summary">Dates, places, and codes stay on your phone — nothing is sent online.</string>
     <string name="compose_sim_chip">SIM %1$d</string>
     <string name="compose_location_permission_denied">Location permission is required to insert your position.</string>
     <string name="compose_location_inserted">Location inserted</string>

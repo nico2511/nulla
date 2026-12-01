@@ -505,6 +505,13 @@
     <string name="compose_chip_later">Plus tard</string>
     <string name="compose_chip_position">Position</string>
     <string name="compose_chip_agenda">%1$s → Agenda</string>
+    <string name="thread_detected_on_device">Détecté sur l\u2019appareil</string>
+    <string name="thread_detected_add_agenda">Ajouter %1$s</string>
+    <string name="thread_detected_itinerary">Itinéraire</string>
+    <string name="thread_detected_copy">Copier</string>
+    <string name="thread_detected_call">Appeler</string>
+    <string name="settings_on_device_detection_title">Détection sur l\u2019appareil</string>
+    <string name="settings_on_device_detection_summary">Dates, lieux et codes restent sur le téléphone — rien n\u2019est envoyé en ligne.</string>
     <string name="compose_sim_chip">SIM %1$d</string>
     <string name="compose_location_permission_denied">La permission de localisation est nécessaire pour insérer la position.</string>
     <string name="compose_location_inserted">Position insérée</string>

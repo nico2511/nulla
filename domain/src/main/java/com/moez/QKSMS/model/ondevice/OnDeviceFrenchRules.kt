@@ -1,0 +1,416 @@
+/*
+ * Copyright (C) 2026 nico2511
+ */
+package dev.octoshrimpy.quik.model.ondevice
+
+import dev.octoshrimpy.quik.model.MaintenantPolicy
+import java.util.Calendar
+import java.util.Locale
+import java.util.regex.Pattern
+
+/**
+ * Règles heuristiques FR pour compléter TextClassifier (hors réseau).
+ */
+object OnDeviceFrenchRules {
+
+    private val FR = Locale.FRANCE
+
+    private val PRICE_EUR = Pattern.compile("(?i)\\b\\d{1,4}\\s*€")
+    private val DELIVERY_TIME = Pattern.compile("(?i)(livré|livraison|délai|en\\s+)(?:en\\s+)?\\d{1,2}\\s*h\\b")
+    private val ORDER_NEAR_HOUR = Pattern.compile("(?i)(commande|n°|ref|réf|#)\\s*\\d*\\s*\\d{1,2}\\s*h")
+
+    private val DIGICODE = Pattern.compile(
+        "(?i)(?:digicode|code d['']accès|code d accès|code porte|interphone)" +
+            "\\s*[:\\-]?\\s*([A-Za-z0-9#]{3,12})",
+    )
+    private val DIGICODE_SHORT = Pattern.compile("(?i)\\bdigicode\\s+([A-Za-z0-9#]{3,12})\\b")
+
+    private val HTTP_URL = Pattern.compile("(?i)\\b(https?://[^\\s<>\"']+)")
+
+    private val TRACKING_AMAZON = Pattern.compile("\\b\\d{3}-\\d{7}-\\d{7}\\b")
+    private val TRACKING_LAPOSTE = Pattern.compile("\\b[A-Z]{2}\\d{9}[A-Z]{2}\\b")
+    private val TRACKING_NUM = Pattern.compile(
+        "(?i)(?:suivi|colis|tracking|expédition)\\s*(?:n°|#|:)?\\s*([A-Z0-9\\-]{10,20})",
+    )
+
+    private val FR_PHONE = Pattern.compile(
+        "(?<!\\d)(?:(?:\\+33|0033)\\s*|0)\\s*[1-9](?:[\\s.-]?\\d{2}){4}(?!\\d)",
+    )
+
+    private val STREET = Pattern.compile(
+        "(?i)\\b(\\d{1,4}\\s*(?:bis|ter)?\\s*(?:rue|avenue|av\\.?|bd|boulevard|allée|impasse|place|chem\\.?|chemin)" +
+            "\\s+[\\p{L}\\d'’\\- ]{3,45}(?:,\\s*\\d{5}\\s+[\\p{L}\\- ]{2,30})?)",
+    )
+
+    private val PLACE_PROP = Pattern.compile(
+        "(?i)\\b((?:au|à la|chez|à l')\\s+[\\p{Lu}][\\p{L}'’\\- ]{2,40})",
+    )
+
+    private val HOUR_SPACED = Regex("(?i)\\b(?:à\\s+)?(\\d{1,2})\\s*h(?:\\s*(\\d{1,2}))?\\b")
+    private val HOUR_COMPACT = Regex("(?i)\\b(\\d{1,2})h(\\d{2})\\b")
+    private val HOUR_H_ONLY = Regex("(?i)\\b(\\d{1,2})h\\b")
+    private val HOUR_COLON = Regex("(?i)\\b(\\d{1,2}):(\\d{2})\\b")
+
+    private val DATE_SLASH = Pattern.compile("\\b\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?\\b")
+    private val DATE_LE_JOUR = Pattern.compile(
+        "(?i)\\ble\\s+\\d{1,2}\\s+(?:janv|févr|fevr|mars|avr|mai|juin|juil|août|aout|sept|oct|nov|déc|decembre|décembre)",
+    )
+    private val WEEKDAY = Pattern.compile(
+        "(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\b",
+    )
+    private val RDV_HINT = Pattern.compile("(?i)\\b(rdv|rendez-vous|retrouv|consultation|doctolib)\\b")
+    private val MIDI = Pattern.compile("(?i)\\b(à\\s+)?midi\\b")
+
+    fun detect(text: String, referenceTimeMillis: Long = System.currentTimeMillis()): List<DetectionEntity> {
+        if (text.isBlank()) return emptyList()
+        val entities = mutableListOf<DetectionEntity>()
+
+        extractDigicode(text)?.let(entities::add)
+        extractOtp(text)?.let(entities::add)
+        extractTracking(text)?.let(entities::add)
+        extractAddress(text)?.let(entities::add)
+        extractAppointment(text, referenceTimeMillis)?.let(entities::add)
+        extractPhone(text)?.let(entities::add)
+        extractLink(text)?.let(entities::add)
+
+        return entities
+            .distinctBy { it.kind to it.copyPayload }
+            .sortedByDescending { it.score }
+    }
+
+    private fun hasDateHint(text: String): Boolean {
+        val lower = text.lowercase(FR)
+        if (lower.contains("après-demain") || lower.contains("après demain")) return true
+        if (lower.contains("demain")) return true
+        if (lower.contains("aujourd'hui") || lower.contains("ce soir") || lower.contains("ce matin")) return true
+        if (WEEKDAY.matcher(text).find()) return true
+        if (DATE_SLASH.matcher(text).find()) return true
+        if (DATE_LE_JOUR.matcher(text).find()) return true
+        return false
+    }
+
+    private fun parseHour(text: String): Pair<Int, Int>? {
+        val attempts = listOf(
+            HOUR_SPACED to { m: MatchResult -> m.groupValues[1].toInt() to (m.groupValues[2].toIntOrNull() ?: 0) },
+            HOUR_COMPACT to { m: MatchResult -> m.groupValues[1].toInt() to m.groupValues[2].toInt() },
+            HOUR_H_ONLY to { m: MatchResult -> m.groupValues[1].toInt() to 0 },
+            HOUR_COLON to { m: MatchResult -> m.groupValues[1].toInt() to m.groupValues[2].toInt() },
+        )
+        for ((regex, map) in attempts) {
+            val match = regex.find(text) ?: continue
+            if (hourBlocked(text, match.range.first, match.range.last + 1)) continue
+            return map(match)
+        }
+        return null
+    }
+
+    private fun hourBlocked(text: String, start: Int, end: Int): Boolean {
+        val ctx = text.substring((start - 28).coerceAtLeast(0), (end + 8).coerceAtMost(text.length))
+        if (ctx.contains('€')) return true
+        if (DELIVERY_TIME.matcher(ctx).find()) return true
+        if (ORDER_NEAR_HOUR.matcher(ctx).find()) return true
+        if (PRICE_EUR.matcher(ctx).find()) return true
+        return false
+    }
+
+    private fun extractDigicode(text: String): DetectionEntity? {
+        for (pattern in listOf(DIGICODE, DIGICODE_SHORT)) {
+            val m = pattern.matcher(text)
+            if (m.find()) {
+                val code = m.group(1)?.trim().orEmpty()
+                if (code.isNotEmpty()) {
+                    return entity(
+                        kind = Kind.DIGICODE,
+                        key = "digicode",
+                        display = code,
+                        copy = code,
+                        showInThread = true,
+                        score = 90,
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun extractOtp(text: String): DetectionEntity? {
+        if (!MaintenantPolicy.containsOtpCode(text)) return null
+        val digits = Regex("\\d{4,8}").findAll(text).map { it.value }.firstOrNull() ?: return null
+        return entity(
+            kind = Kind.OTP,
+            key = "code",
+            display = digits,
+            copy = digits,
+            showInThread = true,
+            score = 85,
+        )
+    }
+
+    private fun extractTracking(text: String): DetectionEntity? {
+        TRACKING_AMAZON.matcher(text).let { m ->
+            if (m.find()) {
+                val id = m.group()
+                return entity(Kind.TRACKING, "suivi", id, id, showInThread = false, score = 70)
+            }
+        }
+        TRACKING_LAPOSTE.matcher(text).let { m ->
+            if (m.find()) {
+                val id = m.group()
+                return entity(Kind.TRACKING, "suivi", id, id, showInThread = false, score = 70)
+            }
+        }
+        TRACKING_NUM.matcher(text).let { m ->
+            if (m.find()) {
+                val id = m.group(1)?.trim().orEmpty()
+                if (id.length >= 10) {
+                    return entity(Kind.TRACKING, "suivi", id, id, showInThread = false, score = 65)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun extractAddress(text: String): DetectionEntity? {
+        STREET.matcher(text).let { m ->
+            if (m.find()) {
+                val addr = m.group(1)?.trim().orEmpty()
+                if (addr.length >= 8) {
+                    return entity(
+                        kind = Kind.ADDRESS,
+                        key = "adresse",
+                        display = addr,
+                        copy = addr,
+                        geo = addr,
+                        showInThread = true,
+                        score = 75,
+                    )
+                }
+            }
+        }
+        PLACE_PROP.matcher(text).let { m ->
+            if (m.find() && !text.contains("rdv", ignoreCase = true)) {
+                val place = m.group(1)?.trim().orEmpty()
+                if (place.length >= 5) {
+                    return entity(
+                        kind = Kind.ADDRESS,
+                        key = "lieu",
+                        display = place,
+                        copy = place,
+                        geo = place,
+                        showInThread = false,
+                        score = 55,
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun extractAppointment(text: String, refMillis: Long): DetectionEntity? {
+        val hasDate = hasDateHint(text) || RDV_HINT.matcher(text).find()
+        if (!hasDate && !MIDI.matcher(text).find()) return null
+
+        val parsedHour = parseHour(text)
+        var hour = -1
+        var minute = 0
+        if (parsedHour != null) {
+            hour = parsedHour.first
+            minute = parsedHour.second
+        } else if (MIDI.matcher(text).find()) {
+            hour = 12
+            minute = 0
+        } else if (!RDV_HINT.matcher(text).find()) {
+            return null
+        }
+
+        if (hour < 0) return null
+
+        val place = extractPlaceForRdv(text)
+        val dateLabel = dateLabel(text, refMillis)
+        val timeLabel = formatTimeLabel(hour, minute)
+        val value = when {
+            place.isNotBlank() -> "$timeLabel · $place"
+            else -> "$dateLabel · $timeLabel"
+        }
+        val startMs = resolveStartMillis(text, hour, minute, refMillis)
+        val title = place.ifBlank { "Rendez-vous" }
+
+        val subtitle = buildString {
+            append(dateLabel)
+            if (place.isNotBlank()) {
+                append(" · ")
+                append(place)
+            }
+        }
+        return entity(
+            kind = Kind.APPOINTMENT,
+            key = "rendez-vous",
+            display = value,
+            copy = value,
+            calendarStart = startMs,
+            calendarTitle = title,
+            geo = place.takeIf { it.isNotBlank() },
+            showInThread = true,
+            score = 100,
+            threadTimeLabel = timeLabel,
+            threadSubtitle = subtitle,
+        )
+    }
+
+    private fun extractMidiOnly(text: String, refMillis: Long): DetectionEntity? {
+        if (!MIDI.matcher(text).find() || !hasDateHint(text)) return null
+        val dateLabel = dateLabel(text, refMillis)
+        val startMs = resolveStartMillis(text, 12, 0, refMillis)
+        val place = extractPlaceForRdv(text)
+        val value = "$dateLabel · midi" + if (place.isNotBlank()) " · $place" else ""
+        val head = value.substringBefore(" · midi")
+        val subtitle = if (place.isNotBlank()) "$head · $place" else head
+        return entity(
+            kind = Kind.APPOINTMENT,
+            key = "rendez-vous",
+            display = value,
+            copy = value,
+            calendarStart = startMs,
+            calendarTitle = place.ifBlank { "Rendez-vous" },
+            geo = place.takeIf { it.isNotBlank() },
+            showInThread = true,
+            score = 95,
+            threadTimeLabel = "12:00",
+            threadSubtitle = subtitle,
+        )
+    }
+
+    private fun extractPhone(text: String): DetectionEntity? {
+        FR_PHONE.matcher(text).let { m ->
+            if (m.find()) {
+                val raw = m.group().replace("\\s".toRegex(), "")
+                val uri = when {
+                    raw.startsWith("+") -> raw
+                    raw.startsWith("0") -> "+33${raw.drop(1)}"
+                    else -> raw
+                }
+                return entity(
+                    kind = Kind.PHONE,
+                    key = "téléphone",
+                    display = m.group().trim(),
+                    copy = m.group().trim(),
+                    phone = "tel:$uri",
+                    showInThread = false,
+                    score = 50,
+                )
+            }
+        }
+        return null
+    }
+
+    private fun extractLink(text: String): DetectionEntity? {
+        HTTP_URL.matcher(text).let { m ->
+            if (!m.find()) return null
+            val url = m.group(1)?.trimEnd('.', ',', ';', ')').orEmpty()
+            if (url.isEmpty()) return null
+            val host = runCatching { java.net.URI(url).host?.removePrefix("www.").orEmpty() }.getOrDefault("")
+            return entity(
+                kind = Kind.LINK,
+                key = "lien",
+                display = host.ifBlank { url },
+                copy = url,
+                link = url,
+                showInThread = false,
+                score = 40,
+            )
+        }
+        return null
+    }
+
+    private fun extractPlaceForRdv(text: String): String {
+        PLACE_PROP.matcher(text).let { m ->
+            if (m.find()) return m.group(1)?.trim().orEmpty()
+        }
+        STREET.matcher(text).let { m ->
+            if (m.find()) return m.group(1)?.trim().orEmpty()
+        }
+        return ""
+    }
+
+    private fun dateLabel(text: String, refMillis: Long): String {
+        val lower = text.lowercase(FR)
+        return when {
+            lower.contains("après-demain") || lower.contains("après demain") -> "Après-demain"
+            lower.contains("demain") -> "Demain"
+            lower.contains("aujourd'hui") || lower.contains("ce soir") || lower.contains("ce matin") -> "Aujourd'hui"
+            Regex("(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\b").find(text) != null ->
+                Regex("(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\b")
+                    .find(text)!!.value.replaceFirstChar { it.titlecase(FR) }
+            else -> "Prochain"
+        }
+    }
+
+    private fun formatTimeLabel(hour: Int, minute: Int): String {
+        return String.format(Locale.US, "%d:%02d", hour.coerceIn(0, 23), minute.coerceIn(0, 59))
+    }
+
+    private fun resolveStartMillis(text: String, hour: Int, minute: Int, ref: Long): Long {
+        val cal = Calendar.getInstance(FR).apply { timeInMillis = ref }
+        val lower = text.lowercase(FR)
+        when {
+            lower.contains("après-demain") || lower.contains("après demain") -> cal.add(Calendar.DAY_OF_YEAR, 2)
+            lower.contains("demain") -> cal.add(Calendar.DAY_OF_YEAR, 1)
+            Regex("(?i)\\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\\b").find(text) != null -> {
+                val target = weekdayFrom(text)
+                if (target >= 0) {
+                    var diff = target - cal.get(Calendar.DAY_OF_WEEK)
+                    if (diff <= 0) diff += 7
+                    cal.add(Calendar.DAY_OF_YEAR, diff)
+                }
+            }
+        }
+        cal.set(Calendar.HOUR_OF_DAY, hour.coerceIn(0, 23))
+        cal.set(Calendar.MINUTE, minute.coerceIn(0, 59))
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
+    }
+
+    private fun weekdayFrom(text: String): Int {
+        return when {
+            text.contains("dimanche", ignoreCase = true) -> Calendar.SUNDAY
+            text.contains("lundi", ignoreCase = true) -> Calendar.MONDAY
+            text.contains("mardi", ignoreCase = true) -> Calendar.TUESDAY
+            text.contains("mercredi", ignoreCase = true) -> Calendar.WEDNESDAY
+            text.contains("jeudi", ignoreCase = true) -> Calendar.THURSDAY
+            text.contains("vendredi", ignoreCase = true) -> Calendar.FRIDAY
+            text.contains("samedi", ignoreCase = true) -> Calendar.SATURDAY
+            else -> -1
+        }
+    }
+
+    private fun entity(
+        kind: Kind,
+        key: String,
+        display: String,
+        copy: String,
+        calendarStart: Long? = null,
+        calendarTitle: String? = null,
+        geo: String? = null,
+        phone: String? = null,
+        link: String? = null,
+        showInThread: Boolean,
+        score: Int,
+        threadTimeLabel: String? = null,
+        threadSubtitle: String? = null,
+    ): DetectionEntity = DetectionEntity(
+        kind = kind,
+        labelKey = key,
+        displayValue = display,
+        copyPayload = copy,
+        calendarStartMillis = calendarStart,
+        calendarTitle = calendarTitle,
+        geoQuery = geo,
+        phoneUri = phone,
+        linkUrl = link,
+        showInThread = showInThread,
+        score = score,
+        threadTimeLabel = threadTimeLabel,
+        threadSubtitle = threadSubtitle,
+    )
+}

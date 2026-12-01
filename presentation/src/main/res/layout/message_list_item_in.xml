@@ -328,6 +328,13 @@
 
         </LinearLayout>
 
+        <include
+            android:id="@+id/detectedCard"
+            layout="@layout/thread_detected_card_rams"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp" />
+
             </LinearLayout>
         </LinearLayout>
 

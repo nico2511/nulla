@@ -51,14 +51,19 @@ class ConversationMemoryBinder @Inject constructor(
             capsuleBinding.memoryKey.setTextColor(keyInk)
             capsuleBinding.memoryValue.setTextColor(valueInk)
             capsuleBinding.memoryValue.text = when (capsule.kind) {
-                ConversationMemoryExtractor.Kind.DIGICODE ->
-                    capsule.valueText
-                ConversationMemoryExtractor.Kind.RENDEZ_VOUS ->
-                    capsule.valueText
-                ConversationMemoryExtractor.Kind.MMS -> capsule.valueText
-                ConversationMemoryExtractor.Kind.LIEN -> capsule.valueText
+                ConversationMemoryExtractor.Kind.DIGICODE,
+                ConversationMemoryExtractor.Kind.CODE,
+                -> capsule.valueText
+                ConversationMemoryExtractor.Kind.RENDEZ_VOUS,
+                ConversationMemoryExtractor.Kind.ADRESSE,
+                ConversationMemoryExtractor.Kind.MMS,
+                ConversationMemoryExtractor.Kind.LIEN,
+                ConversationMemoryExtractor.Kind.TELEPHONE,
+                -> capsule.valueText
             }
-            if (capsule.kind == ConversationMemoryExtractor.Kind.DIGICODE) {
+            if (capsule.kind == ConversationMemoryExtractor.Kind.DIGICODE ||
+                capsule.kind == ConversationMemoryExtractor.Kind.CODE
+            ) {
                 capsuleBinding.memoryValue.typeface =
                     ResourcesCompat.getFont(context, R.font.space_mono_bold)
             }
@@ -66,7 +71,9 @@ class ConversationMemoryBinder @Inject constructor(
                 when (capsule.tapAction) {
                     ConversationMemoryExtractor.TapAction.COPY -> copy(capsule.copyPayload)
                     ConversationMemoryExtractor.TapAction.OPEN_CALENDAR -> openCalendar(capsule)
-                    ConversationMemoryExtractor.TapAction.OPEN_LINK -> openLink(capsule.copyPayload)
+                    ConversationMemoryExtractor.TapAction.OPEN_LINK -> openLink(capsule.linkUrl ?: capsule.copyPayload)
+                    ConversationMemoryExtractor.TapAction.OPEN_MAPS -> openMaps(capsule.geoQuery ?: capsule.copyPayload)
+                    ConversationMemoryExtractor.TapAction.DIAL -> dial(capsule.phoneUri ?: "tel:${capsule.copyPayload}")
                 }
             }
             strip.memoryCapsuleRow.addView(
@@ -97,6 +104,26 @@ class ConversationMemoryBinder @Inject constructor(
             context.startActivity(intent)
         } catch (_: Exception) {
             copy(url)
+        }
+    }
+
+    private fun openMaps(query: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=${Uri.encode(query)}"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            copy(query)
+        }
+    }
+
+    private fun dial(uri: String) {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse(uri))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            copy(uri.removePrefix("tel:"))
         }
     }
 
