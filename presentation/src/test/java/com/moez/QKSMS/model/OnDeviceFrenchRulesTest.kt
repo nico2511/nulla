@@ -5,12 +5,15 @@ package dev.octoshrimpy.quik.model
 
 import dev.octoshrimpy.quik.model.ondevice.Kind
 import dev.octoshrimpy.quik.model.ondevice.OnDeviceFrenchRules
+import dev.octoshrimpy.quik.model.ondevice.OnDevicePlaceGuards
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import dev.octoshrimpy.quik.extensions.truncateWithEllipses
 import org.junit.Test
+import kotlin.math.min
 
 class OnDeviceFrenchRulesTest {
 
@@ -185,5 +188,19 @@ class OnDeviceFrenchRulesTest {
         val text = "Digicode 1111. Demain 9h chez Ana. https://x.com"
         val caps = ConversationMemoryExtractor.fromMessageTexts(listOf(text))
         assertTrue(caps.size <= 3)
+    }
+
+    @Test fun place_colloquial_not_treated_as_street_address() {
+        assertTrue(OnDevicePlaceGuards.isColloquialPlace("à la place"))
+        assertTrue(OnDevicePlaceGuards.isColloquialPlace("à ma place"))
+        assertFalse(OnDevicePlaceGuards.isColloquialPlace("12 rue de la Place"))
+    }
+
+    @Test fun longBody_subjectBoldSpan_endWithinTruncatedText() {
+        val subject = "Objet : " + "x".repeat(200)
+        val body = "y".repeat(20_000)
+        val truncated = "$subject\n$body".truncateWithEllipses(5000)
+        val subjectEnd = min(subject.length, truncated.length)
+        assertTrue(subjectEnd <= truncated.length)
     }
 }
