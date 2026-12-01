@@ -160,7 +160,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginBottom="8dp"
-                android:background="?android:attr/divider" />
+                android:background="@color/ramsBorder" />
 
             <dev.octoshrimpy.quik.common.widget.PreferenceView
                 android:id="@+id/themes"

@@ -326,6 +326,24 @@ class MainActivity : QkThemedActivity(), MainView {
             findItem(R.id.rename)?.isVisible = selectedConversations == 1
             findItem(R.id.move_to_people)?.isVisible = moveToPeople
             findItem(R.id.move_to_services)?.isVisible = moveToServices
+            val selectionIconTint = resolveThemeColor(android.R.attr.textColorPrimary)
+            sequenceOf(
+                R.id.select_all,
+                R.id.archive,
+                R.id.unarchive,
+                R.id.delete,
+                R.id.add,
+                R.id.pin,
+                R.id.unpin,
+                R.id.read,
+                R.id.unread,
+                R.id.block,
+                R.id.rename,
+                R.id.move_to_people,
+                R.id.move_to_services,
+            ).forEach { id ->
+                findItem(id)?.icon?.mutate()?.setTint(selectionIconTint)
+            }
         }
 
         binding.drawer.rateLayout.setVisible(state.showRating)

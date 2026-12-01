@@ -23,6 +23,7 @@ import android.content.DialogInterface
 import android.view.LayoutInflater
 import androidx.appcompat.app.AlertDialog
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.util.EdgeToEdge
 import dev.octoshrimpy.quik.databinding.TextInputDialogBinding
 
 class TextInputDialog(context: Activity, hint: String, listener: (String) -> Unit) : AlertDialog(context) {
@@ -33,6 +34,7 @@ class TextInputDialog(context: Activity, hint: String, listener: (String) -> Uni
         layout.field.hint = hint
 
         setView(layout.root)
+        EdgeToEdge.applyDialogImeInsets(this)
         setButton(DialogInterface.BUTTON_NEUTRAL, context.getString(R.string.button_cancel)) { _, _ -> }
         setButton(DialogInterface.BUTTON_NEGATIVE, context.getString(R.string.button_delete)) { _, _ -> listener("") }
         setButton(DialogInterface.BUTTON_POSITIVE, context.getString(R.string.button_save)) { _, _ ->

@@ -6,6 +6,7 @@
 package dev.octoshrimpy.quik.common.util
 
 import android.app.Activity
+import androidx.appcompat.app.AlertDialog
 import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
@@ -135,6 +136,22 @@ object EdgeToEdge {
             insets
         }
         ViewCompat.requestApplyInsets(drawer)
+    }
+
+    fun applyDialogImeInsets(dialog: AlertDialog) {
+        dialog.setOnShowListener {
+            val window = dialog.window ?: return@setOnShowListener
+            val decor = window.decorView
+            val density = decor.resources.displayMetrics.density
+            val base = (8 * density).toInt()
+            ViewCompat.setOnApplyWindowInsetsListener(decor) { v, insets ->
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                v.updatePadding(bottom = base + max(nav, ime))
+                insets
+            }
+            ViewCompat.requestApplyInsets(decor)
+        }
     }
 
     private fun isNightConfiguration(activity: Activity): Boolean {

@@ -399,7 +399,7 @@
     <string name="qksms_plus_more_title">More</string>
     <string name="qksms_plus_more_summary">Nulla is under active development, and your purchase will include all future Nulla Pro features!</string>
     <string name="title_qksms_plus">Nulla Pro</string>
-    <string name="drawer_plus_banner_title" translatable="false">Nulla Pro</string>
+    <string name="drawer_plus_banner_title">Nulla Pro</string>
     <string name="drawer_plus_banner_summary">Custom accents, reply quotes, and more</string>
     <string name="settings_pro_title">Nulla Pro</string>
     <string name="settings_pro_price">One-time purchase</string>

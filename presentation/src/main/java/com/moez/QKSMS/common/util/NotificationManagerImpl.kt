@@ -31,7 +31,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import dev.octoshrimpy.quik.model.NotificationAccentPolicy
 import dev.octoshrimpy.quik.theme.NotificationRamsStyle
+import dev.octoshrimpy.quik.util.ProBillingHook
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
@@ -75,8 +77,24 @@ class NotificationManagerImpl @Inject constructor(
     private val permissions: PermissionManager,
     private val phoneNumberUtils: PhoneNumberUtils,
     private val contactRepo: ContactRepository,
-    private val shortcutManager: ShortcutManager
+    private val shortcutManager: ShortcutManager,
+    private val proBillingHook: ProBillingHook,
 ) : dev.octoshrimpy.quik.manager.NotificationManager {
+
+    private fun notificationAccentForThread(threadId: Long): Int {
+        val lastRecipient = conversationRepo.getConversation(threadId)?.recipients?.firstOrNull()
+        val threadAccent = if (lastRecipient != null) {
+            colors.theme(lastRecipient).theme
+        } else {
+            colors.theme().theme
+        }
+        return NotificationAccentPolicy.resolveAccentColor(
+            defaultRamsAccent = NotificationRamsStyle.ACCENT_COLOR,
+            threadAccentColor = threadAccent,
+            enforcementEnabled = proBillingHook.enforcementEnabled,
+            proUnlocked = proBillingHook.isUnlocked(),
+        )
+    }
 
     companion object {
         const val DEFAULT_CHANNEL_ID = "notifications_default"
@@ -180,16 +198,17 @@ class NotificationManagerImpl @Inject constructor(
                     context.grantUriPermission("com.android.systemui", uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
 
+        val accent = notificationAccentForThread(threadId)
         val notification = NotificationCompat.Builder(context, getChannelIdForNotification(threadId))
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-                .setColor(NotificationRamsStyle.ACCENT_COLOR)
+                .setColor(accent)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setNumber(messages.size)
                 .setAutoCancel(true)
                 .setContentIntent(contentPI)
                 .setDeleteIntent(seenPI)
-                .setLights(NotificationRamsStyle.ACCENT_COLOR, 500, 2000)
+                .setLights(accent, 500, 2000)
                 .setWhen(conversation.lastMessage?.date ?: System.currentTimeMillis())
                 .setVibrate(if (prefs.vibration(threadId).get()) VIBRATE_PATTERN else longArrayOf(0))
 
@@ -440,17 +459,18 @@ class NotificationManagerImpl @Inject constructor(
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_NONE)
             .build()
 
+        val accent = notificationAccentForThread(threadId)
         val notification = NotificationCompat.Builder(context, getChannelIdForNotification(threadId))
                 .setContentTitle(context.getString(R.string.notification_message_failed_title))
                 .setContentText(context.getString(R.string.notification_message_failed_text, conversation.getTitle()))
                 .addAction(resendAction)
-                .setColor(NotificationRamsStyle.ACCENT_COLOR)
+                .setColor(accent)
                 .setPriority(NotificationManagerCompat.IMPORTANCE_MAX)
                 .setSmallIcon(R.drawable.ic_notification_failed)
                 .setAutoCancel(true)
                 .setContentIntent(contentPI)
                 .setSound(Uri.parse(prefs.ringtone(threadId).get()))
-                .setLights(NotificationRamsStyle.ACCENT_COLOR, 500, 2000)
+                .setLights(accent, 500, 2000)
                 .setVibrate(if (prefs.vibration(threadId).get()) VIBRATE_PATTERN else longArrayOf(0))
 
         notificationManager.notify(threadId.toInt() + 100000, notification.build())
