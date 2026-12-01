@@ -178,10 +178,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     override val speechRecogniserIntent by lazy { binding.speechToTextIcon.clicks() }
     override val shadeIntent by lazy { binding.shadeBackground.clicks() }
     override val recordAudioStartStopRecording: Subject<Boolean> = PublishSubject.create()
+    private val voiceRecordStartIntent: Subject<Unit> = PublishSubject.create()
     override val recordAnAudioMessage: Observable<Unit> by lazy {
-        Observable.merge(binding.recordAudioMsg.clicks(),
+        Observable.merge(
+            binding.recordAudioMsg.clicks(),
             binding.attachAnAudioMessageIcon.clicks(),
-            binding.attachAnAudioMessageLabel.clicks())
+            binding.attachAnAudioMessageLabel.clicks(),
+            voiceRecordStartIntent,
+        )
     }
     override val recordAudioAbort by lazy { binding.audioMsgAbort.clicks() }
     override val recordAudioAttach by lazy { binding.audioMsgAttach.clicks() }
@@ -194,6 +198,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
     private var seekBarUpdater: Disposable? = null
     private var selectionActive = false
+    private var lastSendSlotMic: Boolean? = null
+    private lateinit var voiceRecordTouch: ComposeVoiceRecordTouch
 
     private val viewModel by lazy { ViewModelProviders.of(this, viewModelFactory)[ComposeViewModel::class.java] }
 
@@ -331,6 +337,20 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.composeInputTray,
             binding.conversationMemory.root,
             binding.quoteBar,
+            binding.ramsVoiceRecordStrip,
+        )
+        voiceRecordTouch = ComposeVoiceRecordTouch(
+            send = binding.send,
+            cancelHint = binding.ramsVoiceRecordCancel,
+            onHoldStart = { voiceRecordStartIntent.onNext(Unit) },
+            onHoldEnd = { cancelled ->
+                if (cancelled) {
+                    binding.audioMsgAbort.performClick()
+                } else {
+                    binding.audioMsgAttach.performClick()
+                }
+            },
+            onTapHint = { makeToast(R.string.compose_vocal_hold_hint) },
         )
         messageAdapter.emptyView = binding.messagesEmpty
 
@@ -430,10 +450,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 .autoDisposable(scope())
                 .subscribe {
                     if (it) {
-                        binding.audioMsgDuration.base = SystemClock.elapsedRealtime()
+                        val base = SystemClock.elapsedRealtime()
+                        binding.audioMsgDuration.base = base
                         binding.audioMsgDuration.start()
+                        binding.ramsVoiceDuration.base = base
+                        binding.ramsVoiceDuration.start()
                     } else {
                         binding.audioMsgDuration.stop()
+                        binding.ramsVoiceDuration.stop()
                     }
                 }
 
@@ -693,12 +717,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             }
         }
 
-        // show or hide audio message recording panel and shade background
-        binding.audioMsgBackground.isVisible = state.audioMsgRecording
+        val ramsVoiceUi = ThreadChrome.RAMS_EV_GRID && state.audioMsgRecording
+        binding.ramsVoiceRecordStrip.isVisible = ramsVoiceUi
+        binding.audioMsgBackground.isVisible = state.audioMsgRecording && !ramsVoiceUi
 
         binding.counter.text = state.remaining
         binding.counter.setVisible(
             when {
+                state.audioMsgRecording -> false
                 ThreadChrome.RAMS_EV_GRID && showComposeShortcuts ->
                     state.remaining.isNotBlank()
                 else ->
@@ -714,6 +740,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         val showSend = state.canSend && !state.loading && state.scheduled == 0L
         val ramsReplyDock = ThreadChrome.RAMS_EV_GRID && showComposeShortcuts
+        val micSlot = ComposeSendSlotPolicy.showsMic(
+            ramsDock = ramsReplyDock,
+            canSend = showSend,
+            attachmentCount = state.attachments.size,
+            scheduledMillis = state.scheduled,
+        )
         if (ramsReplyDock) {
             if (showSend && binding.send.visibility != View.VISIBLE) {
                 binding.send.scaleX = 0.72f
@@ -721,10 +753,17 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
             }
             binding.send.visibility = View.VISIBLE
-            binding.send.isEnabled = showSend
-            binding.send.alpha = if (showSend) 1f else 0.42f
+            binding.send.isEnabled = showSend || micSlot
+            binding.send.alpha = if (showSend || micSlot) 1f else 0.42f
             binding.recordAudioMsg.isVisible = false
+            updateSendSlotIcon(micSlot)
+            voiceRecordTouch.setMicMode(micSlot)
+            binding.send.contentDescription = getString(
+                if (micSlot) R.string.compose_vocal_hold_cd else R.string.compose_send_cd,
+            )
         } else {
+            voiceRecordTouch.setMicMode(false)
+            lastSendSlotMic = null
             if (showSend && binding.send.visibility != View.VISIBLE) {
                 binding.send.scaleX = 0.72f
                 binding.send.scaleY = 0.72f
@@ -785,6 +824,24 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         } else {
             binding.speechToTextFrame.isVisible = false
         }
+    }
+
+    private fun updateSendSlotIcon(mic: Boolean) {
+        if (lastSendSlotMic == mic) return
+        val icon = if (mic) R.drawable.rams_ic_mic_stroke else R.drawable.ic_send_black_24dp
+        val ink = resolveThemeColor(R.attr.nullaBubbleOutgoingText)
+        if (lastSendSlotMic == null) {
+            binding.send.setImageResource(icon)
+            binding.send.setTint(ink)
+            lastSendSlotMic = mic
+            return
+        }
+        binding.send.animate().alpha(0f).setDuration(90).withEndAction {
+            binding.send.setImageResource(icon)
+            binding.send.setTint(ink)
+            binding.send.animate().alpha(1f).setDuration(90).start()
+        }.start()
+        lastSendSlotMic = mic
     }
 
     override fun clearSelection() = messageAdapter.clearSelection()

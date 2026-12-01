@@ -230,6 +230,52 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="@id/composeContextChips" />
 
+    <LinearLayout
+        android:id="@+id/ramsVoiceRecordStrip"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/rams_voice_record_strip_bg"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/messageBackground"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:visibility="visible">
+
+        <View
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:background="@color/accent" />
+
+        <Chronometer
+            android:id="@+id/ramsVoiceDuration"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:fontFamily="@font/space_mono"
+            android:format="0:%s"
+            android:textColor="?attr/nullaMemoryValueInk"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <dev.octoshrimpy.quik.common.widget.QkTextView
+            android:id="@+id/ramsVoiceRecordCancel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:fontFamily="@font/space_mono"
+            android:gravity="end"
+            android:text="@string/compose_vocal_slide_cancel"
+            android:textColor="@color/ramsTextMeta"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
     <View
         android:id="@+id/messageBackground"
         android:layout_width="0dp"
