@@ -29,15 +29,14 @@
 
     <FrameLayout
         android:id="@+id/speechToTextFrame"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginTop="4dp"
-        android:layout_marginEnd="12dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="2dp"
         android:background="@drawable/nulla_rams_outline"
         android:elevation="0dp"
         android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar"
+        app:layout_constraintBottom_toBottomOf="@id/attach"
+        app:layout_constraintStart_toEndOf="@id/attach"
         tools:visibility="visible">
 
         <ImageView
@@ -64,13 +63,14 @@
         android:id="@+id/messageList"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="0dp"
         android:background="@android:color/transparent"
+        android:clipToPadding="false"
         android:paddingStart="0dp"
         android:paddingTop="8dp"
         android:paddingEnd="16dp"
         app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        app:layout_constraintBottom_toTopOf="@id/messageBackground"
+        app:layout_constraintBottom_toTopOf="@id/composeInputTray"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/sendAsGroupBackground"
@@ -202,11 +202,11 @@
         android:id="@+id/composeDivider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="6dp"
         android:background="@color/ramsBorder"
         android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@id/messageBackground"
-        app:layout_goneMarginBottom="12dp" />
+        app:layout_constraintBottom_toTopOf="@id/composeContextChips"
+        app:layout_goneMarginBottom="4dp" />
 
     <include
         android:id="@+id/composeContextChips"
@@ -223,8 +223,8 @@
         android:layout_height="0dp"
         android:background="@drawable/rams_compose_tray"
         android:importantForAccessibility="no"
-        android:paddingTop="10dp"
-        android:paddingBottom="22dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="10dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -402,8 +402,8 @@
         android:minHeight="44dp"
         android:paddingStart="16dp"
         android:paddingTop="12dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="12dp"
+        android:paddingEnd="52dp"
+        android:paddingBottom="22dp"
         android:textColorHint="?android:attr/textColorTertiary"
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toStartOf="@id/sim"
@@ -441,18 +441,18 @@
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/counter"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="4dp"
+        android:layout_marginEnd="10dp"
+        android:layout_marginBottom="8dp"
         style="@style/TextStamp"
-        android:gravity="center"
+        android:gravity="end"
         android:letterSpacing="0.04"
         android:textColor="?android:attr/textColorSecondary"
-        app:layout_constraintBottom_toTopOf="@id/send"
-        app:layout_constraintEnd_toEndOf="@id/send"
-        app:layout_constraintStart_toStartOf="@id/send"
+        app:layout_constraintBottom_toBottomOf="@id/messageBackground"
+        app:layout_constraintEnd_toEndOf="@id/messageBackground"
         app:textSize="tertiary"
-        tools:text="108 / 2" />
+        tools:text="0/160" />
 
     <ImageView
         android:id="@+id/send"

@@ -325,8 +325,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.chips.itemAnimator = null
             binding.chips.layoutManager = FlexboxLayoutManager(this)
 
-            messageAdapter.autoScrollToStart(binding.messageList)
-            messageAdapter.emptyView = binding.messagesEmpty
+        messageAdapter.autoScrollToStart(binding.messageList)
+        ComposeDockScrollPolicy.attach(
+            binding.messageList,
+            binding.composeInputTray,
+            binding.conversationMemory.root,
+            binding.quoteBar,
+        )
+        messageAdapter.emptyView = binding.messagesEmpty
 
             binding.messageList.setHasFixedSize(true)
             binding.messageList.adapter = messageAdapter
@@ -638,6 +644,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
         val composeChips = binding.composeContextChips
         composeChips.root.setVisible(showComposeShortcuts)
+        binding.composeDivider.setVisible(showComposeShortcuts && ThreadChrome.RAMS_EV_GRID)
         val dualSim = subscriptionManager.activeSubscriptionInfoList.size > 1
         composeChips.composeChipSim.setVisible(showComposeShortcuts && dualSim && state.subscription != null)
         state.subscription?.simSlotIndex?.plus(1)?.let { slot ->
@@ -691,8 +698,13 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.counter.text = state.remaining
         binding.counter.setVisible(
-            state.remaining.isNotBlank() &&
-                (ThreadChrome.RAMS_EV_GRID || binding.message.text?.isNotBlank() == true),
+            when {
+                ThreadChrome.RAMS_EV_GRID && showComposeShortcuts ->
+                    state.remaining.isNotBlank()
+                else ->
+                    state.remaining.isNotBlank() &&
+                        binding.message.text?.isNotBlank() == true
+            },
         )
 
         val useSimChip = showComposeShortcuts && dualSim && state.subscription != null
@@ -700,16 +712,30 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.sim.contentDescription = getString(R.string.compose_sim_cd, state.subscription?.displayName)
         binding.simIndex.text = state.subscription?.simSlotIndex?.plus(1)?.toString()
 
-        // show either send, audio msg record, or sendScheduled button
         val showSend = state.canSend && !state.loading && state.scheduled == 0L
-        if (showSend && binding.send.visibility != View.VISIBLE) {
-            binding.send.scaleX = 0.72f
-            binding.send.scaleY = 0.72f
-            binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+        val ramsReplyDock = ThreadChrome.RAMS_EV_GRID && showComposeShortcuts
+        if (ramsReplyDock) {
+            if (showSend && binding.send.visibility != View.VISIBLE) {
+                binding.send.scaleX = 0.72f
+                binding.send.scaleY = 0.72f
+                binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+            }
+            binding.send.visibility = View.VISIBLE
+            binding.send.isEnabled = showSend
+            binding.send.alpha = if (showSend) 1f else 0.42f
+            binding.recordAudioMsg.isVisible = false
+        } else {
+            if (showSend && binding.send.visibility != View.VISIBLE) {
+                binding.send.scaleX = 0.72f
+                binding.send.scaleY = 0.72f
+                binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+            }
+            binding.send.visibility = if (showSend) View.VISIBLE else View.INVISIBLE
+            binding.recordAudioMsg.visibility =
+                if (state.canSend && !state.loading) View.INVISIBLE else View.VISIBLE
         }
-        binding.send.visibility = if (showSend) View.VISIBLE else View.INVISIBLE
-        binding.recordAudioMsg.visibility = if (state.canSend && !state.loading) View.INVISIBLE else View.VISIBLE
-        binding.scheduledSend.visibility = if (state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE else View.INVISIBLE
+        binding.scheduledSend.visibility =
+            if (state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE else View.INVISIBLE
 
         val reply = state.reply
         binding.quoteBar.setVisible(reply != null && !state.loading && state.validRecipientNumbers != 0)
@@ -750,7 +776,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             SttPlacementPolicy.place(
                 frame = binding.speechToTextFrame,
                 messageList = binding.messageList,
-                contentView = binding.contentView,
+                composeDock = binding.composeInputTray,
                 prefs = prefs,
                 anchorDefault = {
                     binding.speechToTextFrame.requestLayout()

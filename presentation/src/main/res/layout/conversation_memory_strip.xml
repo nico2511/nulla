@@ -12,27 +12,37 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
+        android:paddingStart="12dp"
         android:paddingTop="4dp"
         android:paddingEnd="8dp"
         android:paddingBottom="0dp">
 
-        <dev.octoshrimpy.quik.common.widget.QkTextView
-            android:id="@+id/memoryLabel"
-            android:layout_width="44dp"
+        <FrameLayout
+            android:layout_width="18dp"
             android:layout_height="52dp"
-            android:fontFamily="@font/inter"
-            android:gravity="center"
-            android:letterSpacing="0.08"
-            android:rotation="-90"
-            android:text="@string/compose_memory_label"
-            android:textColor="@color/ramsTextMeta"
-            android:textSize="10sp" />
+            android:layout_marginEnd="6dp">
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/memoryLabel"
+                android:layout_width="52dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="@font/space_mono"
+                android:gravity="center"
+                android:letterSpacing="0.06"
+                android:rotation="-90"
+                android:singleLine="true"
+                android:text="@string/compose_memory_label"
+                android:textColor="?attr/nullaMemoryValueInk"
+                android:textSize="10sp" />
+        </FrameLayout>
 
         <HorizontalScrollView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingEnd="4dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -48,6 +58,6 @@
         android:id="@+id/memoryRule"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="6dp"
         android:background="@color/ramsBorder" />
 </LinearLayout>

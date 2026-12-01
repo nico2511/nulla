@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="wrap_content"
     android:layout_height="52dp"
-    android:layout_marginEnd="8dp"
+    android:layout_marginEnd="6dp"
     android:background="@drawable/rams_memory_capsule"
     android:gravity="center_vertical"
     android:orientation="vertical"
@@ -16,8 +16,8 @@
         android:id="@+id/memoryKey"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:fontFamily="@font/inter"
-        android:textColor="@color/ramsTextMeta"
+        android:fontFamily="@font/space_mono"
+        android:textColor="?attr/nullaMemoryKeyInk"
         android:textSize="10.5sp"
         tools:text="digicode" />
 
@@ -26,10 +26,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:ellipsize="end"
-        android:fontFamily="@font/inter_medium"
+        android:fontFamily="@font/inter_bold"
         android:maxLines="1"
-        android:textColor="@color/textPrimary"
+        android:textColor="?attr/nullaMemoryValueInk"
         android:textSize="13.5sp"
-        android:textStyle="bold"
         tools:text="4829B" />
 </LinearLayout>

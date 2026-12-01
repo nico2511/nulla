@@ -9,4 +9,7 @@
     <attr name="nullaBubbleOutgoingText" format="color|reference" />
     <attr name="nullaComposePaper" format="color|reference" />
     <attr name="nullaQuoteSurface" format="color|reference" />
+    <attr name="nullaMemoryCapsuleFill" format="color|reference" />
+    <attr name="nullaMemoryValueInk" format="color|reference" />
+    <attr name="nullaMemoryKeyInk" format="color|reference" />
 </resources>

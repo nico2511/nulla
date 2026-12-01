@@ -60,6 +60,9 @@
         <item name="nullaBubbleOutgoingText">@color/bubbleOutgoingText</item>
         <item name="nullaComposePaper">@color/backgroundLight</item>
         <item name="nullaQuoteSurface">@color/bubbleLight</item>
+        <item name="nullaMemoryCapsuleFill">@color/surfaceLight</item>
+        <item name="nullaMemoryValueInk">@color/textPrimary</item>
+        <item name="nullaMemoryKeyInk">@color/ramsTextMeta</item>
         <item name="selectableItemBackground">@drawable/ripple</item>
         <item name="switchThumbEnabled">@color/switchThumbEnabledLight</item>
         <item name="switchThumbDisabled">@color/switchThumbDisabledLight</item>

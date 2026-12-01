@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.isVisible
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.databinding.ConversationMemoryCapsuleBinding
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
@@ -36,6 +37,9 @@ class ConversationMemoryBinder @Inject constructor(
             return
         }
         strip.memoryCapsuleRow.removeAllViews()
+        val keyInk = context.resolveThemeColor(R.attr.nullaMemoryKeyInk)
+        val valueInk = context.resolveThemeColor(R.attr.nullaMemoryValueInk)
+        strip.memoryLabel.setTextColor(valueInk)
         val inflater = LayoutInflater.from(context)
         capsules.forEach { capsule ->
             val capsuleBinding = ConversationMemoryCapsuleBinding.inflate(
@@ -44,6 +48,8 @@ class ConversationMemoryBinder @Inject constructor(
                 false,
             )
             capsuleBinding.memoryKey.text = capsule.keyLabel
+            capsuleBinding.memoryKey.setTextColor(keyInk)
+            capsuleBinding.memoryValue.setTextColor(valueInk)
             capsuleBinding.memoryValue.text = when (capsule.kind) {
                 ConversationMemoryExtractor.Kind.DIGICODE ->
                     capsule.valueText
@@ -54,7 +60,7 @@ class ConversationMemoryBinder @Inject constructor(
             }
             if (capsule.kind == ConversationMemoryExtractor.Kind.DIGICODE) {
                 capsuleBinding.memoryValue.typeface =
-                    ResourcesCompat.getFont(context, R.font.space_mono)
+                    ResourcesCompat.getFont(context, R.font.space_mono_bold)
             }
             capsuleBinding.root.setOnClickListener {
                 when (capsule.tapAction) {

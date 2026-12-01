@@ -9,40 +9,44 @@ import dev.octoshrimpy.quik.util.Preferences
 
 object SttPlacementPolicy {
 
-  private const val LIST_CLEARANCE_DP = 12
+    private const val LIST_CLEARANCE_DP = 12
 
-  fun place(
-      frame: View,
-      messageList: View,
-      contentView: View,
-      prefs: Preferences,
-      anchorDefault: () -> Unit,
-  ) {
-      val xPercent = prefs.showSttOffsetX.get()
-      val yPercent = prefs.showSttOffsetY.get()
-      val hasSaved = xPercent != Float.MAX_VALUE && yPercent != Float.MAX_VALUE &&
-          xPercent != Float.MIN_VALUE && yPercent != Float.MIN_VALUE
+    fun place(
+        frame: View,
+        messageList: View,
+        composeDock: View,
+        prefs: Preferences,
+        anchorDefault: () -> Unit,
+    ) {
+        val xPercent = prefs.showSttOffsetX.get()
+        val yPercent = prefs.showSttOffsetY.get()
+        val hasSaved = xPercent != Float.MAX_VALUE && yPercent != Float.MAX_VALUE &&
+            xPercent != Float.MIN_VALUE && yPercent != Float.MIN_VALUE
 
-      if (!hasSaved) {
-          frame.translationX = 0f
-          frame.translationY = 0f
-          anchorDefault()
-          return
-      }
+        if (!hasSaved) {
+            frame.translationX = 0f
+            frame.translationY = 0f
+            anchorDefault()
+            return
+        }
 
-      messageList.post {
-          frame.x = contentView.x + (xPercent * contentView.width)
-          frame.y = contentView.y + (yPercent * contentView.height)
-          val clearance = LIST_CLEARANCE_DP.dpToPx(messageList.context).toFloat()
-          val listTop = messageList.y
-          val sttBottom = frame.y + frame.height
-          if (sttBottom > listTop - clearance) {
-              prefs.showSttOffsetX.set(Float.MAX_VALUE)
-              prefs.showSttOffsetY.set(Float.MAX_VALUE)
-              frame.translationX = 0f
-              frame.translationY = 0f
-              anchorDefault()
-          }
-      }
-  }
+        val root = (messageList.parent as? View) ?: messageList
+        messageList.post {
+            frame.x = root.x + (xPercent * root.width)
+            frame.y = root.y + (yPercent * root.height)
+            val clearance = LIST_CLEARANCE_DP.dpToPx(messageList.context).toFloat()
+            val listTop = messageList.y
+            val dockTop = composeDock.y
+            val sttBottom = frame.y + frame.height
+            val overlapsList = sttBottom > listTop - clearance
+            val overlapsDock = frame.y + frame.height > dockTop - clearance && frame.y < dockTop + composeDock.height
+            if (overlapsList || overlapsDock) {
+                prefs.showSttOffsetX.set(Float.MAX_VALUE)
+                prefs.showSttOffsetY.set(Float.MAX_VALUE)
+                frame.translationX = 0f
+                frame.translationY = 0f
+                anchorDefault()
+            }
+        }
+    }
 }
