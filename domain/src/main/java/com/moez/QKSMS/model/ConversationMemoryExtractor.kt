@@ -49,7 +49,8 @@ object ConversationMemoryExtractor {
     ): List<Capsule> = engineCaps.mapNotNull { it.toCapsule() }
 
     fun mergeWithMms(textCapsules: List<Capsule>, imageCount: Int): List<Capsule> {
-        val mms = mmsCapsule(imageCount) ?: return textCapsules
+        if (imageCount < 1) return textCapsules.filter { it.kind != Kind.MMS }.take(3)
+        val mms = mmsCapsule(imageCount) ?: return textCapsules.filter { it.kind != Kind.MMS }.take(3)
         val without = textCapsules.filter { it.kind != Kind.MMS }
         return (without + mms).take(3)
     }

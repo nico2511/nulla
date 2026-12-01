@@ -73,6 +73,7 @@ object OnDeviceDetectionEngine {
             for (entity in entities.sortedByDescending { it.score }) {
                 if (byKind.containsKey(entity.kind)) continue
                 if (entity.kind == Kind.PHONE) continue
+                if (!OnDeviceMemoryQuality.keepForMemoryStrip(entity)) continue
                 val cap = entity.toMemoryCapsule() ?: continue
                 byKind[entity.kind] = cap
             }

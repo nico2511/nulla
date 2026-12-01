@@ -11,6 +11,7 @@ import android.view.textclassifier.TextLinks
 import androidx.annotation.RequiresApi
 import dev.octoshrimpy.quik.model.ondevice.DetectionEntity
 import dev.octoshrimpy.quik.model.ondevice.Kind
+import dev.octoshrimpy.quik.model.ondevice.OnDevicePlaceGuards
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -49,24 +50,21 @@ class TextClassificationEnricher @Inject constructor(
             if (slice.isBlank()) continue
             val entity = if (span.entityCount > 0) span.getEntity(0) else ""
             when (entity) {
-                TextClassifier.TYPE_ADDRESS -> entities += DetectionEntity(
-                    kind = Kind.ADDRESS,
-                    labelKey = "adresse",
-                    displayValue = slice,
-                    copyPayload = slice,
-                    geoQuery = slice,
-                    showInThread = true,
-                    score = 60,
-                    threadSubtitle = slice,
-                )
-                TextClassifier.TYPE_DATE, TextClassifier.TYPE_DATE_TIME -> entities += DetectionEntity(
-                    kind = Kind.APPOINTMENT,
-                    labelKey = "date",
-                    displayValue = slice,
-                    copyPayload = slice,
-                    showInThread = false,
-                    score = 45,
-                )
+                TextClassifier.TYPE_ADDRESS -> if (!OnDevicePlaceGuards.isColloquialPlace(slice)) {
+                    entities += DetectionEntity(
+                        kind = Kind.ADDRESS,
+                        labelKey = "adresse",
+                        displayValue = slice,
+                        copyPayload = slice,
+                        geoQuery = slice,
+                        showInThread = true,
+                        score = 60,
+                        threadSubtitle = slice,
+                    )
+                }
+                TextClassifier.TYPE_DATE, TextClassifier.TYPE_DATE_TIME -> {
+                    // Dates brutes sans heure → pas de capsule mémoire (évite faux rendez-vous).
+                }
                 TextClassifier.TYPE_PHONE -> entities += DetectionEntity(
                     kind = Kind.PHONE,
                     labelKey = "téléphone",

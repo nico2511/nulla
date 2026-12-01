@@ -214,45 +214,36 @@ object OnDeviceFrenchRules {
                 }
             }
         }
-        PLACE_PROP.matcher(text).let { m ->
-            if (m.find() && !text.contains("rdv", ignoreCase = true)) {
-                val place = m.group(1)?.trim().orEmpty()
-                if (place.length >= 5) {
-                    return entity(
-                        kind = Kind.ADDRESS,
-                        key = "lieu",
-                        display = place,
-                        copy = place,
-                        geo = place,
-                        showInThread = false,
-                        score = 55,
-                    )
-                }
-            }
-        }
         return null
     }
 
     private fun extractAppointment(text: String, refMillis: Long): DetectionEntity? {
-        val hasDate = hasDateHint(text) || RDV_HINT.matcher(text).find()
-        if (!hasDate && !MIDI.matcher(text).find()) return null
-
+        val hasRdv = RDV_HINT.matcher(text).find()
+        val hasRelativeDay = hasRelativeDayHint(text)
+        val hasCalendarToken = DATE_SLASH.matcher(text).find() || DATE_LE_JOUR.matcher(text).find()
+        val hasWeekday = WEEKDAY.matcher(text).find()
+        val midi = MIDI.matcher(text).find()
         val parsedHour = parseHour(text)
-        var hour = -1
-        var minute = 0
+
+        val hasTime = parsedHour != null || midi
+        if (!hasTime) {
+            return if (hasRdv && hasCalendarToken) extractDateOnly(text, refMillis) else null
+        }
+
+        val hour: Int
+        val minute: Int
         if (parsedHour != null) {
             hour = parsedHour.first
             minute = parsedHour.second
-        } else if (MIDI.matcher(text).find()) {
+        } else {
             hour = 12
             minute = 0
-        } else if (!RDV_HINT.matcher(text).find()) {
-            return extractDateOnly(text, refMillis)
         }
 
-        if (hour < 0) return null
+        val hasDateAnchor = hasRdv || hasRelativeDay || hasCalendarToken || (hasWeekday && hasTime)
+        if (!hasDateAnchor) return null
 
-        val place = extractPlaceForRdv(text)
+        val place = extractPlaceForRdv(text).takeUnless { OnDevicePlaceGuards.isColloquialPlace(it) }.orEmpty()
         val dateLabel = dateLabel(text, refMillis)
         val timeLabel = formatTimeLabel(hour, minute)
         val value = when {
@@ -368,33 +359,47 @@ object OnDeviceFrenchRules {
     }
 
     private fun extractDateOnly(text: String, refMillis: Long): DetectionEntity? {
+        if (!RDV_HINT.matcher(text).find()) return null
         val m = DATE_SLASH.matcher(text)
         if (!m.find()) return null
         val dateToken = m.group().orEmpty()
         if (dateToken.isEmpty()) return null
-        val value = dateToken
+        val parsedHour = parseHour(text)
+        if (parsedHour == null) return null
+        val (hour, minute) = parsedHour
+        val value = "$dateToken · ${formatTimeLabel(hour, minute)}"
         return entity(
             kind = Kind.APPOINTMENT,
-            key = "date",
+            key = "rendez-vous",
             display = value,
             copy = value,
-            calendarStart = resolveStartMillis(text, 9, 0, refMillis),
+            calendarStart = resolveStartMillis(text, hour, minute, refMillis),
             calendarTitle = "Rendez-vous",
             showInThread = false,
             score = 70,
-            threadTimeLabel = value,
+            threadTimeLabel = formatTimeLabel(hour, minute),
             threadSubtitle = value,
         )
     }
 
     private fun extractPlaceForRdv(text: String): String {
-        PLACE_PROP.matcher(text).let { m ->
-            if (m.find()) return m.group(1)?.trim().orEmpty()
-        }
         STREET.matcher(text).let { m ->
             if (m.find()) return m.group(1)?.trim().orEmpty()
         }
+        PLACE_PROP.matcher(text).let { m ->
+            if (m.find()) {
+                val place = m.group(1)?.trim().orEmpty()
+                if (!OnDevicePlaceGuards.isColloquialPlace(place)) return place
+            }
+        }
         return ""
+    }
+
+    private fun hasRelativeDayHint(text: String): Boolean {
+        val lower = text.lowercase(FR)
+        return lower.contains("après-demain") || lower.contains("après demain") ||
+            lower.contains("demain") ||
+            lower.contains("aujourd'hui") || lower.contains("ce soir") || lower.contains("ce matin")
     }
 
     private fun dateLabel(text: String, refMillis: Long): String {

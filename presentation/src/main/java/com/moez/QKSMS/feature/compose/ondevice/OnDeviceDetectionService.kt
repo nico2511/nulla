@@ -73,7 +73,7 @@ class OnDeviceDetectionService @Inject constructor(
         }
         val engineCaps = OnDeviceDetectionEngine.memoryCapsulesFromEntityLists(
             entityLists,
-            imageCount = 0,
+            imageCount = imageCount,
             locale = locale,
         )
         val base = ConversationMemoryExtractor.fromEngineMemoryCapsules(engineCaps)
