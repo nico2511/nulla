@@ -55,7 +55,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.50").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.51").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -377,6 +377,44 @@ class ComposeLayoutScreenshotTest {
     cropped.recycle()
   }
 
+  private fun simulateNavigationBarInset(root: ConstraintLayout, navDp: Float = 24f) {
+    val navPx = (navDp * root.resources.displayMetrics.density).toInt()
+    val base =
+      (dev.octoshrimpy.quik.model.ComposeImeInsetsPolicy.ROOT_BOTTOM_BASE_DP *
+        root.resources.displayMetrics.density).toInt()
+    root.setPadding(root.paddingLeft, root.paddingTop, root.paddingRight, base + navPx)
+  }
+
+  private fun applyEmptyThreadLoading(root: ConstraintLayout) {
+    root.findViewById<View>(R.id.composeBar).visibility = View.VISIBLE
+    root.findViewById<View>(R.id.composeInputTray).visibility = View.VISIBLE
+    root.findViewById<View>(R.id.noValidRecipients).visibility = View.GONE
+    root.findViewById<View>(R.id.quoteBar).visibility = View.GONE
+    root.findViewById<View>(R.id.composeContextChips).visibility = View.GONE
+    root.findViewById<View>(R.id.conversationMemory).visibility = View.GONE
+    root.findViewById<View>(R.id.messagesEmpty).visibility = View.VISIBLE
+    root.findViewById<View>(R.id.loading).visibility = View.VISIBLE
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    messageList.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+      override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        object : RecyclerView.ViewHolder(View(parent.context)) {}
+      override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+      override fun getItemCount() = 0
+    }
+    ConstraintSet().apply {
+      clone(root)
+      connect(R.id.messageList, ConstraintSet.BOTTOM, R.id.composeInputTray, ConstraintSet.TOP, 0)
+      applyTo(root)
+    }
+    applyRamsEmptyDock(root)
+  }
+
+  private fun captureDockFullWidth(root: ConstraintLayout, fileName: String, navDp: Float = 24f) {
+    simulateNavigationBarInset(root, navDp)
+    layoutFull(root)
+    captureDockZoom(root, fileName)
+  }
+
   private fun assertGraphiteTheme(activity: AppCompatActivity) {
     val typedValue = TypedValue()
     assertTrue(activity.theme.resolveAttribute(R.attr.colorPrimary, typedValue, true))
@@ -473,6 +511,32 @@ class ComposeLayoutScreenshotTest {
     assertDockGeometry(root, "E", automatic = false)
     val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
     assertTrue(strip.root.measuredHeight > 0 || strip.root.height > 0)
+  }
+
+  @Test
+  fun scenarioH_emptyThread_loadingDock() {
+    val (activity, root) = prepare()
+    root.findViewById<TextView>(R.id.toolbarTitle).text = "Marie Dupont"
+    root.findViewById<View>(R.id.toolbarSubtitle).visibility = View.GONE
+    applyEmptyThreadLoading(root)
+    layoutFull(root)
+    capturePng(root, "h_empty_thread.png")
+    val tray = root.findViewById<View>(R.id.composeInputTray)
+    val attach = root.findViewById<View>(R.id.attach)
+    assertTrue("H dock visible while loading", attach.visibility == View.VISIBLE)
+    assertEquals("H tray pinned to bottom", root.height - root.paddingBottom, tray.bottom)
+    val trayHeight = tray.bottom - tray.top
+    assertTrue("H dock compact (tray h=$trayHeight)", trayHeight < SCREEN_H * 0.2f)
+  }
+
+  @Test
+  fun scenarioK_dockFullWidth_withNavInset() {
+    val (_, root) = prepare()
+    applyNormalReply(root)
+    layoutFull(root)
+    captureDockFullWidth(root, "k_dock_fullwidth.png", navDp = 24f)
+    val tray = root.findViewById<View>(R.id.composeInputTray)
+    assertEquals(root.height - root.paddingBottom, tray.bottom)
   }
 
   @Test

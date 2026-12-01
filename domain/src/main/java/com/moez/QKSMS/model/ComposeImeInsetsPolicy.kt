@@ -4,7 +4,7 @@
 package dev.octoshrimpy.quik.model
 
 object ComposeImeInsetsPolicy {
-    const val ROOT_BOTTOM_BASE_DP = 12f
+    const val ROOT_BOTTOM_BASE_DP = 8f
     const val MESSAGE_LIST_PADDING_IDLE_DP = 4f
     const val MESSAGE_LIST_PADDING_IME_DP = 4f
 }

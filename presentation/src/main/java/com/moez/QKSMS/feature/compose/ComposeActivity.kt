@@ -628,7 +628,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val showAvatar = recipient != null && !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
         binding.toolbarAvatar.setVisible(showAvatar)
         if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)
-        binding.composeBar.setVisible(!state.loading)
+        val messagesPair = state.messages?.second
+        val messagesReady = messagesPair == null ||
+            (messagesPair.isLoaded && messagesPair.isValid)
+        val automaticSenderFooter =
+            !state.editingMode && !state.loading && messagesReady && state.validRecipientNumbers == 0
+        binding.composeBar.setVisible(!automaticSenderFooter)
 
         // Don't set the adapters unless needed
         if (state.editingMode && binding.chips.adapter == null) binding.chips.adapter = chipsAdapter
@@ -700,7 +705,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
         val composeChips = binding.composeContextChips
         composeChips.root.setVisible(showComposeShortcuts)
-        binding.composeDivider.setVisible(showComposeShortcuts && !ThreadChrome.RAMS_EV_GRID)
+        binding.composeDivider.setVisible(false)
         val dualSim = subscriptionManager.activeSubscriptionInfoList.size > 1
         composeChips.composeChipSim.setVisible(showComposeShortcuts && dualSim && state.subscription != null)
         state.subscription?.simSlotIndex?.plus(1)?.let { slot ->
@@ -831,10 +836,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         // if not in editing mode, and there are no non-me participants that can be sent to,
         // hide controls that allow constructing a reply and inform user no valid recipients
-        val realmMessages = state.messages?.second
-        val messagesReady = realmMessages == null ||
-            (realmMessages.isLoaded && realmMessages.isValid)
-        if (!state.editingMode && !state.loading && messagesReady && state.validRecipientNumbers == 0) {
+        if (automaticSenderFooter) {
             binding.composeBar.visibility = View.GONE
             binding.sim.visibility = View.GONE
             binding.recordAudioMsg.visibility = View.GONE
