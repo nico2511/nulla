@@ -58,6 +58,7 @@
     <string name="nulla_maintenant_local_meta">Sorted on device · %1$d service threads</string>
     <string name="nulla_maintenant_otp_copy">Copy</string>
     <string name="nulla_maintenant_otp_open">Open conversation</string>
+    <string name="maintenant_hcard_preview_toggle_cd">Show message preview</string>
     <string name="nulla_maintenant_calm_label">Calm</string>
     <string name="nulla_maintenant_calm_meta">Read · %1$s</string>
     <string name="thread_day_today">Today</string>

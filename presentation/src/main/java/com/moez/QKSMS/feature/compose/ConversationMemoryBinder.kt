@@ -21,6 +21,7 @@ import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.databinding.ConversationMemoryCapsuleBinding
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
+import dev.octoshrimpy.quik.model.ConversationMemoryStripVisibility
 import javax.inject.Inject
 
 class ConversationMemoryBinder @Inject constructor(
@@ -31,8 +32,9 @@ class ConversationMemoryBinder @Inject constructor(
         strip: ConversationMemoryStripBinding,
         capsules: List<ConversationMemoryExtractor.Capsule>,
     ) {
-        strip.root.isVisible = capsules.isNotEmpty()
-        if (capsules.isEmpty()) {
+        val show = ConversationMemoryStripVisibility.shouldShowStrip(capsules)
+        strip.root.isVisible = show
+        if (!show) {
             strip.memoryCapsuleRow.removeAllViews()
             return
         }

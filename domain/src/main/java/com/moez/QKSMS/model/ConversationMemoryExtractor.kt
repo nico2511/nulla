@@ -41,8 +41,12 @@ object ConversationMemoryExtractor {
             imageCount = 0,
             locale = locale,
         )
-        return engineCaps.mapNotNull { it.toCapsule() }
+        return fromEngineMemoryCapsules(engineCaps)
     }
+
+    fun fromEngineMemoryCapsules(
+        engineCaps: List<dev.octoshrimpy.quik.model.ondevice.MemoryCapsule>,
+    ): List<Capsule> = engineCaps.mapNotNull { it.toCapsule() }
 
     fun mergeWithMms(textCapsules: List<Capsule>, imageCount: Int): List<Capsule> {
         val mms = mmsCapsule(imageCount) ?: return textCapsules

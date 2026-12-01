@@ -57,11 +57,20 @@ object OnDeviceDetectionEngine {
         imageCount: Int = 0,
         locale: Locale = Locale.getDefault(),
     ): List<MemoryCapsule> {
+        val entityLists = messageTextsNewestFirst.asReversed().map { text ->
+            detectInText(text, referenceTimeMillis)
+        }
+        return memoryCapsulesFromEntityLists(entityLists, imageCount, locale)
+    }
+
+    fun memoryCapsulesFromEntityLists(
+        entityListsOldestToNewest: List<List<DetectionEntity>>,
+        imageCount: Int = 0,
+        locale: Locale = Locale.getDefault(),
+    ): List<MemoryCapsule> {
         val byKind = mutableMapOf<Kind, MemoryCapsule>()
-        val texts = messageTextsNewestFirst.asReversed()
-        for (text in texts.asReversed()) {
-            val entities = detectInText(text, referenceTimeMillis)
-            for (entity in entities) {
+        for (entities in entityListsOldestToNewest) {
+            for (entity in entities.sortedByDescending { it.score }) {
                 if (byKind.containsKey(entity.kind)) continue
                 if (entity.kind == Kind.PHONE) continue
                 val cap = entity.toMemoryCapsule() ?: continue

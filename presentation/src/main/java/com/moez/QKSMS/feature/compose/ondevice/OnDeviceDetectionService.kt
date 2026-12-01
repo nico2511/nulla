@@ -68,9 +68,15 @@ class OnDeviceDetectionService @Inject constructor(
         if (!enabled()) {
             return ConversationMemoryExtractor.mergeWithMms(emptyList(), imageCount)
         }
-        val texts = snapshots.map { it.text }.asReversed()
-        val ref = snapshots.lastOrNull()?.dateMillis ?: System.currentTimeMillis()
-        val base = ConversationMemoryExtractor.fromMessageTexts(texts, ref, locale)
+        val entityLists = snapshots.map { snapshot ->
+            detectMessage(snapshot.messageId, snapshot.text, snapshot.dateMillis)
+        }
+        val engineCaps = OnDeviceDetectionEngine.memoryCapsulesFromEntityLists(
+            entityLists,
+            imageCount = 0,
+            locale = locale,
+        )
+        val base = ConversationMemoryExtractor.fromEngineMemoryCapsules(engineCaps)
         ConversationMemoryExtractor.mergeWithMms(base, imageCount)
     }.getOrElse { error ->
         Timber.w(error, "On-device memory capsules failed")
@@ -79,9 +85,10 @@ class OnDeviceDetectionService @Inject constructor(
 
     fun agendaChipTime(snapshots: List<OnDeviceMessageSnapshot>): String? = runCatching {
         if (!enabled()) return null
-        val texts = snapshots.map { it.text }.asReversed()
-        val ref = snapshots.lastOrNull()?.dateMillis ?: System.currentTimeMillis()
-        ConversationMemoryExtractor.agendaTimeFromTexts(texts, ref)
+        val entities = snapshots.flatMap { snapshot ->
+            detectMessage(snapshot.messageId, snapshot.text, snapshot.dateMillis)
+        }
+        OnDeviceDetectionEngine.agendaChipTime(emptyList(), entities)
     }.getOrElse { error ->
         Timber.w(error, "On-device agenda chip failed")
         null

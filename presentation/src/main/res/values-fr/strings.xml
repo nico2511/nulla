@@ -497,6 +497,7 @@
     <string name="nulla_maintenant_local_meta">Trié sur l\'appareil · %1$d automates rangés</string>
     <string name="nulla_maintenant_otp_copy">Copier</string>
     <string name="nulla_maintenant_otp_open">Ouvrir la conversation</string>
+    <string name="maintenant_hcard_preview_toggle_cd">Afficher l\'aperçu des messages</string>
     <string name="nulla_maintenant_calm_label">Calme</string>
     <string name="nulla_maintenant_calm_meta">Lu · %1$s</string>
     <string name="thread_day_today">Aujourd\'hui</string>
