@@ -47,6 +47,8 @@ class AboutPresenter @Inject constructor(
                         R.id.license -> externalNavigator.showLicense()
 
                         R.id.crashReport -> view.showCrashReport()
+
+                        R.id.memoryDiagnostic -> view.showMemoryDiagnostic()
                     }
                 }
     }

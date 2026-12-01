@@ -23,6 +23,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.appcompat.app.AlertDialog
 import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
 import com.bluelinelabs.conductor.RouterTransaction
@@ -50,6 +51,10 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
 
     override fun onViewCreated() {
         binding.version.summary = BuildConfig.VERSION_NAME
+        binding.memoryDiagnostic.isVisible = BuildConfig.DEBUG
+        val diag = dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.last
+        binding.memoryDiagnostic.summary = diag?.formatForDebug()?.lineSequence()?.firstOrNull()
+            ?: binding.root.context.getString(R.string.about_memory_diagnostic_empty)
     }
 
     override fun onAttach(view: View) {
@@ -75,6 +80,18 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
                 .pushChangeHandler(QkChangeHandler())
                 .popChangeHandler(QkChangeHandler())
         )
+    }
+
+    override fun showMemoryDiagnostic() {
+        val act = activity ?: return
+        val text: CharSequence = dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.last
+            ?.formatForDebug()
+            ?: act.getString(R.string.about_memory_diagnostic_empty)
+        AlertDialog.Builder(act)
+            .setTitle(R.string.about_memory_diagnostic_title)
+            .setMessage(text)
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     override fun showCrashReport() {

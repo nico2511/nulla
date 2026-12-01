@@ -41,6 +41,15 @@
             app:title="@string/about_crash_report_title" />
 
         <dev.octoshrimpy.quik.common.widget.PreferenceView
+            android:id="@+id/memoryDiagnostic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            app:summary="@string/about_memory_diagnostic_summary"
+            app:title="@string/about_memory_diagnostic_title"
+            tools:visibility="visible" />
+
+        <dev.octoshrimpy.quik.common.widget.PreferenceView
             android:id="@+id/version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

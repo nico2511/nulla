@@ -258,31 +258,51 @@ class ComposeViewModel @Inject constructor(
                 .switchMap { messages -> messages.asObservable() }
                 .subscribe(messages::onNext)
 
-        disposables += Observables.combineLatest(
-            messages
-                .filter { messageList ->
-                    val realm = messageList as? RealmResults<*> ?: return@filter true
-                    realm.isLoaded && realm.isValid
-                },
-            prefs.onDeviceDetection.asObservable().distinctUntilChanged(),
-        ) { messageList, _ -> messageList }
+        disposables += conversation
+            .distinctUntilChanged { conv -> conv.id }
+            .switchMap { conv ->
+                Observables.combineLatest(
+                    messageRepo.getMessages(conv.id).asObservable()
+                        .filter { results ->
+                            val realm = results as? RealmResults<*> ?: return@filter true
+                            realm.isLoaded && realm.isValid
+                        },
+                    prefs.onDeviceDetection.asObservable().distinctUntilChanged(),
+                ) { messageList, _ -> conv.id to messageList }
+            }
             .observeOn(AndroidSchedulers.mainThread())
-            .map { messageList ->
-                val input = snapshotMessages(messageList)
+            .map { (threadId, messageList) ->
+                val batch = dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshotFactory
+                    .fromMessages(messageList)
                 runCatching {
-                    val capsules = onDeviceDetectionService.memoryCapsules(input.snapshots, input.imageCount)
-                    val threadCards = onDeviceDetectionService.threadCards(input.snapshots)
-                    val agendaTime = onDeviceDetectionService.agendaChipTime(input.snapshots)
+                    val entityCount = batch.snapshots.sumOf { snap ->
+                        onDeviceDetectionService.detectMessage(snap.messageId, snap.text, snap.dateMillis).size
+                    }
+                    val capsules = onDeviceDetectionService.memoryCapsules(batch.snapshots, batch.imageCount)
+                    val threadCards = onDeviceDetectionService.threadCards(batch.snapshots)
+                    val agendaTime = onDeviceDetectionService.agendaChipTime(batch.snapshots)
                     OnDeviceMemoryDiagnostics.log(
-                        threadId = input.threadId,
-                        snapshotCount = input.snapshots.size,
+                        threadId = threadId,
+                        snapshotCount = batch.snapshots.size,
                         capsuleCount = capsules.size,
                         detectionEnabled = onDeviceDetectionService.enabled(),
+                    )
+                    dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.record(
+                        dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripDiagnostic(
+                            threadId = threadId,
+                            messageCount = batch.messageCount,
+                            entityCount = entityCount,
+                            capsuleCount = capsules.size,
+                            detectionEnabled = onDeviceDetectionService.enabled(),
+                            viewVisible = false,
+                            bindFailed = false,
+                            usedRenderFallback = false,
+                        ),
                     )
                     DetectionSnapshot(capsules, threadCards, agendaTime, agendaTime != null)
                 }.getOrElse { error ->
                     Timber.w(error, "On-device batch detection failed")
-                    OnDeviceMemoryDiagnostics.logError(input.threadId, error)
+                    OnDeviceMemoryDiagnostics.logError(threadId, error)
                     DetectionSnapshot(emptyList(), emptyMap(), null, false)
                 }
             }
@@ -1494,37 +1514,4 @@ class ComposeViewModel @Inject constructor(
         val agendaHighlighted: Boolean,
     )
 
-    private data class OnDeviceSnapshotInput(
-        val threadId: Long,
-        val snapshots: List<dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshot>,
-        val imageCount: Int,
-    )
-
-    private fun snapshotMessages(messageList: Iterable<Message>): OnDeviceSnapshotInput {
-        return runCatching {
-            val realm = messageList as? RealmResults<*>
-            if (realm != null && (!realm.isLoaded || !realm.isValid)) {
-                return OnDeviceSnapshotInput(0L, emptyList(), 0)
-            }
-            var imageCount = 0
-            var threadId = 0L
-            val snapshots = mutableListOf<dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshot>()
-            for (message in messageList) {
-                if (threadId == 0L) threadId = message.threadId
-                val text = runCatching { message.getText() }.getOrElse { "" }
-                imageCount += runCatching {
-                    message.parts.count { part -> part.type.startsWith("image") }
-                }.getOrDefault(0)
-                snapshots += dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshot(
-                    messageId = message.id,
-                    text = text,
-                    dateMillis = message.date,
-                )
-            }
-            OnDeviceSnapshotInput(threadId, snapshots, imageCount)
-        }.getOrElse { error ->
-            Timber.w(error, "Failed to snapshot messages for on-device detection")
-            OnDeviceSnapshotInput(0L, emptyList(), 0)
-        }
-    }
 }

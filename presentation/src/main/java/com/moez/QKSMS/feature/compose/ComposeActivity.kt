@@ -69,6 +69,7 @@ import com.uber.autodispose.ObservableSubscribeProxy
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDisposable
 import dagger.android.AndroidInjection
+import dev.octoshrimpy.quik.BuildConfig
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.Navigator
@@ -123,6 +124,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     @Inject lateinit var navigator: Navigator
     @Inject lateinit var cameraPillDelegate: CameraPillActivityDelegate
     @Inject lateinit var memoryBinder: ConversationMemoryBinder
+    @Inject lateinit var onDeviceDetectionService: dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceDetectionService
     @Inject lateinit var subscriptionManager: SubscriptionManagerCompat
 
     private lateinit var binding: ComposeActivityBinding
@@ -670,15 +672,30 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.loading.setVisible(state.loading)
 
-        latestMemoryCapsules = state.memoryCapsules
-        val bindResult = runCatching { memoryBinder.bind(binding.conversationMemory, state.memoryCapsules) }
-        bindResult.onFailure { Timber.w(it, "memory strip bind failed") }
+        val stripBind = ComposeMemoryStripRender.bind(
+            strip = binding.conversationMemory,
+            memoryBinder = memoryBinder,
+            detectionService = onDeviceDetectionService,
+            state = state,
+        )
+        latestMemoryCapsules = stripBind.capsules
         dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics.logBind(
             threadId = state.threadId,
-            capsuleCount = state.memoryCapsules.size,
-            show = binding.conversationMemory.root.isVisible,
-            bindFailed = bindResult.isFailure,
+            capsuleCount = stripBind.capsules.size,
+            show = stripBind.show,
+            bindFailed = stripBind.bindFailed,
         )
+        if (BuildConfig.DEBUG && stripBind.capsules.isNotEmpty() && !binding.conversationMemory.root.isVisible) {
+            Toast.makeText(
+                this,
+                getString(
+                    R.string.compose_memory_debug_toast,
+                    stripBind.capsules.size,
+                    stripBind.bindFailed,
+                ),
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
 
         val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
         val composeChips = binding.composeContextChips

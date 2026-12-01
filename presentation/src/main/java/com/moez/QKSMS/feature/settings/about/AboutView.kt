@@ -30,4 +30,5 @@ interface AboutView : QkViewContract<Unit> {
 
     fun showCrashReport()
 
+    fun showMemoryDiagnostic()
 }

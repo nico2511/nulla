@@ -169,6 +169,10 @@
     <string name="compose_sim_cd">%s sélectionné, changer la carte SIM</string>
     <string name="compose_send_cd">Envoyer un message</string>
     <string name="compose_jump_bottom_cd">Aller au dernier message</string>
+    <string name="compose_memory_debug_toast">Mémoire : %1$d capsules, échec liaison=%2$s</string>
+    <string name="about_memory_diagnostic_title">Diagnostic Mémoire</string>
+    <string name="about_memory_diagnostic_summary">Dernier fil ouvert (debug)</string>
+    <string name="about_memory_diagnostic_empty">Ouvrez d\'abord une conversation.</string>
     <string name="compose_vocal_hold_cd">Maintenir pour enregistrer un message vocal</string>
     <string name="compose_vocal_hold_hint">Maintenir pour enregistrer</string>
     <string name="compose_vocal_slide_cancel">← glisser pour annuler</string>
