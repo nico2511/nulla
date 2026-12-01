@@ -21,6 +21,8 @@ data class MemoryStripDiagnostic(
     val bindExceptionType: String? = null,
     val bindExceptionMessage: String? = null,
     val bindExceptionStack: String? = null,
+    val threadBindMessageId: Long? = null,
+    val threadBindAdapterPosition: Int? = null,
     val lastUpdateMs: Long = System.currentTimeMillis(),
 ) {
     fun formatForDebug(): String = buildString {
@@ -32,6 +34,7 @@ data class MemoryStripDiagnostic(
         appendLine("view=${if (viewVisible) "visible" else "gone"}")
         appendLine("bindFailed=$bindFailed fallback=$usedRenderFallback")
         appendLine("height=$stripHeightPx y=$stripTopPx children=$capsuleRowChildCount")
+        threadBindMessageId?.let { appendLine("threadBindMessageId=$it pos=$threadBindAdapterPosition") }
         bindExceptionType?.let { appendLine("bindError=$it: $bindExceptionMessage") }
         bindExceptionStack?.let { appendLine(it) }
     }
@@ -55,5 +58,36 @@ object MemoryStripLastDiagnostic {
 
     fun record(diag: MemoryStripDiagnostic) {
         last = diag
+    }
+
+    /**
+     * Échec de liaison d'une bulle (fil) : fusionne avec le dernier diagnostic Mémoire si présent.
+     */
+    fun recordThreadMessageBindFailure(
+        threadId: Long,
+        messageId: Long,
+        adapterPosition: Int,
+        error: Throwable,
+    ) {
+        val prev = last
+        last = (prev ?: MemoryStripDiagnostic(
+            threadId = threadId,
+            messageCount = 0,
+            entityCount = 0,
+            capsuleCount = 0,
+            detectionEnabled = false,
+            viewVisible = false,
+            bindFailed = true,
+            usedRenderFallback = false,
+        )).copy(
+            threadId = threadId,
+            bindFailed = true,
+            bindExceptionType = error.javaClass.name,
+            bindExceptionMessage = error.message,
+            bindExceptionStack = formatBindFailureStack(error),
+            threadBindMessageId = messageId,
+            threadBindAdapterPosition = adapterPosition,
+            lastUpdateMs = System.currentTimeMillis(),
+        )
     }
 }
