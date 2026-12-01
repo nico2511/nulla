@@ -7,6 +7,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.CalendarContract
 import android.view.LayoutInflater
 import android.view.View
@@ -49,6 +50,7 @@ class ConversationMemoryBinder @Inject constructor(
                 ConversationMemoryExtractor.Kind.RENDEZ_VOUS ->
                     capsule.valueText
                 ConversationMemoryExtractor.Kind.MMS -> capsule.valueText
+                ConversationMemoryExtractor.Kind.LIEN -> capsule.valueText
             }
             if (capsule.kind == ConversationMemoryExtractor.Kind.DIGICODE) {
                 capsuleBinding.memoryValue.typeface =
@@ -58,6 +60,7 @@ class ConversationMemoryBinder @Inject constructor(
                 when (capsule.tapAction) {
                     ConversationMemoryExtractor.TapAction.COPY -> copy(capsule.copyPayload)
                     ConversationMemoryExtractor.TapAction.OPEN_CALENDAR -> openCalendar(capsule)
+                    ConversationMemoryExtractor.TapAction.OPEN_LINK -> openLink(capsule.copyPayload)
                 }
             }
             strip.memoryCapsuleRow.addView(
@@ -78,6 +81,17 @@ class ConversationMemoryBinder @Inject constructor(
 
     fun openCalendarFor(capsule: ConversationMemoryExtractor.Capsule) {
         openCalendar(capsule)
+    }
+
+    private fun openLink(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            copy(url)
+        }
     }
 
     private fun openCalendar(capsule: ConversationMemoryExtractor.Capsule) {

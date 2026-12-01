@@ -12,9 +12,9 @@ import java.util.regex.Pattern
  */
 object ConversationMemoryExtractor {
 
-    enum class Kind { DIGICODE, RENDEZ_VOUS, MMS }
+    enum class Kind { DIGICODE, RENDEZ_VOUS, MMS, LIEN }
 
-    enum class TapAction { COPY, OPEN_CALENDAR }
+    enum class TapAction { COPY, OPEN_CALENDAR, OPEN_LINK }
 
     data class Capsule(
         val kind: Kind,
@@ -53,6 +53,7 @@ object ConversationMemoryExtractor {
 
         findDigicode(ordered)?.let(capsules::add)
         findRendezvous(ordered, referenceTimeMillis)?.let(capsules::add)
+        findLink(ordered)?.let(capsules::add)
 
         return capsules.distinctBy { it.kind }.take(3)
     }
@@ -76,6 +77,31 @@ object ConversationMemoryExtractor {
         val mms = mmsCapsule(imageCount) ?: return textCapsules
         val without = textCapsules.filter { it.kind != Kind.MMS }
         return (without + mms).take(3)
+    }
+
+    private val HTTP_URL = Pattern.compile(
+        "(?i)\\b(https?://[^\\s<>\"']+)",
+    )
+
+    private fun findLink(texts: List<String>): Capsule? {
+        for (text in texts.asReversed()) {
+            val matcher = HTTP_URL.matcher(text)
+            if (!matcher.find()) continue
+            val url = matcher.group(1)?.trimEnd('.', ',', ';', ')').orEmpty()
+            if (url.isEmpty()) continue
+            val host = runCatching {
+                java.net.URI(url).host?.removePrefix("www.").orEmpty()
+            }.getOrDefault("")
+            val value = host.ifBlank { url }
+            return Capsule(
+                kind = Kind.LIEN,
+                keyLabel = "lien",
+                valueText = value,
+                copyPayload = url,
+                tapAction = TapAction.OPEN_LINK,
+            )
+        }
+        return null
     }
 
     private fun findDigicode(texts: List<String>): Capsule? {

@@ -390,7 +390,7 @@ class MessagesAdapter @Inject constructor(
 
         timestamp.apply {
             text = when {
-                ThreadChrome.RAMS_EV_GRID -> dateFormatter.getTimestamp(message.date)
+                ThreadChrome.RAMS_EV_GRID -> dateFormatter.getThreadColumnTime(message.date)
                 else -> dateFormatter.getMessageTimestamp(message.date)
                     .uppercase(context.resources.configuration.locales[0])
             }
@@ -593,9 +593,14 @@ class MessagesAdapter @Inject constructor(
 
             text = when {
                 message.isSending() -> context.getString(R.string.message_status_sending)
+                message.isDelivered() && ThreadChrome.RAMS_EV_GRID && message.isMe() ->
+                    context.getString(
+                        R.string.nulla_message_status_read,
+                        dateFormatter.getThreadColumnTime(message.dateSent),
+                    )
                 message.isDelivered() -> context.getString(
                     R.string.message_status_delivered,
-                    dateFormatter.getTimestamp(message.dateSent)
+                    dateFormatter.getTimestamp(message.dateSent),
                 )
                 message.isFailedMessage() -> context.getString(R.string.message_status_failed)
                 bodyTextTruncated -> context.getString(R.string.message_body_too_long_to_display)

@@ -31,6 +31,15 @@ class ConversationMemoryExtractorTest {
     }
 
     @Test
+    fun detectsHttpsLinkFromSms() {
+        val text = "Suivez votre colis : https://amzn.eu/d/abc123 merci."
+        val capsules = ConversationMemoryExtractor.fromMessageTexts(listOf(text))
+        val lien = capsules.first { it.kind == ConversationMemoryExtractor.Kind.LIEN }
+        assertEquals("amzn.eu", lien.valueText)
+        assertEquals(ConversationMemoryExtractor.TapAction.OPEN_LINK, lien.tapAction)
+    }
+
+    @Test
     fun mmsCapsuleShowsPhotoCount() {
         val cap = ConversationMemoryExtractor.mmsCapsule(2)!!
         assertEquals("2 photos", cap.valueText)

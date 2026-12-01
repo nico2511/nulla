@@ -21,6 +21,7 @@ package dev.octoshrimpy.quik.common.util
 import android.content.Context
 import android.text.format.DateFormat
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.model.ThreadDayLabelFormat
 import dev.octoshrimpy.quik.common.util.extensions.isSameDay
 import dev.octoshrimpy.quik.common.util.extensions.isSameWeek
 import dev.octoshrimpy.quik.common.util.extensions.isSameYear
@@ -59,19 +60,15 @@ class DateFormatter @Inject constructor(val context: Context) {
         return getFormatter("h:mm a").format(date)
     }
 
-    fun getThreadDayLabel(date: Long): String {
-        val then = Calendar.getInstance().apply { timeInMillis = date }
-        val now = Calendar.getInstance()
-        val dayName = SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(date))
-        val prefix = when {
-            now.isSameDay(then) -> context.getString(R.string.thread_day_today)
-            Calendar.getInstance().apply {
-                timeInMillis = now.timeInMillis
-                add(Calendar.DAY_OF_YEAR, -1)
-            }.isSameDay(then) -> context.getString(R.string.thread_day_yesterday)
-            else -> getFormatter("MMM d").format(date)
-        }
-        return "$prefix · $dayName"
+    fun getThreadDayLabel(date: Long): String = ThreadDayLabelFormat.format(
+        dateMillis = date,
+        todayLabel = context.getString(R.string.thread_day_today),
+        yesterdayLabel = context.getString(R.string.thread_day_yesterday),
+        locale = Locale.getDefault(),
+    )
+
+    fun getThreadColumnTime(date: Long): String {
+        return getFormatter("HH:mm").format(date)
     }
 
     fun getMessageTimestamp(date: Long): String {

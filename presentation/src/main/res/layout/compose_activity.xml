@@ -31,13 +31,13 @@
         android:id="@+id/speechToTextFrame"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="4dp"
         android:layout_marginEnd="12dp"
-        android:background="@drawable/stt_button_background"
-        android:elevation="4dp"
+        android:background="@drawable/nulla_rams_outline"
+        android:elevation="0dp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/sendAsGroupBackground"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
         tools:visibility="visible">
 
         <ImageView
@@ -503,9 +503,9 @@
 
             <dev.octoshrimpy.quik.common.widget.AvatarView
                 android:id="@+id/toolbarAvatar"
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginEnd="10dp"
                 android:visibility="gone"
                 tools:visibility="visible" />
 
@@ -829,7 +829,7 @@
             android:layout_marginBottom="12dp"
             android:fontFamily="@font/space_mono"
             android:gravity="center"
-            android:text="@string/compose_no_valid_recipients"
+            android:text="@string/compose_sender_automatic_unreplyable"
             android:textColor="@color/ramsTextMeta"
             android:textSize="12sp" />
     </LinearLayout>

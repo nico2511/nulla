@@ -563,18 +563,23 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val recipient = conversation?.recipients?.takeIf { it.isValid && it.size == 1 }?.firstOrNull()
 
         val showSearchSubtitle = state.query.isNotEmpty()
-        val showAddressSubtitle = !state.editingMode &&
+        val showThreadMetaSubtitle = !state.editingMode &&
             state.selectedMessages == 0 &&
             state.query.isEmpty() &&
             recipient != null
-        binding.toolbarSubtitle.setVisible(showSearchSubtitle || showAddressSubtitle)
+        binding.toolbarSubtitle.setVisible(showSearchSubtitle || showThreadMetaSubtitle)
         binding.toolbarSubtitle.text = when {
             showSearchSubtitle -> getString(
                 R.string.compose_subtitle_results,
                 state.searchSelectionPosition,
                 state.searchResults,
             )
-            showAddressSubtitle -> recipient!!.address
+            showThreadMetaSubtitle -> {
+                val simSlot = state.subscription?.simSlotIndex?.plus(1)
+                    ?: subscriptionManager.activeSubscriptionInfoList
+                        .firstOrNull()?.simSlotIndex?.plus(1)
+                ComposeThreadMeta.subtitle(this, simSlot)
+            }
             else -> ""
         }
 
@@ -748,6 +753,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 binding.speechToTextFrame.x = (binding.contentView.x + (xPercent * binding.contentView.width))
                 binding.speechToTextFrame.y = (binding.contentView.y + (yPercent * binding.contentView.height))
             }
+        } else {
+            binding.speechToTextFrame.isVisible = false
         }
     }
 
