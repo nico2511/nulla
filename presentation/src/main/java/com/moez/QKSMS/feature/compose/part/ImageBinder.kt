@@ -27,6 +27,7 @@ import dev.octoshrimpy.quik.common.widget.BubbleImageView
 import dev.octoshrimpy.quik.databinding.MmsImagePreviewListItemBinding
 import dev.octoshrimpy.quik.extensions.isImage
 import dev.octoshrimpy.quik.extensions.isVideo
+import dev.octoshrimpy.quik.feature.compose.ThreadChrome
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.util.GlideApp
@@ -35,7 +36,12 @@ import javax.inject.Inject
 
 class ImageBinder @Inject constructor(colors: Colors, private val context: Context) : PartBinder() {
 
-    override val partLayout = R.layout.mms_image_preview_list_item
+    override val partLayout
+        get() = if (ThreadChrome.RAMS_EV_GRID) {
+            R.layout.mms_image_preview_rams
+        } else {
+            R.layout.mms_image_preview_list_item
+        }
     override var theme = colors.theme()
 
     override fun canBindPart(part: MmsPart) = part.isImage() || part.isVideo()

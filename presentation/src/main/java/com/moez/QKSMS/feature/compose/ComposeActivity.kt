@@ -690,7 +690,10 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.audioMsgBackground.isVisible = state.audioMsgRecording
 
         binding.counter.text = state.remaining
-        binding.counter.setVisible(binding.counter.text.isNotBlank())
+        binding.counter.setVisible(
+            state.remaining.isNotBlank() &&
+                (ThreadChrome.RAMS_EV_GRID || binding.message.text?.isNotBlank() == true),
+        )
 
         val useSimChip = showComposeShortcuts && dualSim && state.subscription != null
         binding.sim.setVisible(state.subscription != null && !useSimChip)
@@ -744,15 +747,15 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         // if stt is available and preference is set to show stt button
         if (isSpeechRecognitionAvailable() && prefs.showStt.get()) {
             binding.speechToTextFrame.isVisible = true
-
-            val xPercent = prefs.showSttOffsetX.get()
-            val yPercent = prefs.showSttOffsetY.get()
-
-            // if the stt icon has a custom position, move it
-            if ((xPercent != Float.MAX_VALUE) && (yPercent != Float.MAX_VALUE)) {
-                binding.speechToTextFrame.x = (binding.contentView.x + (xPercent * binding.contentView.width))
-                binding.speechToTextFrame.y = (binding.contentView.y + (yPercent * binding.contentView.height))
-            }
+            SttPlacementPolicy.place(
+                frame = binding.speechToTextFrame,
+                messageList = binding.messageList,
+                contentView = binding.contentView,
+                prefs = prefs,
+                anchorDefault = {
+                    binding.speechToTextFrame.requestLayout()
+                },
+            )
         } else {
             binding.speechToTextFrame.isVisible = false
         }

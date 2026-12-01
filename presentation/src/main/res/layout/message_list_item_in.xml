@@ -141,31 +141,56 @@
                     android:id="@+id/identity"
                     android:layout_width="4dp"
                     android:layout_height="wrap_content"
-                    android:layout_alignTop="@id/parts"
+                    android:layout_alignTop="@id/mmsPartsRow"
                     android:layout_alignBottom="@id/bubble"
                     android:layout_alignParentStart="true"
                     android:background="@drawable/identity_rail"
                     android:importantForAccessibility="no"
                     android:visibility="gone" />
 
-                <dev.octoshrimpy.quik.common.widget.QkContextMenuRecyclerViewLongMmsPart
-                    android:id="@+id/parts"
+                <LinearLayout
+                    android:id="@+id/mmsPartsRow"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentTop="true"
-                    android:layout_marginStart="0dp"
                     android:layout_toEndOf="@id/identity"
-                    android:nestedScrollingEnabled="false"
-                    android:orientation="vertical"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    tools:itemCount="1"
-                    tools:listitem="@layout/mms_image_preview_list_item" />
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/mmsAccentRail"
+                        android:layout_width="3dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="8dp"
+                        android:background="@color/ramsBorder"
+                        android:importantForAccessibility="no"
+                        android:visibility="gone" />
+
+                    <dev.octoshrimpy.quik.common.widget.QkContextMenuRecyclerViewLongMmsPart
+                        android:id="@+id/parts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:nestedScrollingEnabled="false"
+                        android:orientation="horizontal"
+                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+                    <dev.octoshrimpy.quik.common.widget.QkTextView
+                        android:id="@+id/mmsCaption"
+                        style="@style/TextStamp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:paddingBottom="4dp"
+                        android:textColor="@color/ramsTextMeta"
+                        android:visibility="gone"
+                        tools:text="MMS · 2 photos" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/bubble"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_below="@id/parts"
+                    android:layout_below="@id/mmsPartsRow"
                     android:layout_marginStart="0dp"
                     android:layout_marginTop="2dp"
                     android:layout_toEndOf="@id/identity"

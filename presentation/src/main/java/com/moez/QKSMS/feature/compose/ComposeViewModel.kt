@@ -1069,13 +1069,14 @@ class ComposeViewModel @Inject constructor(
                 .mapNotNull { draft -> tryOrNull { SmsMessage.calculateLength(draft, prefs.unicode.get()) } }
                 .map { array ->
                     val messages = array[0]
+                    val codeUnits = array[1]
                     val remaining = array[2]
-
-                    when {
-                        messages <= 1 && remaining > 10 -> ""
-                        messages <= 1 && remaining <= 10 -> "$remaining"
-                        else -> "$remaining / $messages"
-                    }
+                    ComposeCounterFormat.format(
+                        ramsCompose = ThreadChrome.RAMS_EV_GRID,
+                        messages = messages,
+                        codeUnitCount = codeUnits,
+                        remaining = remaining,
+                    )
                 }
                 .distinctUntilChanged()
                 .autoDisposable(view.scope())

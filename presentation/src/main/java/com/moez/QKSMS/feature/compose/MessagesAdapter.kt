@@ -61,8 +61,10 @@ import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.util.extensions.withAlpha
 import dev.octoshrimpy.quik.compat.SubscriptionManagerCompat
+import dev.octoshrimpy.quik.extensions.isImage
 import dev.octoshrimpy.quik.extensions.isSmil
 import dev.octoshrimpy.quik.extensions.isText
+import dev.octoshrimpy.quik.extensions.isVideo
 import dev.octoshrimpy.quik.extensions.joinTo
 import dev.octoshrimpy.quik.extensions.millisecondsToMinutes
 import dev.octoshrimpy.quik.extensions.truncateWithEllipses
@@ -426,8 +428,9 @@ class MessagesAdapter @Inject constructor(
         }
 
         // Bind the grouping
+        val rowGap = if (ThreadChrome.RAMS_EV_GRID) 8 else 16
         holder.itemView.setPadding(
-            bottom = if (canGroup(message, next)) 0 else 16.dpToPx(context)
+            bottom = if (canGroup(message, next)) 0 else rowGap.dpToPx(context),
         )
 
         // Bind the body text
@@ -544,6 +547,39 @@ class MessagesAdapter @Inject constructor(
         }
 
         showEmojiReactions(reactions, reactionText, message)
+
+        if (ThreadChrome.RAMS_EV_GRID) {
+            val mmsCaption = if (isOutgoing) {
+                MessageListItemOutBinding.bind(holder.itemView).mmsCaption
+            } else {
+                MessageListItemInBinding.bind(holder.itemView).mmsCaption
+            }
+            val mmsAccent = if (isOutgoing) null else MessageListItemInBinding.bind(holder.itemView).mmsAccentRail
+            bindRamsMmsChrome(message, accent, mmsCaption, mmsAccent)
+        }
+    }
+
+    private fun bindRamsMmsChrome(
+        message: Message,
+        accent: Int,
+        mmsCaption: TextView,
+        mmsAccentRail: View?,
+    ) {
+        val imageCount = message.parts.count { part ->
+            !part.isSmil() && !part.isText() && (part.isImage() || part.isVideo())
+        }
+        val show = imageCount > 0
+        mmsCaption.setVisible(show)
+        mmsAccentRail?.setVisible(show && !message.isMe())
+        if (show && mmsAccentRail != null) {
+            mmsAccentRail.setBackgroundTint(accent)
+        }
+        if (show) {
+            mmsCaption.text = when (imageCount) {
+                1 -> context.getString(R.string.message_mms_caption_one)
+                else -> context.getString(R.string.message_mms_caption, imageCount)
+            }
+        }
     }
 
     private fun showEmojiReactions(reactionsContainer: View, reactionTextView: TextView, message: Message) {
@@ -580,11 +616,14 @@ class MessagesAdapter @Inject constructor(
         speaker: Int
     ) {
         val quiet = context.resolveThemeColor(android.R.attr.textColorTertiary)
+        val ramsMeta = context.getColorCompat(R.color.ramsTextMeta)
         val failed = context.resolveThemeColor(R.attr.nullaStatusFailed)
         val delivered = context.resolveThemeColor(R.attr.nullaStatusPositive)
         val groupName = !message.isMe() && (conversation?.recipients?.size ?: 0) > 1
+        val ramsStatus = ThreadChrome.RAMS_EV_GRID
         statusView.apply {
             setTextColor(when {
+                ramsStatus -> ramsMeta
                 message.isFailedMessage() -> failed
                 message.isDelivered() && message.isMe() -> delivered
                 groupName && speaker != 0 -> speaker
@@ -636,9 +675,13 @@ class MessagesAdapter @Inject constructor(
                 message.isSending() -> listOf(quiet, quiet.withAlpha(0x66), quiet.withAlpha(0x33))
                 else -> listOf(quiet, quiet, quiet)
             }
-            meters.forEachIndexed { index, mark ->
-                mark.setTint(marks[index])
-                mark.setVisible(visible)
+            if (ramsStatus) {
+                meters.forEach { it.setVisible(false) }
+            } else {
+                meters.forEachIndexed { index, mark ->
+                    mark.setTint(marks[index])
+                    mark.setVisible(visible)
+                }
             }
         }
     }

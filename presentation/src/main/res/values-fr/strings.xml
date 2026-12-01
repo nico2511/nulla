@@ -122,12 +122,14 @@
     <string name="compose_scheduled_for">Heure d\'envoi prévue :</string>
     <string name="compose_scheduled_future">Le moment choisi doit être dans le futur !</string>
     <string name="compose_scheduled_toast">Ajouté aux messages programmés</string>
-    <string name="compose_hint">Écrire un message…</string>
     <string name="compose_no_valid_recipients">Impossible d’envoyer aux autres participants</string>
     <string name="compose_sender_automatic_unreplyable">Expéditeur automatique · réponse impossible</string>
     <string name="compose_toolbar_meta_sms">SMS</string>
     <string name="compose_toolbar_meta_sim">SMS · SIM %1$d Perso</string>
     <string name="nulla_message_status_read">Lu · %1$s</string>
+    <string name="message_mms_caption">MMS · %1$d photos</string>
+    <string name="message_mms_caption_one">MMS · 1 photo</string>
+    <string name="compose_hint">Écrire un SMS</string>
     <string name="compose_menu_reply">Répondre</string>
     <string name="compose_menu_reply_pro">Répondre · Pro</string>
     <string name="compose_reply_swipe_pro_cd">Répondre avec citation (Nulla Pro)</string>

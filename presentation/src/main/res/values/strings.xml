@@ -206,6 +206,8 @@
     <string name="compose_toolbar_meta_sms">SMS</string>
     <string name="compose_toolbar_meta_sim">SMS · SIM %1$d Perso</string>
     <string name="nulla_message_status_read">Read · %1$s</string>
+    <string name="message_mms_caption">MMS · %1$d photos</string>
+    <string name="message_mms_caption_one">MMS · 1 photo</string>
     <string name="compose_menu_reply">Reply</string>
     <string name="compose_menu_reply_pro">Reply · Pro</string>
     <string name="compose_reply_swipe_pro_cd">Reply with quote (Nulla Pro)</string>

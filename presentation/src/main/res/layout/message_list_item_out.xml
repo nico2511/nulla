@@ -107,18 +107,34 @@
                 android:gravity="end"
                 android:orientation="vertical">
 
-        <dev.octoshrimpy.quik.common.widget.QkContextMenuRecyclerViewLongMmsPart
-            android:id="@+id/parts"
+        <LinearLayout
+            android:id="@+id/mmsPartsRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginBottom="2dp"
-            android:gravity="end"
-            android:nestedScrollingEnabled="false"
-            android:orientation="vertical"
-            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            tools:itemCount="1"
-            tools:listitem="@layout/mms_image_preview_list_item" />
+            android:gravity="bottom|end"
+            android:orientation="horizontal">
+
+            <dev.octoshrimpy.quik.common.widget.QkContextMenuRecyclerViewLongMmsPart
+                android:id="@+id/parts"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:nestedScrollingEnabled="false"
+                android:orientation="horizontal"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/mmsCaption"
+                style="@style/TextStamp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:paddingBottom="4dp"
+                android:textColor="@color/ramsTextMeta"
+                android:visibility="gone"
+                tools:text="MMS · 2 photos" />
+        </LinearLayout>
 
         <RelativeLayout
             android:layout_width="match_parent"
@@ -190,8 +206,7 @@
                         android:id="@+id/bubble"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/message_only"
-                        android:backgroundTint="@color/bubbleOutgoing"
+                        android:background="@drawable/message_out_rams"
                         android:orientation="vertical">
 
                         <LinearLayout
@@ -240,7 +255,7 @@
                             android:autoLink="email|phone|web"
                             android:gravity="start|center_vertical"
                             android:minHeight="36dp"
-                            android:textColor="@color/bubbleOutgoingText"
+                            android:textColor="?attr/nullaBubbleOutgoingText"
                             android:textIsSelectable="true" />
 
                     </LinearLayout>
