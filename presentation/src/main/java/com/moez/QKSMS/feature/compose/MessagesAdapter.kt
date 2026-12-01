@@ -70,6 +70,7 @@ import dev.octoshrimpy.quik.extensions.millisecondsToMinutes
 import dev.octoshrimpy.quik.extensions.truncateWithEllipses
 import dev.octoshrimpy.quik.feature.compose.BubbleUtils.canGroup
 import dev.octoshrimpy.quik.feature.compose.BubbleUtils.getBubble
+import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
 import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
 import dev.octoshrimpy.quik.feature.extensions.isEmojiOnly
 import dev.octoshrimpy.quik.model.Conversation
@@ -87,6 +88,8 @@ import io.realm.RealmResults
 import java.util.*
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import timber.log.Timber
+import kotlin.math.min
 import javax.inject.Provider
 
 class MessagesAdapter @Inject constructor(
@@ -210,6 +213,26 @@ class MessagesAdapter @Inject constructor(
     }
 
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
+        runCatching { bindViewHolderAt(holder, position) }.onFailure { error ->
+            val message = getItem(position)
+            Timber.w(
+                error,
+                "Message row bind failed pos=%s messageId=%s",
+                position,
+                message?.id,
+            )
+            if (message != null) {
+                MemoryStripLastDiagnostic.recordThreadMessageBindFailure(
+                    threadId = message.threadId,
+                    messageId = message.id,
+                    adapterPosition = position,
+                    error = error,
+                )
+            }
+        }
+    }
+
+    private fun bindViewHolderAt(holder: QkViewHolder, position: Int) {
         val message = getItem(position) ?: return
         val previous = if (position == 0) null else getItem(position - 1)
         val next = if (position == itemCount - 1) null else getItem(position + 1)
@@ -372,17 +395,22 @@ class MessagesAdapter @Inject constructor(
             isMsgTextTruncated = (it.length > MAX_MESSAGE_DISPLAY_LENGTH)
 
             // make subject sub-string bold, if subject is not blank
-            if (quoted == null && subject.isNotBlank())
-                SpannableString(it.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)).apply {
-                    setSpan(
-                        StyleSpan(Typeface.BOLD),
-                        0,
-                        subject.length,
-                        Spannable.SPAN_INCLUSIVE_EXCLUSIVE
-                    )
+            if (quoted == null && subject.isNotBlank()) {
+                val truncated = it.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)
+                SpannableString(truncated).apply {
+                    val subjectEnd = min(subject.length, length)
+                    if (subjectEnd > 0) {
+                        setSpan(
+                            StyleSpan(Typeface.BOLD),
+                            0,
+                            subjectEnd,
+                            Spannable.SPAN_INCLUSIVE_EXCLUSIVE,
+                        )
+                    }
                 }
-            else
+            } else {
                 it.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)
+            }
         }
 
         // Bind the message status
@@ -463,28 +491,31 @@ class MessagesAdapter @Inject constructor(
                     isClickable = false
                     linksClickable = false
                     movementMethod = LinkMovementMethod.getInstance()
-
-                    Linkify.addLinks(spanString, autoLinkMask)
                 }
+                runCatching { Linkify.addLinks(spanString, body.autoLinkMask) }
+                    .onFailure { Timber.w(it, "Linkify failed messageId=%s", message.id) }
 
-                spanString.apply {
-                    for (span in getSpans(0, length, URLSpan::class.java)) {
-                        // set handler for when user touches a link into new span
-                        setSpan(
-                            object : ClickableSpan() {
-                                override fun onClick(widget: View) {
-                                    messageLinkClicks.onNext(span.url.toUri())
-                                }
-                            },
-                            getSpanStart(span),
-                            getSpanEnd(span),
-                            getSpanFlags(span)
-                        )
-
-                        // remove original span
-                        removeSpan(span)
+                runCatching {
+                    spanString.apply {
+                        for (span in getSpans(0, length, URLSpan::class.java)) {
+                            val start = getSpanStart(span)
+                            val end = getSpanEnd(span)
+                            if (start < 0 || end > length || start >= end) continue
+                            // set handler for when user touches a link into new span
+                            setSpan(
+                                object : ClickableSpan() {
+                                    override fun onClick(widget: View) {
+                                        messageLinkClicks.onNext(span.url.toUri())
+                                    }
+                                },
+                                start,
+                                end,
+                                getSpanFlags(span),
+                            )
+                            removeSpan(span)
+                        }
                     }
-                }
+                }.onFailure { Timber.w(it, "Link span rewrite failed messageId=%s", message.id) }
             }
             else -> body.movementMethod = LinkMovementMethod.getInstance()
         }
@@ -547,14 +578,6 @@ class MessagesAdapter @Inject constructor(
 
         identity?.setVisible(!emojiOnly && !isOutgoing)
 
-        // Bind the parts
-        parts.adapter = partsAdapterProvider.get().apply {
-            this.theme = colors.themeForThread(message.threadId)
-            setData(message, previous, next, holder, audioState)
-            contextMenuValue = message.id
-            clicks.subscribe(partClicks)    // part clicks gets passed back to compose view model
-        }
-
         showEmojiReactions(reactions, reactionText, message)
 
         if (ThreadChrome.RAMS_EV_GRID) {
@@ -572,6 +595,22 @@ class MessagesAdapter @Inject constructor(
             }
             runCatching {
                 threadDetectedCardBinder.bind(detectedBinding, threadDetections[message.id])
+            }.onFailure { error ->
+                Timber.w(error, "Detected card bind failed messageId=%s", message.id)
+            }
+        }
+
+        partsAdapterProvider.get().let { adapter ->
+            runCatching {
+                parts.adapter = adapter.apply {
+                    this.theme = colors.themeForThread(message.threadId)
+                    setData(message, previous, next, holder, audioState)
+                    contextMenuValue = message.id
+                    clicks.subscribe(partClicks)
+                }
+            }.onFailure { error ->
+                Timber.w(error, "Parts list bind failed messageId=%s", message.id)
+                parts.adapter = null
             }
         }
     }

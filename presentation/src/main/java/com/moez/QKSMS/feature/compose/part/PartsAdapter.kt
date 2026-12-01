@@ -33,6 +33,7 @@ import dev.octoshrimpy.quik.feature.compose.MessagesAdapter
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import io.reactivex.Observable
+import timber.log.Timber
 import javax.inject.Inject
 
 
@@ -82,8 +83,8 @@ class PartsAdapter @Inject constructor(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int)
         : QkContextMenuRecyclerView.ViewHolder<MmsPart> {
-        val layout = partBinders.getOrNull(viewType)?.partLayout ?: 0
-        val view = LayoutInflater.from(parent.context).inflate(layout, parent, false)
+        val binder = partBinders.getOrNull(viewType) ?: partBinders.last()
+        val view = LayoutInflater.from(parent.context).inflate(binder.partLayout, parent, false)
         return QkContextMenuRecyclerView.ViewHolder(view)
     }
 
@@ -95,19 +96,27 @@ class PartsAdapter @Inject constructor(
         val canGroupWithPrevious = canGroup(message, previous) || position > 0
         val canGroupWithNext = canGroup(message, next) || position < itemCount - 1 || bodyVisible
 
-        val binder = partBinders.firstOrNull { it.canBindPart(part) }
-        if (binder == null)
-            return
+        val binder = partBinders.firstOrNull { it.canBindPart(part) } ?: partBinders.last()
 
-        // if audioState is set and binder is audio type, set it's audioState ref
-        if ((audioState != null) && (binder is AudioBinder))
-            binder.audioState = audioState!!
+        runCatching {
+            // if audioState is set and binder is audio type, set it's audioState ref
+            if ((audioState != null) && (binder is AudioBinder))
+                binder.audioState = audioState!!
 
-        binder.bindPart(holder, part, message, canGroupWithPrevious, canGroupWithNext)
+            binder.bindPart(holder, part, message, canGroupWithPrevious, canGroupWithNext)
+        }.onFailure { error ->
+            Timber.w(
+                error,
+                "MMS part bind failed messageId=%s partType=%s",
+                message.id,
+                part.type,
+            )
+        }
     }
 
     override fun getItemViewType(position: Int): Int {
-        return partBinders.indexOfFirst { it.canBindPart(data[position]) }
+        val idx = partBinders.indexOfFirst { it.canBindPart(data[position]) }
+        return if (idx >= 0) idx else partBinders.lastIndex
     }
 
 }
