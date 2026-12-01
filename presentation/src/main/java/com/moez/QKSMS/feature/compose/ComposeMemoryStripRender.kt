@@ -8,7 +8,9 @@ import androidx.core.view.isVisible
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripDiagnostic
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
+import dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics
 import dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceDetectionService
+import dev.octoshrimpy.quik.feature.compose.ondevice.formatBindFailureStack
 import dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshotFactory
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.model.ConversationMemoryStripVisibility
@@ -37,31 +39,48 @@ object ComposeMemoryStripRender {
         var capsules = state.memoryCapsules
         var usedFallback = false
         var entityCount = 0
+        var batchMessageCount = state.memoryCapsules.size
 
-        if (loaded && capsules.isEmpty() && detectionService.enabled() &&
-            !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
-        ) {
+        if (loaded && detectionService.enabled()) {
             val batch = OnDeviceMessageSnapshotFactory.fromMessages(realmMessages!!)
+            batchMessageCount = batch.messageCount
             entityCount = batch.snapshots.sumOf { snap ->
                 detectionService.detectMessage(snap.messageId, snap.text, snap.dateMillis).size
             }
-            val fromView = detectionService.memoryCapsules(batch.snapshots, batch.imageCount)
-            if (fromView.isNotEmpty()) {
-                capsules = fromView
-                usedFallback = true
+            if (capsules.isEmpty() &&
+                !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
+            ) {
+                val fromView = detectionService.memoryCapsules(batch.snapshots, batch.imageCount)
+                if (fromView.isNotEmpty()) {
+                    capsules = fromView
+                    usedFallback = true
+                }
             }
         }
 
+        var bindError: Throwable? = null
         val bindFailed = runCatching {
             memoryBinder.bind(strip, capsules)
-        }.onFailure {
+        }.onFailure { error ->
+            bindError = error
             if (ConversationMemoryStripVisibility.shouldShowStrip(capsules)) {
                 strip.root.isVisible = true
             }
         }.isFailure
 
-        val messageCount = if (loaded) OnDeviceMessageSnapshotFactory.fromMessages(realmMessages!!).messageCount
-        else state.memoryCapsules.size
+        val layout = measureStripLayout(strip)
+        if (bindError != null) {
+            OnDeviceMemoryDiagnostics.logBindFailure(
+                threadId = state.threadId,
+                capsuleCount = capsules.size,
+                throwable = bindError!!,
+                stripHeightPx = layout.heightPx,
+                stripTopPx = layout.topPx,
+                capsuleRowChildCount = layout.childCount,
+            )
+        }
+
+        val messageCount = if (loaded) batchMessageCount else state.memoryCapsules.size
 
         val diag = MemoryStripDiagnostic(
             threadId = state.threadId,
@@ -72,6 +91,12 @@ object ComposeMemoryStripRender {
             viewVisible = strip.root.isVisible,
             bindFailed = bindFailed,
             usedRenderFallback = usedFallback,
+            stripHeightPx = layout.heightPx,
+            stripTopPx = layout.topPx,
+            capsuleRowChildCount = layout.childCount,
+            bindExceptionType = bindError?.javaClass?.name,
+            bindExceptionMessage = bindError?.message,
+            bindExceptionStack = bindError?.let { formatBindFailureStack(it) },
         )
         MemoryStripLastDiagnostic.record(diag)
 
@@ -82,6 +107,24 @@ object ComposeMemoryStripRender {
             usedFallback = usedFallback,
             messageCount = messageCount,
             entityCount = entityCount,
+        )
+    }
+
+    private data class StripLayoutSnapshot(
+        val heightPx: Int,
+        val topPx: Int,
+        val childCount: Int,
+    )
+
+    private fun measureStripLayout(strip: ConversationMemoryStripBinding): StripLayoutSnapshot {
+        val root = strip.root
+        val width = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        root.measure(width, height)
+        return StripLayoutSnapshot(
+            heightPx = root.measuredHeight,
+            topPx = root.top,
+            childCount = strip.memoryCapsuleRow.childCount,
         )
     }
 }

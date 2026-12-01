@@ -15,6 +15,12 @@ data class MemoryStripDiagnostic(
     val viewVisible: Boolean,
     val bindFailed: Boolean,
     val usedRenderFallback: Boolean,
+    val stripHeightPx: Int = 0,
+    val stripTopPx: Int = 0,
+    val capsuleRowChildCount: Int = 0,
+    val bindExceptionType: String? = null,
+    val bindExceptionMessage: String? = null,
+    val bindExceptionStack: String? = null,
     val lastUpdateMs: Long = System.currentTimeMillis(),
 ) {
     fun formatForDebug(): String = buildString {
@@ -25,6 +31,19 @@ data class MemoryStripDiagnostic(
         appendLine("detection=${if (detectionEnabled) "on" else "off"}")
         appendLine("view=${if (viewVisible) "visible" else "gone"}")
         appendLine("bindFailed=$bindFailed fallback=$usedRenderFallback")
+        appendLine("height=$stripHeightPx y=$stripTopPx children=$capsuleRowChildCount")
+        bindExceptionType?.let { appendLine("bindError=$it: $bindExceptionMessage") }
+        bindExceptionStack?.let { appendLine(it) }
+    }
+}
+
+fun formatBindFailureStack(throwable: Throwable, maxLines: Int = 12): String {
+    val lines = throwable.stackTraceToString().lineSequence().take(maxLines).joinToString("\n")
+    val cause = throwable.cause
+    return if (cause != null && cause !== throwable) {
+        "$lines\nCaused by: ${cause.javaClass.name}: ${cause.message}"
+    } else {
+        lines
     }
 }
 

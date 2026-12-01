@@ -39,10 +39,11 @@ class ConversationMemoryBinder @Inject constructor(
             return
         }
         strip.memoryCapsuleRow.removeAllViews()
-        val keyInk = context.resolveThemeColor(R.attr.nullaMemoryKeyInk)
-        val valueInk = context.resolveThemeColor(R.attr.nullaMemoryValueInk)
+        val themedContext = strip.root.context
+        val keyInk = themedContext.resolveThemeColor(R.attr.nullaMemoryKeyInk)
+        val valueInk = themedContext.resolveThemeColor(R.attr.nullaMemoryValueInk)
         strip.memoryLabel.setTextColor(valueInk)
-        val inflater = LayoutInflater.from(context)
+        val inflater = LayoutInflater.from(themedContext)
         capsules.forEach { capsule ->
             val capsuleBinding = ConversationMemoryCapsuleBinding.inflate(
                 inflater,
@@ -67,7 +68,7 @@ class ConversationMemoryBinder @Inject constructor(
                 capsule.kind == ConversationMemoryExtractor.Kind.CODE
             ) {
                 capsuleBinding.memoryValue.typeface =
-                    ResourcesCompat.getFont(context, R.font.space_mono_bold)
+                    ResourcesCompat.getFont(themedContext, R.font.space_mono_bold)
             }
             capsuleBinding.root.setOnClickListener {
                 when (capsule.tapAction) {

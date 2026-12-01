@@ -34,4 +34,21 @@ object OnDeviceMemoryDiagnostics {
         val line = "bind thread=$threadId capsules=$capsuleCount show=$show bindFailed=$bindFailed"
         Timber.tag(TAG).i(line)
     }
+
+    fun logBindFailure(
+        threadId: Long,
+        capsuleCount: Int,
+        throwable: Throwable,
+        stripHeightPx: Int,
+        stripTopPx: Int,
+        capsuleRowChildCount: Int,
+    ) {
+        val line = buildString {
+            append("bind_fail thread=$threadId capsules=$capsuleCount ")
+            append("height=$stripHeightPx y=$stripTopPx children=$capsuleRowChildCount ")
+            append("${throwable.javaClass.name}: ${throwable.message}")
+        }
+        Timber.tag(TAG).w(throwable, line)
+        NullaCrashReporter.recordHandled("memory_strip_bind", line, throwable)
+    }
 }
