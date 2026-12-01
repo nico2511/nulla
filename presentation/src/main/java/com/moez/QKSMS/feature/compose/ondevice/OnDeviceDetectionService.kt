@@ -5,12 +5,11 @@ package dev.octoshrimpy.quik.feature.compose.ondevice
 
 import android.util.LruCache
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
-import dev.octoshrimpy.quik.model.Message
-import dev.octoshrimpy.quik.model.getText
 import dev.octoshrimpy.quik.model.ondevice.DetectionEntity
 import dev.octoshrimpy.quik.model.ondevice.OnDeviceDetectionEngine
 import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 import dev.octoshrimpy.quik.util.Preferences
+import timber.log.Timber
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,7 +24,11 @@ class OnDeviceDetectionService @Inject constructor(
 
     fun enabled(): Boolean = prefs.onDeviceDetection.get()
 
-    fun detectMessage(messageId: Long, text: String, referenceTimeMillis: Long = System.currentTimeMillis()): List<DetectionEntity> {
+    fun detectMessage(
+        messageId: Long,
+        text: String,
+        referenceTimeMillis: Long = System.currentTimeMillis(),
+    ): List<DetectionEntity> = runCatching {
         if (!enabled() || text.isBlank()) return emptyList()
         synchronized(cache) {
             cache.get(messageId)?.let { return it }
@@ -35,41 +38,53 @@ class OnDeviceDetectionService @Inject constructor(
         synchronized(cache) {
             cache.put(messageId, merged)
         }
-        return merged
+        merged
+    }.getOrElse { error ->
+        Timber.w(error, "On-device detect failed for messageId=%s", messageId)
+        emptyList()
     }
 
-    fun threadCards(messages: List<Message>): Map<Long, ThreadCard> {
+    fun threadCards(snapshots: List<OnDeviceMessageSnapshot>): Map<Long, ThreadCard> {
         if (!enabled()) return emptyMap()
         val out = LinkedHashMap<Long, ThreadCard>()
-        for (message in messages) {
-            val text = message.getText()
-            if (text.isBlank()) continue
-            val entities = detectMessage(message.id, text, message.date)
-            val card = OnDeviceDetectionEngine.threadCard(message.id, entities) ?: continue
-            out[message.id] = card
+        for (snapshot in snapshots) {
+            runCatching {
+                if (snapshot.text.isBlank()) return@runCatching
+                val entities = detectMessage(snapshot.messageId, snapshot.text, snapshot.dateMillis)
+                val card = OnDeviceDetectionEngine.threadCard(snapshot.messageId, entities) ?: return@runCatching
+                out[snapshot.messageId] = card
+            }.onFailure { error ->
+                Timber.w(error, "On-device thread card failed for messageId=%s", snapshot.messageId)
+            }
         }
         return out
     }
 
     fun memoryCapsules(
-        messages: List<Message>,
+        snapshots: List<OnDeviceMessageSnapshot>,
         imageCount: Int,
         locale: Locale = Locale.getDefault(),
-    ): List<ConversationMemoryExtractor.Capsule> {
+    ): List<ConversationMemoryExtractor.Capsule> = runCatching {
         if (!enabled()) {
             return ConversationMemoryExtractor.mergeWithMms(emptyList(), imageCount)
         }
-        val texts = messages.map { it.getText() }.asReversed()
-        val ref = messages.lastOrNull()?.date ?: System.currentTimeMillis()
+        val texts = snapshots.map { it.text }.asReversed()
+        val ref = snapshots.lastOrNull()?.dateMillis ?: System.currentTimeMillis()
         val base = ConversationMemoryExtractor.fromMessageTexts(texts, ref, locale)
-        return ConversationMemoryExtractor.mergeWithMms(base, imageCount)
+        ConversationMemoryExtractor.mergeWithMms(base, imageCount)
+    }.getOrElse { error ->
+        Timber.w(error, "On-device memory capsules failed")
+        ConversationMemoryExtractor.mergeWithMms(emptyList(), imageCount)
     }
 
-    fun agendaChipTime(messages: List<Message>): String? {
+    fun agendaChipTime(snapshots: List<OnDeviceMessageSnapshot>): String? = runCatching {
         if (!enabled()) return null
-        val texts = messages.map { it.getText() }.asReversed()
-        val ref = messages.lastOrNull()?.date ?: System.currentTimeMillis()
-        return ConversationMemoryExtractor.agendaTimeFromTexts(texts, ref)
+        val texts = snapshots.map { it.text }.asReversed()
+        val ref = snapshots.lastOrNull()?.dateMillis ?: System.currentTimeMillis()
+        ConversationMemoryExtractor.agendaTimeFromTexts(texts, ref)
+    }.getOrElse { error ->
+        Timber.w(error, "On-device agenda chip failed")
+        null
     }
 
     fun invalidate(messageId: Long) {

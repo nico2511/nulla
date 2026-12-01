@@ -61,17 +61,20 @@ object OnDeviceFrenchRules {
     private val RDV_HINT = Pattern.compile("(?i)\\b(rdv|rendez-vous|retrouv|consultation|doctolib)\\b")
     private val MIDI = Pattern.compile("(?i)\\b(à\\s+)?midi\\b")
 
-    fun detect(text: String, referenceTimeMillis: Long = System.currentTimeMillis()): List<DetectionEntity> {
+    fun detect(text: String, referenceTimeMillis: Long = System.currentTimeMillis()): List<DetectionEntity> =
+        runCatching { detectInternal(text, referenceTimeMillis) }.getOrElse { emptyList() }
+
+    private fun detectInternal(text: String, referenceTimeMillis: Long): List<DetectionEntity> {
         if (text.isBlank()) return emptyList()
         val entities = mutableListOf<DetectionEntity>()
 
-        extractDigicode(text)?.let(entities::add)
-        extractOtp(text)?.let(entities::add)
-        extractTracking(text)?.let(entities::add)
-        extractAddress(text)?.let(entities::add)
-        extractAppointment(text, referenceTimeMillis)?.let(entities::add)
-        extractPhone(text)?.let(entities::add)
-        extractLink(text)?.let(entities::add)
+        runCatching { extractDigicode(text) }.getOrNull()?.let(entities::add)
+        runCatching { extractOtp(text) }.getOrNull()?.let(entities::add)
+        runCatching { extractTracking(text) }.getOrNull()?.let(entities::add)
+        runCatching { extractAddress(text) }.getOrNull()?.let(entities::add)
+        runCatching { extractAppointment(text, referenceTimeMillis) }.getOrNull()?.let(entities::add)
+        runCatching { extractPhone(text) }.getOrNull()?.let(entities::add)
+        runCatching { extractLink(text) }.getOrNull()?.let(entities::add)
 
         return entities
             .distinctBy { it.kind to it.copyPayload }
@@ -91,17 +94,25 @@ object OnDeviceFrenchRules {
 
     private fun parseHour(text: String): Pair<Int, Int>? {
         val attempts = listOf(
-            HOUR_SPACED to { m: MatchResult -> m.groupValues[1].toInt() to (m.groupValues[2].toIntOrNull() ?: 0) },
-            HOUR_COMPACT to { m: MatchResult -> m.groupValues[1].toInt() to m.groupValues[2].toInt() },
-            HOUR_H_ONLY to { m: MatchResult -> m.groupValues[1].toInt() to 0 },
-            HOUR_COLON to { m: MatchResult -> m.groupValues[1].toInt() to m.groupValues[2].toInt() },
+            HOUR_SPACED to { m: MatchResult -> safeHourMinute(m.groupValues[1], m.groupValues.getOrNull(2)) },
+            HOUR_COMPACT to { m: MatchResult -> safeHourMinute(m.groupValues[1], m.groupValues.getOrNull(2)) },
+            HOUR_H_ONLY to { m: MatchResult -> safeHourMinute(m.groupValues[1], null) },
+            HOUR_COLON to { m: MatchResult -> safeHourMinute(m.groupValues[1], m.groupValues.getOrNull(2)) },
         )
         for ((regex, map) in attempts) {
             val match = regex.find(text) ?: continue
             if (hourBlocked(text, match.range.first, match.range.last + 1)) continue
-            return map(match)
+            val parsed = map(match) ?: continue
+            return parsed
         }
         return null
+    }
+
+    private fun safeHourMinute(hourRaw: String, minuteRaw: String?): Pair<Int, Int>? {
+        val hour = hourRaw.toIntOrNull() ?: return null
+        val minute = minuteRaw?.toIntOrNull() ?: 0
+        if (hour !in 0..23 || minute !in 0..59) return null
+        return hour to minute
     }
 
     private fun hourBlocked(text: String, start: Int, end: Int): Boolean {

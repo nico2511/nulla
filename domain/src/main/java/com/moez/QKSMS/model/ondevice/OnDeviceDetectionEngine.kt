@@ -28,7 +28,11 @@ object OnDeviceDetectionEngine {
         return merged
     }
 
-    fun threadCard(messageId: Long, entities: List<DetectionEntity>): ThreadCard? {
+    fun threadCard(messageId: Long, entities: List<DetectionEntity>): ThreadCard? = runCatching {
+        threadCardUnsafe(messageId, entities)
+    }.getOrNull()
+
+    private fun threadCardUnsafe(messageId: Long, entities: List<DetectionEntity>): ThreadCard? {
         val pick = entities.firstOrNull { it.showInThread && it.kind in threadKinds } ?: return null
         val time = when (pick.kind) {
             Kind.APPOINTMENT -> pick.threadTimeLabel ?: pick.displayValue.substringBefore(" ·").trim()

@@ -11,32 +11,41 @@ import android.view.textclassifier.TextLinks
 import androidx.annotation.RequiresApi
 import dev.octoshrimpy.quik.model.ondevice.DetectionEntity
 import dev.octoshrimpy.quik.model.ondevice.Kind
+import timber.log.Timber
 import javax.inject.Inject
 
 class TextClassificationEnricher @Inject constructor(
     private val context: Context,
 ) {
 
-    fun enrich(text: String): List<DetectionEntity> {
+    fun enrich(text: String): List<DetectionEntity> = runCatching {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || text.isBlank()) {
             return emptyList()
         }
-        return classifyApi28(text)
+        classifyApi28(text)
+    }.getOrElse { error ->
+        Timber.w(error, "TextClassifier enrich failed")
+        emptyList()
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
     private fun classifyApi28(text: String): List<DetectionEntity> {
         val manager = context.getSystemService(TextClassificationManager::class.java) ?: return emptyList()
         val classifier = manager.textClassifier ?: return emptyList()
-        val request = TextLinks.Request.Builder(text).build()
+        val trimmed = text.truncateForClassifier(classifier)
+        val request = TextLinks.Request.Builder(trimmed).build()
         val links = try {
             classifier.generateLinks(request)
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            Timber.w(error, "generateLinks failed")
             return emptyList()
         }
         val entities = mutableListOf<DetectionEntity>()
         for (span in links.links) {
-            val slice = text.substring(span.start, span.end)
+            val start = span.start.coerceIn(0, trimmed.length)
+            val end = span.end.coerceIn(start, trimmed.length)
+            if (start >= end) continue
+            val slice = trimmed.substring(start, end)
             if (slice.isBlank()) continue
             val entity = if (span.entityCount > 0) span.getEntity(0) else ""
             when (entity) {
@@ -79,5 +88,17 @@ class TextClassificationEnricher @Inject constructor(
             }
         }
         return entities
+    }
+
+  private fun String.truncateForClassifier(classifier: TextClassifier): String {
+        val max = runCatching { classifier.getMaxGenerateLinksTextLength() }
+            .getOrDefault(DEFAULT_MAX_GENERATE_LINKS)
+            .coerceAtLeast(1)
+        if (length <= max) return this
+        return substring(0, max)
+    }
+
+    companion object {
+        private const val DEFAULT_MAX_GENERATE_LINKS = 8_000
     }
 }
