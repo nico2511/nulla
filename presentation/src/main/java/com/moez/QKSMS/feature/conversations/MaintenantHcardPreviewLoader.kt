@@ -4,8 +4,8 @@
 package dev.octoshrimpy.quik.feature.conversations
 
 import dev.octoshrimpy.quik.common.util.DateFormatter
-import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.RamsHcardPreviewPolicy
+import dev.octoshrimpy.quik.repository.ConversationRepository
 import dev.octoshrimpy.quik.repository.MessageRepository
 import javax.inject.Inject
 
@@ -16,6 +16,7 @@ data class HcardPreviewLine(
 )
 
 class MaintenantHcardPreviewLoader @Inject constructor(
+    private val conversationRepo: ConversationRepository,
     private val messageRepo: MessageRepository,
     private val dateFormatter: DateFormatter,
 ) {
@@ -23,8 +24,12 @@ class MaintenantHcardPreviewLoader @Inject constructor(
     /**
      * Appeler depuis un worker thread (Realm sync).
      */
-    fun loadLines(conversation: Conversation): List<HcardPreviewLine> {
-        val messages = messageRepo.getMessagesSync(conversation.id)
+    fun loadLines(threadId: Long): List<HcardPreviewLine> {
+        val conversation = conversationRepo.getConversation(threadId) ?: return emptyList()
+        val addressNames = conversation.recipients.associate { recipient ->
+            recipient.address to recipient.getDisplayName().orEmpty()
+        }
+        val messages = messageRepo.getMessagesSync(threadId)
             .filter { runCatching { it.getText() }.getOrElse { "" }.isNotBlank() }
         val inputs = messages.map { message ->
             val body = runCatching { message.getText() }.getOrElse { "" }
@@ -39,17 +44,20 @@ class MaintenantHcardPreviewLoader @Inject constructor(
         }
         return RamsHcardPreviewPolicy.select(inputs).map { input ->
             HcardPreviewLine(
-                sender = senderLabel(conversation, input.fromMe, input.senderAddress),
+                sender = senderLabel(input.fromMe, input.senderAddress, addressNames),
                 timeLabel = dateFormatter.getConversationTimestamp(input.dateMillis),
                 text = input.body.replace('\n', ' ').trim(),
             )
         }
     }
 
-    private fun senderLabel(conversation: Conversation, fromMe: Boolean, address: String): String {
+    private fun senderLabel(
+        fromMe: Boolean,
+        address: String,
+        addressNames: Map<String, String>,
+    ): String {
         if (fromMe) return "Moi"
-        val recipient = conversation.recipients.firstOrNull { it.address == address }
-        return recipient?.getDisplayName()?.takeIf { it.isNotBlank() }
+        return addressNames[address]?.takeIf { it.isNotBlank() }
             ?: address.take(14)
     }
 }

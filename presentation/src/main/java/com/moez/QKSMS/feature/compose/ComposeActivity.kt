@@ -665,8 +665,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.loading.setVisible(state.loading)
 
         latestMemoryCapsules = state.memoryCapsules
-        runCatching { memoryBinder.bind(binding.conversationMemory, state.memoryCapsules) }
-            .onFailure { Timber.w(it, "memory strip bind failed") }
+        val bindResult = runCatching { memoryBinder.bind(binding.conversationMemory, state.memoryCapsules) }
+        bindResult.onFailure { Timber.w(it, "memory strip bind failed") }
+        dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics.logBind(
+            threadId = state.threadId,
+            capsuleCount = state.memoryCapsules.size,
+            show = binding.conversationMemory.root.isVisible,
+            bindFailed = bindResult.isFailure,
+        )
 
         val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
         val composeChips = binding.composeContextChips

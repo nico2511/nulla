@@ -22,6 +22,7 @@ import dev.octoshrimpy.quik.databinding.MaintenantHcardItemBinding
 import dev.octoshrimpy.quik.databinding.MaintenantHcardPreviewLineBinding
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.InboxBucket
+import dev.octoshrimpy.quik.model.MaintenantHcardExpandState
 import dev.octoshrimpy.quik.model.RamsHcardWaitMetaPolicy
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.Disposable
@@ -36,11 +37,16 @@ class MaintenantConversationsAdapter @Inject constructor(
     private val previewLoader: MaintenantHcardPreviewLoader,
 ) : QkRealmAdapter<Conversation, QkBindingViewHolder<MaintenantHcardItemBinding>>() {
 
+    companion object {
+        private const val PAYLOAD_PREVIEW = "preview"
+    }
+
     var inboxBucket: InboxBucket = InboxBucket.PEOPLE
 
     private val expandedThreadIds = mutableSetOf<Long>()
     private val previewCache = mutableMapOf<Long, List<HcardPreviewLine>>()
-    private val holderDisposables = mutableMapOf<Long, Disposable>()
+    private val loadDisposables = mutableMapOf<Long, Disposable>()
+
     init {
         setHasStableIds(true)
     }
@@ -52,7 +58,9 @@ class MaintenantConversationsAdapter @Inject constructor(
         val binding = MaintenantHcardItemBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         return QkBindingViewHolder(binding).apply {
             binding.root.setOnClickListener {
-                val conversation = getItem(adapterPosition) ?: return@setOnClickListener
+                val pos = adapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
+                val conversation = getItem(pos) ?: return@setOnClickListener
                 if (!toggleSelection(conversation.id, false)) {
                     navigator.showConversation(conversation.id)
                 } else {
@@ -60,17 +68,33 @@ class MaintenantConversationsAdapter @Inject constructor(
                 }
             }
             binding.root.setOnLongClickListener {
-                val conversation = getItem(adapterPosition) ?: return@setOnLongClickListener true
+                val pos = adapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnLongClickListener true
+                val conversation = getItem(pos) ?: return@setOnLongClickListener true
                 toggleSelection(conversation.id)
                 binding.root.isActivated = isSelected(conversation.id)
                 true
             }
             binding.previewContainer.setOnClickListener { /* consume : n'ouvre pas le fil */ }
             binding.previewToggle.setOnClickListener {
-                val conversation = getItem(adapterPosition) ?: return@setOnClickListener
-                togglePreview(holderId = itemId, binding, conversation)
+                val pos = adapterPosition
+                if (pos == RecyclerView.NO_POSITION) return@setOnClickListener
+                val conversation = getItem(pos) ?: return@setOnClickListener
+                onPreviewToggleClicked(conversation.id, binding, pos)
             }
         }
+    }
+
+    override fun onBindViewHolder(
+        holder: QkBindingViewHolder<MaintenantHcardItemBinding>,
+        position: Int,
+        payloads: MutableList<Any>,
+    ) {
+        if (payloads.contains(PAYLOAD_PREVIEW)) {
+            bindPreview(holder.binding, getItem(position)?.id)
+            return
+        }
+        super.onBindViewHolder(holder, position, payloads)
     }
 
     override fun onBindViewHolder(holder: QkBindingViewHolder<MaintenantHcardItemBinding>, position: Int) {
@@ -102,69 +126,66 @@ class MaintenantConversationsAdapter @Inject constructor(
         binding.waitLabel.text = context.getString(R.string.nulla_maintenant_wait_minutes, minutes.toInt())
 
         binding.accentBar.setBackgroundColor(colors.accentForThread(conversation.id))
+        bindPreview(binding, conversation.id)
+    }
 
-        val expanded = expandedThreadIds.contains(conversation.id)
-        binding.previewToggle.rotation = if (expanded) 180f else 0f
-        if (expanded) {
-            val cached = previewCache[conversation.id]
-            if (cached != null) {
-                renderPreviewLines(binding, cached)
-                binding.previewContainer.isVisible = cached.isNotEmpty()
-            } else {
-                binding.previewContainer.isVisible = false
-                requestPreview(holder.itemId, binding, conversation)
-            }
-        } else {
+    private fun bindPreview(binding: MaintenantHcardItemBinding, threadId: Long?) {
+        if (threadId == null) {
+            binding.previewContainer.isVisible = false
+            binding.previewChevron.rotation = 0f
+            return
+        }
+        val expanded = MaintenantHcardExpandState.isExpanded(expandedThreadIds, threadId)
+        binding.previewChevron.rotation = if (expanded) 180f else 0f
+        if (!expanded) {
             binding.previewContainer.isVisible = false
             binding.previewContainer.removeAllViews()
+            return
+        }
+        val cached = previewCache[threadId]
+        if (cached != null) {
+            renderPreviewLines(binding, cached)
+            binding.previewContainer.isVisible = cached.isNotEmpty()
+        } else {
+            binding.previewContainer.removeAllViews()
+            binding.previewContainer.isVisible = false
+            requestPreview(threadId)
         }
     }
 
-    private fun togglePreview(
-        holderId: Long,
+    private fun onPreviewToggleClicked(
+        threadId: Long,
         binding: MaintenantHcardItemBinding,
-        conversation: Conversation,
+        position: Int,
     ) {
         val card = binding.root.getChildAt(0) as? LinearLayout ?: binding.root
         TransitionManager.beginDelayedTransition(
             card,
             AutoTransition().apply { duration = 160 },
         )
-        if (expandedThreadIds.contains(conversation.id)) {
-            expandedThreadIds.remove(conversation.id)
-            binding.previewToggle.rotation = 0f
-            binding.previewContainer.isVisible = false
-            binding.previewContainer.removeAllViews()
-            holderDisposables.remove(holderId)?.dispose()
-            return
-        }
-        expandedThreadIds.add(conversation.id)
-        binding.previewToggle.rotation = 180f
-        val cached = previewCache[conversation.id]
-        if (cached != null) {
-            renderPreviewLines(binding, cached)
-            binding.previewContainer.isVisible = cached.isNotEmpty()
-        } else {
-            requestPreview(holderId, binding, conversation)
-        }
+        MaintenantHcardExpandState.toggle(expandedThreadIds, threadId)
+        notifyItemChanged(position, PAYLOAD_PREVIEW)
     }
 
-    private fun requestPreview(
-        holderId: Long,
-        binding: MaintenantHcardItemBinding,
-        conversation: Conversation,
-    ) {
-        holderDisposables.remove(holderId)?.dispose()
+    private fun requestPreview(threadId: Long) {
+        loadDisposables.remove(threadId)?.dispose()
         val disposable = Schedulers.io().scheduleDirect {
-            val lines = runCatching { previewLoader.loadLines(conversation) }.getOrElse { emptyList() }
+            val lines = runCatching { previewLoader.loadLines(threadId) }.getOrElse { emptyList() }
             AndroidSchedulers.mainThread().scheduleDirect {
-                previewCache[conversation.id] = lines
-                if (!expandedThreadIds.contains(conversation.id)) return@scheduleDirect
-                renderPreviewLines(binding, lines)
-                binding.previewContainer.isVisible = lines.isNotEmpty()
+                previewCache[threadId] = lines
+                if (!MaintenantHcardExpandState.isExpanded(expandedThreadIds, threadId)) return@scheduleDirect
+                val position = indexOfThread(threadId) ?: return@scheduleDirect
+                notifyItemChanged(position, PAYLOAD_PREVIEW)
             }
         }
-        holderDisposables[holderId] = disposable
+        loadDisposables[threadId] = disposable
+    }
+
+    private fun indexOfThread(threadId: Long): Int? {
+        for (i in 0 until itemCount) {
+            if (getItem(i)?.id == threadId) return i
+        }
+        return null
     }
 
     private fun renderPreviewLines(
@@ -189,13 +210,12 @@ class MaintenantConversationsAdapter @Inject constructor(
     override fun getItemId(position: Int): Long = getItem(position)?.id ?: -1
 
     override fun onViewRecycled(holder: QkBindingViewHolder<MaintenantHcardItemBinding>) {
-        holderDisposables.remove(holder.itemId)?.dispose()
         super.onViewRecycled(holder)
     }
 
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
-        holderDisposables.values.forEach { it.dispose() }
-        holderDisposables.clear()
+        loadDisposables.values.forEach { it.dispose() }
+        loadDisposables.clear()
         super.onDetachedFromRecyclerView(recyclerView)
     }
 }

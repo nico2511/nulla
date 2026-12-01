@@ -26,6 +26,9 @@ object OnDeviceFrenchRules {
     private val DIGICODE_SHORT = Pattern.compile("(?i)\\bdigicode\\s+([A-Za-z0-9#]{3,12})\\b")
 
     private val HTTP_URL = Pattern.compile("(?i)\\b(https?://[^\\s<>\"']+)")
+    private val BARE_DOMAIN_URL = Pattern.compile(
+        "(?i)\\b((?:[a-z0-9][-a-z0-9]*\\.)+(?:fr|eu|com|net|org)(?:/[^\\s<>\"']*)?)",
+    )
 
     private val TRACKING_AMAZON = Pattern.compile("\\b\\d{3}-\\d{7}-\\d{7}\\b")
     private val TRACKING_LAPOSTE = Pattern.compile("\\b[A-Z]{2}\\d{9}[A-Z]{2}\\b")
@@ -145,6 +148,19 @@ object OnDeviceFrenchRules {
     }
 
     private fun extractOtp(text: String): DetectionEntity? {
+        val keywordAlnum = Regex("(?i)(?:code|otp|vérification|verification|connexion|promo)\\s*[:\\-]?\\s*([A-Z0-9]{6,12})\\b")
+            .find(text)
+        if (keywordAlnum != null) {
+            val code = keywordAlnum.groupValues[1]
+            return entity(
+                kind = Kind.OTP,
+                key = "code",
+                display = code,
+                copy = code,
+                showInThread = true,
+                score = 86,
+            )
+        }
         if (!MaintenantPolicy.containsOtpCode(text)) return null
         val digits = Regex("\\d{4,8}").findAll(text).map { it.value }.firstOrNull() ?: return null
         return entity(
@@ -231,7 +247,7 @@ object OnDeviceFrenchRules {
             hour = 12
             minute = 0
         } else if (!RDV_HINT.matcher(text).find()) {
-            return null
+            return extractDateOnly(text, refMillis)
         }
 
         if (hour < 0) return null
@@ -316,21 +332,59 @@ object OnDeviceFrenchRules {
 
     private fun extractLink(text: String): DetectionEntity? {
         HTTP_URL.matcher(text).let { m ->
-            if (!m.find()) return null
-            val url = m.group(1)?.trimEnd('.', ',', ';', ')').orEmpty()
-            if (url.isEmpty()) return null
-            val host = runCatching { java.net.URI(url).host?.removePrefix("www.").orEmpty() }.getOrDefault("")
-            return entity(
-                kind = Kind.LINK,
-                key = "lien",
-                display = host.ifBlank { url },
-                copy = url,
-                link = url,
-                showInThread = false,
-                score = 40,
-            )
+            if (m.find()) {
+                return linkEntity(m.group(1)?.trimEnd('.', ',', ';', ')').orEmpty())
+            }
+        }
+        BARE_DOMAIN_URL.matcher(text).let { m ->
+            if (m.find()) {
+                val raw = m.group(1)?.trimEnd('.', ',', ';', ')').orEmpty()
+                if (raw.contains('@')) return null
+                return linkEntity(raw, copyPrefixed = true)
+            }
         }
         return null
+    }
+
+    private fun linkEntity(rawUrl: String, copyPrefixed: Boolean = false): DetectionEntity? {
+        if (rawUrl.isEmpty()) return null
+        val url = if (copyPrefixed && !rawUrl.startsWith("http", ignoreCase = true)) {
+            "https://$rawUrl"
+        } else {
+            rawUrl
+        }
+        val host = runCatching {
+            java.net.URI(url).host?.removePrefix("www.").orEmpty()
+        }.getOrDefault(rawUrl.substringBefore('/'))
+        return entity(
+            kind = Kind.LINK,
+            key = "lien",
+            display = host.ifBlank { url },
+            copy = url,
+            link = url,
+            showInThread = false,
+            score = 40,
+        )
+    }
+
+    private fun extractDateOnly(text: String, refMillis: Long): DetectionEntity? {
+        val m = DATE_SLASH.matcher(text)
+        if (!m.find()) return null
+        val dateToken = m.group().orEmpty()
+        if (dateToken.isEmpty()) return null
+        val value = dateToken
+        return entity(
+            kind = Kind.APPOINTMENT,
+            key = "date",
+            display = value,
+            copy = value,
+            calendarStart = resolveStartMillis(text, 9, 0, refMillis),
+            calendarTitle = "Rendez-vous",
+            showInThread = false,
+            score = 70,
+            threadTimeLabel = value,
+            threadSubtitle = value,
+        )
     }
 
     private fun extractPlaceForRdv(text: String): String {
