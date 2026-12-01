@@ -62,7 +62,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.52").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.53").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -586,6 +586,36 @@ class ComposeLayoutScreenshotTest {
   fun scenarioMemory_detectedCard_linkNoCopyChip() {
     val (activity, _) = prepare()
     captureDetectedCard(activity, "Rdv demain 14h chez le médecin", "memory_detected_link.png")
+  }
+
+  @Test
+  fun scenarioItinerary_cafeNoMapsChip() {
+    val (activity, _) = prepare()
+    captureDetectedCard(activity, "demain 8h au café de la gare", "itinerary_cafe_no_maps.png")
+  }
+
+  @Test
+  fun scenarioItinerary_medecinNoMapsChip() {
+    val (activity, _) = prepare()
+    captureDetectedCard(activity, "RDV 14h chez le médecin", "itinerary_medecin_no_maps.png")
+  }
+
+  @Test
+  fun scenarioItinerary_ruePaixHasMapsChip() {
+    val (activity, _) = prepare()
+    captureDetectedCard(
+      activity,
+      "RDV 14h au 12 rue de la Paix 75002 Paris",
+      "itinerary_rue_paix_maps.png",
+    )
+    val entities = OnDeviceFrenchRules.detect("RDV 14h au 12 rue de la Paix 75002 Paris")
+    val card = OnDeviceDetectionEngine.threadCard(1L, entities)!!
+    val binding = ThreadDetectedCardRamsBinding.inflate(LayoutInflater.from(activity), null, false)
+    ThreadDetectedCardBinder(activity, ConversationMemoryBinder(activity)).bind(binding, card)
+    val labels = (0 until binding.detectedActions.childCount).map { i ->
+      (binding.detectedActions.getChildAt(i) as TextView).text.toString()
+    }
+    assertTrue(labels.any { it.contains("Itinéraire", ignoreCase = true) })
   }
 
   @Test

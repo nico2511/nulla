@@ -37,9 +37,24 @@ class OnDeviceCardActionsTest {
     }
 
     @Test
-    fun appointment_keepsAddAgendaOnlyOrWithItinerary() {
-        val appt = OnDeviceFrenchRules.detect("Demain 8h au café").first { it.kind == Kind.APPOINTMENT }
+    fun cafe_de_la_gare_no_itinerary_chip() {
+        val appt = OnDeviceFrenchRules.detect("demain 8h au café de la gare").first { it.kind == Kind.APPOINTMENT }
         val actions = OnDeviceDetectionEngine.cardActions(appt)
         assertTrue(actions.any { it.labelResKey == ActionLabel.ADD_AGENDA })
+        assertFalse(actions.any { it.labelResKey == ActionLabel.ITINERARY })
+    }
+
+    @Test
+    fun chez_medecin_no_itinerary_chip() {
+        val appt = OnDeviceFrenchRules.detect("RDV 14h chez le médecin").first { it.kind == Kind.APPOINTMENT }
+        assertFalse(OnDeviceDetectionEngine.cardActions(appt).any { it.labelResKey == ActionLabel.ITINERARY })
+    }
+
+    @Test
+    fun rue_paix_itinerary_chip() {
+        val appt = OnDeviceFrenchRules.detect("RDV 14h au 12 rue de la Paix 75002 Paris").first {
+            it.kind == Kind.APPOINTMENT
+        }
+        assertTrue(OnDeviceDetectionEngine.cardActions(appt).any { it.labelResKey == ActionLabel.ITINERARY })
     }
 }

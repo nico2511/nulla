@@ -90,4 +90,21 @@ object OnDevicePlaceGuards {
             listOf("rue", "avenue", "boulevard", "bd ", "allée", "impasse", "place", "chemin", "route")
                 .any { lower.contains(it) }
     }
+
+    /**
+     * Adresse exploitable pour « Itinéraire » : numéro + type de voie + nom, et/ou CP 5 chiffres + ville.
+     */
+    fun hasNavigablePostalAddress(raw: String): Boolean {
+        val text = raw.trim()
+        if (text.isBlank()) return false
+        if (isColloquialPlace(text) || isPersonOrRoleAt(text)) return false
+        val streetBlock = Regex(
+            "(?i)\\b\\d{1,4}\\s*(?:bis|ter)?\\s*" +
+                "(?:rue|avenue|av\\.?|bd|boulevard|allée|impasse|place|chem\\.?|chemin|route)\\s+" +
+                "[\\p{L}\\d'’\\- ]{2,}",
+        )
+        if (streetBlock.containsMatchIn(text)) return true
+        val postalCity = Regex("(?i)\\b\\d{5}\\s+[\\p{L}\\- ]{2,}")
+        return postalCity.containsMatchIn(text) && isStreetLike(text)
+    }
 }

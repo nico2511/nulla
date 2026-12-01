@@ -204,6 +204,26 @@ class OnDeviceFrenchRulesTest {
         assertTrue(OnDevicePlaceGuards.isPersonOrRoleAt("au réceptionniste"))
     }
 
+    @Test fun itinerary_guard_cafe_sans_adresse_postale() {
+        val text = "demain 8h au café de la gare"
+        val appt = OnDeviceFrenchRules.detect(text).first { it.kind == Kind.APPOINTMENT }
+        assertNull(appt.geoQuery)
+        assertFalse(OnDevicePlaceGuards.hasNavigablePostalAddress("au café de la gare"))
+    }
+
+    @Test fun itinerary_guard_medecin_sans_adresse_postale() {
+        val text = "RDV 14h chez le médecin"
+        val appt = OnDeviceFrenchRules.detect(text).first { it.kind == Kind.APPOINTMENT }
+        assertNull(appt.geoQuery)
+    }
+
+    @Test fun itinerary_guard_rue_paix_adresse_postale() {
+        val text = "RDV 14h au 12 rue de la Paix 75002 Paris"
+        assertTrue(OnDevicePlaceGuards.hasNavigablePostalAddress(text))
+        val appt = OnDeviceFrenchRules.detect(text).first { it.kind == Kind.APPOINTMENT }
+        assertNotNull(appt.geoQuery)
+    }
+
     @Test fun livraison_passee_aujourd_hui_09h22_pas_rdv_futur() {
         val text = "Livré : votre colis a été livré aujourd'hui à 09:22"
         val entities = OnDeviceFrenchRules.detect(text)

@@ -270,7 +270,7 @@ object OnDeviceFrenchRules {
             copy = value,
             calendarStart = startMs,
             calendarTitle = title,
-            geo = place.takeIf { it.isNotBlank() },
+            geo = navigableGeoFor(text, place),
             showInThread = true,
             score = 100,
             threadTimeLabel = timeLabel,
@@ -293,12 +293,23 @@ object OnDeviceFrenchRules {
             copy = value,
             calendarStart = startMs,
             calendarTitle = place.ifBlank { "Rendez-vous" },
-            geo = place.takeIf { it.isNotBlank() },
+            geo = navigableGeoFor(text, place),
             showInThread = true,
             score = 95,
             threadTimeLabel = "12:00",
             threadSubtitle = subtitle,
         )
+    }
+
+    private fun navigableGeoFor(fullText: String, place: String): String? {
+        STREET.matcher(fullText).let { m ->
+            if (m.find()) {
+                val addr = m.group(1)?.trim().orEmpty()
+                if (OnDevicePlaceGuards.hasNavigablePostalAddress(addr)) return addr
+            }
+        }
+        if (place.isNotBlank() && OnDevicePlaceGuards.hasNavigablePostalAddress(place)) return place
+        return null
     }
 
     private fun extractPhone(text: String): DetectionEntity? {

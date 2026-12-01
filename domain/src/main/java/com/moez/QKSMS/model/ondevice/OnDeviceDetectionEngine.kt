@@ -115,6 +115,11 @@ object OnDeviceDetectionEngine {
         return if (minute == 0) "$hour h" else "$hour h${minute.toString().padStart(2, '0')}"
     }
 
+    private fun navigableMapsQuery(entity: DetectionEntity): String? {
+        val candidates = listOfNotNull(entity.geoQuery, entity.copyPayload, entity.displayValue)
+        return candidates.firstOrNull { OnDevicePlaceGuards.hasNavigablePostalAddress(it) }
+    }
+
     fun cardActions(entity: DetectionEntity): List<CardAction> {
         return when (entity.kind) {
             Kind.APPOINTMENT -> buildList {
@@ -126,18 +131,22 @@ object OnDeviceDetectionEngine {
                         highlight = true,
                     ),
                 )
-                entity.geoQuery?.let {
-                    add(CardAction(ActionLabel.ITINERARY, TapAction.OPEN_MAPS, it))
+                val mapsQuery = navigableMapsQuery(entity)
+                if (mapsQuery != null) {
+                    add(CardAction(ActionLabel.ITINERARY, TapAction.OPEN_MAPS, mapsQuery))
                 }
             }
-            Kind.ADDRESS -> listOf(
-                CardAction(
-                    ActionLabel.ITINERARY,
-                    TapAction.OPEN_MAPS,
-                    entity.geoQuery ?: entity.copyPayload,
-                    highlight = true,
-                ),
-            )
+            Kind.ADDRESS -> {
+                val mapsQuery = navigableMapsQuery(entity) ?: return emptyList()
+                listOf(
+                    CardAction(
+                        ActionLabel.ITINERARY,
+                        TapAction.OPEN_MAPS,
+                        mapsQuery,
+                        highlight = true,
+                    ),
+                )
+            }
             Kind.DIGICODE, Kind.OTP, Kind.TRACKING -> emptyList()
             Kind.PHONE -> listOf(
                 CardAction(
