@@ -628,7 +628,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val showAvatar = recipient != null && !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
         binding.toolbarAvatar.setVisible(showAvatar)
         if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)
-        binding.composeBar.setVisible(!state.loading)
+        val automaticSender = !state.editingMode && state.validRecipientNumbers == 0
+        binding.composeBar.setVisible(!state.loading && !automaticSender)
 
         // Don't set the adapters unless needed
         if (state.editingMode && binding.chips.adapter == null) binding.chips.adapter = chipsAdapter
@@ -831,13 +832,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         // if not in editing mode, and there are no non-me participants that can be sent to,
         // hide controls that allow constructing a reply and inform user no valid recipients
-        if (!state.editingMode && (state.validRecipientNumbers == 0)) {
-            binding.composeBar.visibility = View.GONE
+        if (automaticSender) {
             binding.sim.visibility = View.GONE
             binding.recordAudioMsg.visibility = View.GONE
             binding.noValidRecipients.visibility = View.VISIBLE
-
-            // change constraint of messageList to constrain bottom to top of noValidRecipients
+            binding.composeInputTray.isVisible = false
+            binding.composeContextChips.root.isVisible = false
             ConstraintSet().apply {
                 clone(binding.contentView)
                 connect(
@@ -845,7 +845,22 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                     ConstraintSet.BOTTOM,
                     R.id.noValidRecipients,
                     ConstraintSet.TOP,
-                    0
+                    0,
+                )
+                applyTo(binding.contentView)
+            }
+        } else {
+            binding.noValidRecipients.visibility = View.GONE
+            binding.composeInputTray.isVisible = !state.loading
+            binding.composeContextChips.root.isVisible = showComposeShortcuts
+            ConstraintSet().apply {
+                clone(binding.contentView)
+                connect(
+                    R.id.messageList,
+                    ConstraintSet.BOTTOM,
+                    R.id.composeInputTray,
+                    ConstraintSet.TOP,
+                    0,
                 )
                 applyTo(binding.contentView)
             }

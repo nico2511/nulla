@@ -324,7 +324,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toStartOf="@id/send"
         app:layout_constraintStart_toEndOf="@id/attach"
-        app:layout_constraintTop_toBottomOf="@id/composeContextChips" />
+        app:layout_constraintTop_toTopOf="@id/message" />
 
     <androidx.constraintlayout.widget.Group
         android:id="@+id/scheduledGroup"
@@ -491,7 +491,8 @@
         app:layout_constraintBottom_toBottomOf="@id/messageBackground"
         app:layout_constraintEnd_toStartOf="@id/sim"
         app:layout_constraintStart_toStartOf="@id/messageBackground"
-        app:layout_constraintTop_toTopOf="@id/messageBackground">
+        app:layout_constraintTop_toBottomOf="@id/messageAttachments"
+        app:layout_goneMarginTop="0dp">
 
         <requestFocus />
     </dev.octoshrimpy.quik.common.widget.QkEditText>
