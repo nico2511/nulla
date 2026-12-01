@@ -5,6 +5,7 @@ package dev.octoshrimpy.quik.feature.compose
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import kotlin.math.abs
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
@@ -54,7 +55,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/screens-0.2.47b").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.48").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -118,16 +119,6 @@ class ComposeLayoutScreenshotTest {
     root.measure(wSpec, hSpec)
     root.layout(0, 0, root.measuredWidth, root.measuredHeight)
     ShadowLooper.idleMainLooper()
-  }
-
-  private fun capturePng(root: ConstraintLayout, fileName: String): File {
-    val out = File(artifactDir, fileName)
-    val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bitmap)
-    root.draw(canvas)
-    FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-    bitmap.recycle()
-    return out
   }
 
   private fun wireRamsMessageList(messageList: RecyclerView, rows: List<FakeMessageRow>) {
@@ -281,6 +272,84 @@ class ComposeLayoutScreenshotTest {
     assertEquals(RamsPalette.ACCENT, ContextCompat.getColor(root.context, R.color.accent))
   }
 
+  private fun centerY(view: View) = (view.top + view.bottom) / 2
+
+  private fun dockTolerancePx(root: ConstraintLayout): Int =
+    (1f * root.resources.displayMetrics.density).toInt()
+
+  private fun reportSingleLineDock(root: ConstraintLayout): String {
+    val attach = root.findViewById<View>(R.id.attach)
+    val field = root.findViewById<View>(R.id.messageBackground)
+    val send = root.findViewById<View>(R.id.send)
+    val tol = dockTolerancePx(root)
+    return "centresY attach=${centerY(attach)} field=${centerY(field)} send=${centerY(send)} " +
+      "Δ(attach,field)=${abs(centerY(attach) - centerY(field))}px " +
+      "Δ(attach,send)=${abs(centerY(attach) - centerY(send))}px tol=${tol}px " +
+      "h(attach)=${attach.height}px h(field)=${field.height}px h(send)=${send.height}px"
+  }
+
+  private fun assertSingleLineDockAligned(root: ConstraintLayout, scenario: String) {
+    val attach = root.findViewById<View>(R.id.attach)
+    val field = root.findViewById<View>(R.id.messageBackground)
+    val send = root.findViewById<View>(R.id.send)
+    val message = root.findViewById<View>(R.id.message)
+    val report = reportSingleLineDock(root)
+    val tol = dockTolerancePx(root)
+    val slot = root.resources.getDimensionPixelSize(R.dimen.rams_compose_slot_height)
+    assertEquals("$scenario $report", message.bottom, attach.bottom)
+    assertEquals(message.bottom, send.bottom)
+    assertTrue(
+      "$scenario $report",
+      abs(centerY(attach) - centerY(field)) <= tol,
+    )
+    assertTrue(abs(centerY(attach) - centerY(send)) <= tol)
+    assertEquals(slot, attach.height)
+    assertEquals(slot, send.height)
+  }
+
+  private fun assertMultilineDockBottoms(root: ConstraintLayout, scenario: String) {
+    val attach = root.findViewById<View>(R.id.attach)
+    val send = root.findViewById<View>(R.id.send)
+    val message = root.findViewById<View>(R.id.message)
+    val report =
+      "bas message=${message.bottom}px attach=${attach.bottom}px send=${send.bottom}px"
+    assertEquals("$scenario $report", message.bottom, attach.bottom)
+    assertEquals(message.bottom, send.bottom)
+  }
+
+  private fun renderToBitmap(root: ConstraintLayout): Bitmap {
+    val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+    root.draw(Canvas(bitmap))
+    return bitmap
+  }
+
+  private fun saveBitmap(bitmap: Bitmap, fileName: String) {
+    val out = File(artifactDir, fileName)
+    FileOutputStream(out).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+  }
+
+  private fun capturePng(root: ConstraintLayout, fileName: String): File {
+    val out = File(artifactDir, fileName)
+    renderToBitmap(root).let { bmp ->
+      FileOutputStream(out).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      bmp.recycle()
+    }
+    return out
+  }
+
+  private fun captureDockZoom(root: ConstraintLayout, fileName: String) {
+    val tray = root.findViewById<View>(R.id.composeInputTray)
+    val density = root.resources.displayMetrics.density
+    val pad = (4f * density).toInt()
+    val top = (tray.top - pad).coerceAtLeast(0)
+    val height = (root.height - top).coerceAtLeast(1)
+    val full = renderToBitmap(root)
+    val cropped = Bitmap.createBitmap(full, 0, top, root.width, height)
+    saveBitmap(cropped, fileName)
+    full.recycle()
+    cropped.recycle()
+  }
+
   private fun assertGraphiteTheme(activity: AppCompatActivity) {
     val typedValue = TypedValue()
     assertTrue(activity.theme.resolveAttribute(R.attr.colorPrimary, typedValue, true))
@@ -299,8 +368,10 @@ class ComposeLayoutScreenshotTest {
     scrollMessagesToEnd(messageList)
     layoutFull(root)
     capturePng(root, "a_normal_10messages.png")
+    captureDockZoom(root, "f_dock_singleline.png")
     assertFrenchComposeChrome(activity, root)
     assertOrangeMicSendSlot(root)
+    assertSingleLineDockAligned(root, "A")
     assertDockGeometry(root, "A", automatic = false)
   }
 
@@ -336,7 +407,9 @@ class ComposeLayoutScreenshotTest {
     scrollMessagesToEnd(messageList)
     layoutFull(root)
     capturePng(root, "c_multiline_draft.png")
+    captureDockZoom(root, "f_dock_multiline.png")
     assertFrenchComposeChrome(activity, root)
+    assertMultilineDockBottoms(root, "C")
     assertDockGeometry(root, "C", automatic = false)
     val field = root.findViewById<View>(R.id.messageBackground)
     assertTrue("multiline draft still compact dock", field.height < SCREEN_H * 0.25f)
