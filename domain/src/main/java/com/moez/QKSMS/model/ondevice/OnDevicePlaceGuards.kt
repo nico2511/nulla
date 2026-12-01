@@ -43,10 +43,45 @@ object OnDevicePlaceGuards {
         "sur teams",
     )
 
+    private val ROLE_AT = Regex(
+        "(?i)\\b(?:au|à la|aux|chez|à l')\\s+" +
+            "(réceptionniste|gardien|gardienne|voisin|voisine|concierge|accueil|" +
+            "livreur|livreuse|facteur|factrice|porter|gérant|gérante|standard|standardiste)\\b",
+    )
+
+    private val ROLE_NOUNS = setOf(
+        "réceptionniste",
+        "gardien",
+        "gardienne",
+        "voisin",
+        "voisine",
+        "concierge",
+        "accueil",
+        "livreur",
+        "livreuse",
+        "facteur",
+        "factrice",
+        "porter",
+        "gérant",
+        "gérante",
+        "standard",
+        "standardiste",
+    )
+
     fun isColloquialPlace(raw: String): Boolean {
         val norm = raw.trim().lowercase(FR).replace(Regex("\\s+"), " ")
         if (norm.isEmpty()) return true
+        if (isPersonOrRoleAt(norm)) return true
         return COLLOQUIAL.any { norm == it || norm.endsWith(" $it") || norm.startsWith("$it ") }
+    }
+
+    /** « au réceptionniste », « chez le gardien » : personne/rôle, pas une adresse. */
+    fun isPersonOrRoleAt(raw: String): Boolean {
+        val norm = raw.trim().lowercase(FR).replace(Regex("\\s+"), " ")
+        if (ROLE_AT.containsMatchIn(norm)) return true
+        val stripped = norm.replace(Regex("(?i)^(au|à la|aux|chez|à l')\\s+"), "").trim()
+        val head = stripped.split(Regex("\\s+")).firstOrNull().orEmpty()
+        return head in ROLE_NOUNS
     }
 
     fun isStreetLike(raw: String): Boolean {

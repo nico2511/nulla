@@ -29,7 +29,7 @@ android {
         minSdkVersion 24
         targetSdkVersion 36
         versionCode 67
-        versionName '0.2.51'
+        versionName '0.2.52'
         setProperty("archivesBaseName", "Nulla-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

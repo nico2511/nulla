@@ -51,6 +51,7 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
 
     override fun onViewCreated() {
         binding.version.summary = BuildConfig.VERSION_NAME
+        refreshCrashReportSummary()
         binding.memoryDiagnostic.isVisible = BuildConfig.DEBUG
         val diag = dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.last
         binding.memoryDiagnostic.summary = diag?.formatForDebug()?.lineSequence()?.firstOrNull()
@@ -94,27 +95,38 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
             .show()
     }
 
+  private fun refreshCrashReportSummary() {
+    val ctx = binding.root.context
+    val preview = NullaCrashReporter.latestReportPreview(ctx)
+    binding.crashReport.summary = preview.ifBlank {
+      ctx.getString(R.string.about_crash_report_empty)
+    }
+  }
+
     override fun showCrashReport() {
         val act = activity ?: return
-        val hasReport = NullaCrashReporter.latestReportText(act) != null
-        if (!hasReport) {
-            Toast.makeText(act, R.string.about_crash_report_empty, Toast.LENGTH_SHORT).show()
-            return
-        }
-        AlertDialog.Builder(act)
+        refreshCrashReportSummary()
+        val report = NullaCrashReporter.latestReportText(act)
+        val message = report ?: act.getString(R.string.about_crash_report_empty)
+        val builder = AlertDialog.Builder(act)
             .setTitle(R.string.about_crash_report_title)
-            .setMessage(R.string.about_crash_report_dialog_message)
-            .setPositiveButton(R.string.crash_banner_copy) { _, _ ->
-                if (NullaCrashReporter.copyLatestReport(act)) {
-                    Toast.makeText(act, R.string.crash_report_copied, Toast.LENGTH_SHORT).show()
+            .setMessage(message)
+        if (report != null) {
+            builder
+                .setPositiveButton(R.string.crash_banner_copy) { _, _ ->
+                    if (NullaCrashReporter.copyLatestReport(act)) {
+                        Toast.makeText(act, R.string.crash_report_copied, Toast.LENGTH_SHORT).show()
+                    }
                 }
-            }
-            .setNeutralButton(R.string.crash_banner_share) { _, _ ->
-                val share = NullaCrashReporter.shareLatestReportIntent(act) ?: return@setNeutralButton
-                act.startActivity(Intent.createChooser(share, act.getString(R.string.crash_banner_share)))
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+                .setNeutralButton(R.string.crash_banner_share) { _, _ ->
+                    val share = NullaCrashReporter.shareLatestReportIntent(act) ?: return@setNeutralButton
+                    act.startActivity(Intent.createChooser(share, act.getString(R.string.crash_banner_share)))
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+        } else {
+            builder.setPositiveButton(android.R.string.ok, null)
+        }
+        builder.show()
     }
 
 }

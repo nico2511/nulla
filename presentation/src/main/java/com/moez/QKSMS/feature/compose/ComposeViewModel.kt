@@ -319,7 +319,13 @@ class ComposeViewModel @Inject constructor(
                         )
                     }
                 },
-                { error -> Timber.e(error, "On-device detection stream failed") },
+                { error ->
+                    Timber.e(error, "On-device detection stream failed")
+                    dev.octoshrimpy.quik.common.crash.NullaCrashReporter.onRealmError(
+                        error,
+                        "on_device_detection_stream",
+                    )
+                },
             )
 
         disposables += conversation

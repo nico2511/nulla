@@ -27,11 +27,18 @@ import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
+import dev.octoshrimpy.quik.databinding.ThreadDetectedCardRamsBinding
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
+import dev.octoshrimpy.quik.model.ondevice.DetectionEntity
+import dev.octoshrimpy.quik.model.ondevice.Kind
+import dev.octoshrimpy.quik.model.ondevice.OnDeviceDetectionEngine
+import dev.octoshrimpy.quik.model.ondevice.OnDeviceFrenchRules
+import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 import dev.octoshrimpy.quik.theme.RamsPalette
 import java.io.File
 import java.io.FileOutputStream
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -55,7 +62,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.51").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.52").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -337,6 +344,25 @@ class ComposeLayoutScreenshotTest {
     return out
   }
 
+  private fun captureDetectedCard(
+    activity: AppCompatActivity,
+    messageText: String,
+    fileName: String,
+  ) {
+    val entities = OnDeviceFrenchRules.detect(messageText)
+    val card = OnDeviceDetectionEngine.threadCard(1L, entities) ?: return
+    val binding = ThreadDetectedCardRamsBinding.inflate(LayoutInflater.from(activity), null, false)
+    ThreadDetectedCardBinder(activity, ConversationMemoryBinder(activity)).bind(binding, card)
+    val widthSpec = View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY)
+    val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    binding.root.measure(widthSpec, heightSpec)
+    binding.root.layout(0, 0, binding.root.measuredWidth, binding.root.measuredHeight)
+    val bitmap = Bitmap.createBitmap(binding.root.width, binding.root.height, Bitmap.Config.ARGB_8888)
+    binding.root.draw(Canvas(bitmap))
+    saveBitmap(bitmap, fileName)
+    bitmap.recycle()
+  }
+
   private fun captureIsolatedBubble(
     activity: AppCompatActivity,
     incoming: Boolean,
@@ -537,6 +563,71 @@ class ComposeLayoutScreenshotTest {
     captureDockFullWidth(root, "k_dock_fullwidth.png", navDp = 24f)
     val tray = root.findViewById<View>(R.id.composeInputTray)
     assertEquals(root.height - root.paddingBottom, tray.bottom)
+  }
+
+  @Test
+  fun scenarioMemory_detectedCard_timeNoCopyChip() {
+    val (activity, _) = prepare()
+    captureDetectedCard(activity, "On se retrouve demain 8h au café de la gare", "memory_detected_time.png")
+    val binding = ThreadDetectedCardRamsBinding.inflate(LayoutInflater.from(activity), null, false)
+    val card = OnDeviceDetectionEngine.threadCard(
+      1L,
+      OnDeviceFrenchRules.detect("Demain 8h chez Marie"),
+    )!!
+    ThreadDetectedCardBinder(activity, ConversationMemoryBinder(activity)).bind(binding, card)
+    val labels = (0 until binding.detectedActions.childCount).map { i ->
+      (binding.detectedActions.getChildAt(i) as TextView).text.toString()
+    }
+    assertTrue(labels.none { it.contains("Copier", ignoreCase = true) })
+    assertTrue(labels.isNotEmpty())
+  }
+
+  @Test
+  fun scenarioMemory_detectedCard_linkNoCopyChip() {
+    val (activity, _) = prepare()
+    captureDetectedCard(activity, "Rdv demain 14h chez le médecin", "memory_detected_link.png")
+  }
+
+  @Test
+  fun scenarioAmazon_receptionniste_beforeFalsePositiveCard() {
+    val (activity, _) = prepare()
+    val falseEntity = DetectionEntity(
+      kind = Kind.APPOINTMENT,
+      labelKey = "rendez-vous",
+      displayValue = "9:22 · au réceptionniste",
+      copyPayload = "9:22 · au réceptionniste",
+      calendarStartMillis = System.currentTimeMillis(),
+      calendarTitle = "au réceptionniste",
+      geoQuery = "au réceptionniste",
+      showInThread = true,
+      score = 100,
+      threadTimeLabel = "9:22",
+      threadSubtitle = "Aujourd'hui · au réceptionniste",
+    )
+    val card = ThreadCard(1L, "9:22", "Aujourd'hui · au réceptionniste", falseEntity)
+    val binding = ThreadDetectedCardRamsBinding.inflate(LayoutInflater.from(activity), null, false)
+    ThreadDetectedCardBinder(activity, ConversationMemoryBinder(activity)).bind(binding, card)
+    val widthSpec = View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY)
+    val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    binding.root.measure(widthSpec, heightSpec)
+    binding.root.layout(0, 0, binding.root.measuredWidth, binding.root.measuredHeight)
+    val bitmap = Bitmap.createBitmap(binding.root.width, binding.root.height, Bitmap.Config.ARGB_8888)
+    binding.root.draw(Canvas(bitmap))
+    saveBitmap(bitmap, "amazon_receptionniste_before.png")
+    bitmap.recycle()
+  }
+
+  @Test
+  fun scenarioAmazon_receptionniste_afterNoDetectedCard() {
+    val (activity, root) = prepare()
+    val sms = "Votre colis a été laissé au réceptionniste"
+    assertNull(OnDeviceDetectionEngine.threadCard(1L, OnDeviceFrenchRules.detect(sms)))
+    root.findViewById<TextView>(R.id.toolbarTitle).text = "Amazon"
+    applyNormalReply(root)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    wireRamsMessageList(messageList, listOf(FakeMessageRow(incoming = true, sms)))
+    layoutFull(root)
+    capturePng(root, "amazon_receptionniste_after.png")
   }
 
   @Test

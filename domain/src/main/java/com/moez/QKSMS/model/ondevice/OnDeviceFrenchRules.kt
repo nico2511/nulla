@@ -218,6 +218,7 @@ object OnDeviceFrenchRules {
     }
 
     private fun extractAppointment(text: String, refMillis: Long): DetectionEntity? {
+        if (OnDeviceDeliveryGuards.suppressesFutureAppointment(text)) return null
         val hasRdv = RDV_HINT.matcher(text).find()
         val hasRelativeDay = hasRelativeDayHint(text)
         val hasCalendarToken = DATE_SLASH.matcher(text).find() || DATE_LE_JOUR.matcher(text).find()
@@ -243,7 +244,9 @@ object OnDeviceFrenchRules {
         val hasDateAnchor = hasRdv || hasRelativeDay || hasCalendarToken || (hasWeekday && hasTime)
         if (!hasDateAnchor) return null
 
-        val place = extractPlaceForRdv(text).takeUnless { OnDevicePlaceGuards.isColloquialPlace(it) }.orEmpty()
+        val place = extractPlaceForRdv(text)
+            .takeUnless { it.isBlank() || OnDevicePlaceGuards.isColloquialPlace(it) }
+            .orEmpty()
         val dateLabel = dateLabel(text, refMillis)
         val timeLabel = formatTimeLabel(hour, minute)
         val value = when {
@@ -389,7 +392,7 @@ object OnDeviceFrenchRules {
         PLACE_PROP.matcher(text).let { m ->
             if (m.find()) {
                 val place = m.group(1)?.trim().orEmpty()
-                if (!OnDevicePlaceGuards.isColloquialPlace(place)) return place
+                if (place.isNotBlank() && !OnDevicePlaceGuards.isColloquialPlace(place)) return place
             }
         }
         return ""

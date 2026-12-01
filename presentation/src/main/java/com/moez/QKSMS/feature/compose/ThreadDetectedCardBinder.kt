@@ -16,6 +16,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.core.view.isVisible
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.databinding.ThreadDetectedCardRamsBinding
 import dev.octoshrimpy.quik.model.ondevice.ActionLabel
 import dev.octoshrimpy.quik.model.ondevice.OnDeviceDetectionEngine
@@ -46,6 +47,10 @@ class ThreadDetectedCardBinder @Inject constructor(
         slot.root.isVisible = true
         slot.detectedTime.text = card.timeLabel
         slot.detectedSubtitle.text = card.title
+        val copyTap = View.OnClickListener { copy(card.entity.copyPayload) }
+        slot.detectedTime.setOnClickListener(copyTap)
+        slot.detectedSubtitle.setOnClickListener(copyTap)
+        slot.detectedLabel.setOnClickListener(copyTap)
         val actions = OnDeviceDetectionEngine.cardActions(card.entity)
         slot.detectedActions.removeAllViews()
         val inflater = LayoutInflater.from(context)
@@ -58,6 +63,9 @@ class ThreadDetectedCardBinder @Inject constructor(
                     runCatching { context.getColor(R.color.accent) }
                         .getOrElse { context.getColor(android.R.color.holo_orange_dark) },
                 )
+            } else {
+                chip.setBackgroundResource(R.drawable.rams_compose_ctx_chip)
+                chip.setTextColor(context.resolveThemeColor(android.R.attr.textColorPrimary))
             }
             chip.setOnClickListener {
                 dispatch(action.action, card, action.payload)
@@ -70,6 +78,7 @@ class ThreadDetectedCardBinder @Inject constructor(
                 ),
             )
         }
+        slot.detectedActions.isVisible = actions.isNotEmpty()
     }
 
     private fun labelFor(label: ActionLabel, card: ThreadCard): String = when (label) {

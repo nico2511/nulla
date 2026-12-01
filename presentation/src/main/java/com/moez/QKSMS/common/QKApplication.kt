@@ -83,9 +83,8 @@ class QKApplication : Application(), HasActivityInjector, HasBroadcastReceiverIn
     lateinit var proBillingClient: ProBillingClient
 
     override fun onCreate() {
+        NullaCrashReporter.installEarly(this)
         super.onCreate()
-
-        NullaCrashReporter.install(this)
 
         // set translated "no messages" string for speakThreads interactor
         SpeakThreads.setNoMessagesString(getString(R.string.speak_no_messages))
@@ -95,11 +94,13 @@ class QKApplication : Application(), HasActivityInjector, HasBroadcastReceiverIn
         proBillingClient.start()
 
         Realm.init(this)
-        Realm.setDefaultConfiguration(RealmConfiguration.Builder()
+        Realm.setDefaultConfiguration(
+            RealmConfiguration.Builder()
                 .compactOnLaunch()
                 .migration(realmMigration)
                 .schemaVersion(QkRealmMigration.SCHEMA_VERSION)
-                .build())
+                .build(),
+        )
 
         qkMigration.performMigration()
 
@@ -132,6 +133,8 @@ class QKApplication : Application(), HasActivityInjector, HasBroadcastReceiverIn
         RxDogTag.builder()
                 .configureWith(AutoDisposeConfigurer::configure)
                 .install()
+
+        NullaCrashReporter.finishInstall(this)
 
         // init work manager with custom factory supporting dagger/injection capability
         WorkManager.initialize(

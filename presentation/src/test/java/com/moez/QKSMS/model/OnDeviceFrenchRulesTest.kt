@@ -196,6 +196,20 @@ class OnDeviceFrenchRulesTest {
         assertFalse(OnDevicePlaceGuards.isColloquialPlace("12 rue de la Place"))
     }
 
+    @Test fun amazon_colis_au_receptionniste_pas_rdv_ni_lieu() {
+        val text = "Votre colis a été laissé au réceptionniste"
+        val entities = OnDeviceFrenchRules.detect(text)
+        assertNull(entities.firstOrNull { it.kind == Kind.APPOINTMENT })
+        assertNull(entities.firstOrNull { it.kind == Kind.ADDRESS })
+        assertTrue(OnDevicePlaceGuards.isPersonOrRoleAt("au réceptionniste"))
+    }
+
+    @Test fun livraison_passee_aujourd_hui_09h22_pas_rdv_futur() {
+        val text = "Livré : votre colis a été livré aujourd'hui à 09:22"
+        val entities = OnDeviceFrenchRules.detect(text)
+        assertNull(entities.firstOrNull { it.kind == Kind.APPOINTMENT })
+    }
+
     @Test fun longBody_subjectBoldSpan_endWithinTruncatedText() {
         val subject = "Objet : " + "x".repeat(200)
         val body = "y".repeat(20_000)

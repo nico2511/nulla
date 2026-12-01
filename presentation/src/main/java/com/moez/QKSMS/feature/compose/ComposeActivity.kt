@@ -585,6 +585,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         }
 
         threadId.onNext(state.threadId)
+        dev.octoshrimpy.quik.common.crash.NullaCrashReporter.setLastComposeThreadId(state.threadId)
 
         title = when {
             state.selectedMessages > 0 -> getString(R.string.compose_title_selected, state.selectedMessages)

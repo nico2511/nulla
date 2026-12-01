@@ -129,17 +129,23 @@ object OnDeviceDetectionEngine {
                 entity.geoQuery?.let {
                     add(CardAction(ActionLabel.ITINERARY, TapAction.OPEN_MAPS, it))
                 }
-                add(CardAction(ActionLabel.COPY, TapAction.COPY, entity.copyPayload))
             }
             Kind.ADDRESS -> listOf(
-                CardAction(ActionLabel.ITINERARY, TapAction.OPEN_MAPS, entity.geoQuery ?: entity.copyPayload),
-                CardAction(ActionLabel.COPY, TapAction.COPY, entity.copyPayload),
+                CardAction(
+                    ActionLabel.ITINERARY,
+                    TapAction.OPEN_MAPS,
+                    entity.geoQuery ?: entity.copyPayload,
+                    highlight = true,
+                ),
             )
-            Kind.DIGICODE, Kind.OTP, Kind.TRACKING -> listOf(
-                CardAction(ActionLabel.COPY, TapAction.COPY, entity.copyPayload, highlight = entity.kind == Kind.OTP),
-            )
+            Kind.DIGICODE, Kind.OTP, Kind.TRACKING -> emptyList()
             Kind.PHONE -> listOf(
-                CardAction(ActionLabel.CALL, TapAction.DIAL, entity.phoneUri ?: entity.copyPayload),
+                CardAction(
+                    ActionLabel.CALL,
+                    TapAction.DIAL,
+                    entity.phoneUri ?: entity.copyPayload,
+                    highlight = true,
+                ),
             )
             Kind.LINK -> emptyList()
         }
