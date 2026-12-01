@@ -55,7 +55,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.48").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.49").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -337,6 +337,33 @@ class ComposeLayoutScreenshotTest {
     return out
   }
 
+  private fun captureIsolatedBubble(
+    activity: AppCompatActivity,
+    incoming: Boolean,
+    text: String,
+    fileName: String,
+  ) {
+    val layoutId =
+      if (incoming) R.layout.message_list_item_in else R.layout.message_list_item_out
+    val row = LayoutInflater.from(activity).inflate(layoutId, null, false)
+    row.findViewById<View>(R.id.avatar)?.visibility = View.GONE
+    row.findViewById<TextView>(R.id.body).text = text
+    row.findViewById<View>(R.id.bubble).setBackgroundResource(
+      if (incoming) R.drawable.message_in_rams else R.drawable.message_out_rams,
+    )
+    val density = row.resources.displayMetrics.density
+    val sidePad = (16f * density).toInt()
+    val widthSpec = View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.AT_MOST)
+    val heightSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    row.setPadding(sidePad, sidePad, sidePad, sidePad)
+    row.measure(widthSpec, heightSpec)
+    row.layout(0, 0, row.measuredWidth, row.measuredHeight)
+    val bitmap = Bitmap.createBitmap(row.width, row.height, Bitmap.Config.ARGB_8888)
+    row.draw(Canvas(bitmap))
+    saveBitmap(bitmap, fileName)
+    bitmap.recycle()
+  }
+
   private fun captureDockZoom(root: ConstraintLayout, fileName: String) {
     val tray = root.findViewById<View>(R.id.composeInputTray)
     val density = root.resources.displayMetrics.density
@@ -446,6 +473,29 @@ class ComposeLayoutScreenshotTest {
     assertDockGeometry(root, "E", automatic = false)
     val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
     assertTrue(strip.root.measuredHeight > 0 || strip.root.height > 0)
+  }
+
+  @Test
+  fun scenarioG_bubbleZooms() {
+    val (activity, _) = prepare()
+    captureIsolatedBubble(
+      activity,
+      incoming = true,
+      text = "Bonjour, votre solde est disponible.",
+      fileName = "g_incoming_bonjour.png",
+    )
+    captureIsolatedBubble(
+      activity,
+      incoming = true,
+      text = "Code sécurité : ne pas partager.",
+      fileName = "g_incoming_code.png",
+    )
+    captureIsolatedBubble(
+      activity,
+      incoming = false,
+      text = "OK HELLOBANK.",
+      fileName = "g_outgoing_ok.png",
+    )
   }
 
   private class RamsMessageScreenshotAdapter(
