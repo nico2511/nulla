@@ -67,7 +67,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.66").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.67").apply { mkdirs() }
   }
 
   @Before
@@ -145,17 +145,25 @@ class ComposeSessionFullScreenshotTest {
     val message = root.findViewById<EditText>(R.id.message)
     message.setText("")
     root.findViewById<TextView>(R.id.counter).text = "0/160"
+    root.findViewById<View>(R.id.scheduledSend)?.setVisible(false)
+    root.findViewById<View>(R.id.recordAudioMsg).setVisible(false)
     val send = root.findViewById<ImageView>(R.id.send)
     send.setVisible(true)
     send.isEnabled = true
     send.scaleType = ImageView.ScaleType.CENTER_INSIDE
     send.setPadding(12, 12, 12, 12)
-    send.background = null
-    root.findViewById<View>(R.id.scheduledSend)?.setVisible(false)
+    send.foreground = null
     send.setBackgroundResource(R.drawable.rams_compose_send)
     send.setImageDrawable(null)
     send.setImageResource(R.drawable.rams_ic_mic_stroke)
     send.setTint(Color.WHITE)
+  }
+
+  private fun syncMessageListDockPadding(root: ConstraintLayout) {
+    val tray = root.findViewById<View>(R.id.composeInputTray)
+    val list = root.findViewById<RecyclerView>(R.id.messageList)
+    if (tray.height <= 0) layoutFull(root)
+    ComposeMemoryStripChrome.applyMessageListDockPadding(list, tray)
   }
 
   private fun layoutFull(root: ConstraintLayout) {
@@ -178,10 +186,11 @@ class ComposeSessionFullScreenshotTest {
   private fun layoutRootAtContentHeight(root: ConstraintLayout, heightPx: Int) {
     val dm = root.resources.displayMetrics
     dm.heightPixels = heightPx.coerceAtLeast(SCREEN_H / 4)
+    dm.widthPixels = SCREEN_W
     val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
     val hSpec = View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.EXACTLY)
     root.measure(wSpec, hSpec)
-    root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+    root.layout(0, 0, SCREEN_W, root.measuredHeight.coerceAtLeast(heightPx))
     ShadowLooper.idleMainLooper()
   }
 
@@ -215,12 +224,40 @@ class ComposeSessionFullScreenshotTest {
     }
   }
 
-  private fun captureZoom2x(root: ConstraintLayout, target: View, name: String, padPx: Int = 24) {
-    val full = renderFull(root)
-    val left = (target.left - padPx).coerceAtLeast(0)
-    val top = (target.top - padPx).coerceAtLeast(0)
-    val right = (target.right + padPx).coerceAtMost(root.width)
-    val bottom = (target.bottom + padPx).coerceAtMost(root.height)
+  private fun captureZoom2x(
+    root: ConstraintLayout,
+    target: View,
+    name: String,
+    padPx: Int = 24,
+    renderHeightPx: Int = root.height.coerceAtLeast(SCREEN_H),
+  ) {
+    captureZoom2xBounds(
+      root,
+      target.left,
+      target.top,
+      target.right,
+      target.bottom,
+      name,
+      padPx,
+      renderHeightPx,
+    )
+  }
+
+  private fun captureZoom2xBounds(
+    root: ConstraintLayout,
+    leftInRoot: Int,
+    topInRoot: Int,
+    rightInRoot: Int,
+    bottomInRoot: Int,
+    name: String,
+    padPx: Int = 24,
+    renderHeightPx: Int = root.height.coerceAtLeast(SCREEN_H),
+  ) {
+    val full = renderFull(root, renderHeightPx)
+    val left = (leftInRoot - padPx).coerceIn(0, full.width - 1)
+    val top = (topInRoot - padPx).coerceIn(0, full.height - 1)
+    val right = (rightInRoot + padPx).coerceIn(left + 1, full.width)
+    val bottom = (bottomInRoot + padPx).coerceIn(top + 1, full.height)
     val w = (right - left).coerceAtLeast(1)
     val h = (bottom - top).coerceAtLeast(1)
     val crop = Bitmap.createBitmap(full, left, top, w, h)
@@ -376,6 +413,15 @@ class ComposeSessionFullScreenshotTest {
     }
   }
 
+  private fun findMosaicRowChild(messageList: RecyclerView): View? {
+    for (i in 0 until messageList.childCount) {
+      val child = messageList.getChildAt(i)
+      val host = child.findViewById<View>(R.id.sessionMosaicHost)
+      if (host?.visibility == View.VISIBLE) return child
+    }
+    return null
+  }
+
   private fun scrollCamilleFullThread(root: ConstraintLayout) {
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     val lm = messageList.layoutManager as LinearLayoutManager
@@ -455,8 +501,10 @@ class ComposeSessionFullScreenshotTest {
     )
     scrollCamilleForMaquetteCapture(root, adapter)
     layoutFull(root)
+    syncMessageListDockPadding(root)
     ShadowLooper.idleMainLooper()
     layoutFull(root)
+    syncMessageListDockPadding(root)
     renderFull(root).recycle()
     assertAvatarDensityPx(root)
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
@@ -464,6 +512,15 @@ class ComposeSessionFullScreenshotTest {
     val minCol = SessionRowLayoutMetrics.minContentColumnLeftPx(root.resources)
     SessionRowCaptureAcceptance.assertVcardCoordonneesRowColumn(messageList, minCol)
     capture(root, "camille_vs_maquette.png")
+    layoutFull(root)
+    root.findViewById<View>(R.id.composeInputTray)?.let {
+      captureZoom2x(root, it, "zoom_dock_send.png", padPx = 8, renderHeightPx = SCREEN_H)
+    }
+    SessionRowCaptureAcceptance.assertMosaicAndVcardWithinScreenEdge(messageList, SCREEN_W)
+    val maquetteEdges = SessionRowCaptureAcceptance.measureMosaicAndVcardAddRightInScreen(messageList).toMutableMap()
+    SessionRowCaptureAcceptance.measureVcardAddRightForRowText(messageList, "Je t'envoie ses coordonnées.")?.let {
+      maquetteEdges["vcard_add_right_px"] = it
+    }
     SessionRowFixtureAcceptance.assertCamilleRowsAtWidth(root.context, SCREEN_W)
     SessionReadabilityAcceptance.assertContrastMinimums(root.context, "papier")
     File(artifactDir, "readability_contrast.txt").writeText(
@@ -473,16 +530,42 @@ class ComposeSessionFullScreenshotTest {
     File(artifactDir, "camille_axis_measures.txt").writeText(
       buildRowMeasureReport(messageList) + violations.joinToString("\n") { "\nVIOLATION pos${it.position}: ${it.message}" },
     )
+    scrollCamilleFullThread(root)
     enableTallMessageListLayout(root)
     val tallH = measureFullThreadCaptureHeight(root)
     layoutRootAtContentHeight(root, tallH)
+    syncMessageListDockPadding(root)
     SessionRowStackingAcceptance.assertNoOverlappingRows(messageList)
     SessionRowCaptureAcceptance.assertMosaicVisible(messageList)
+    SessionRowCaptureAcceptance.assertMosaicAndVcardWithinScreenEdge(messageList, SCREEN_W)
+    val attachmentEdges = SessionRowCaptureAcceptance.measureMosaicAndVcardAddRightInScreen(messageList)
+    val maxRight = SessionRowCaptureAcceptance.maxContentRightInScreenPx(SCREEN_W, root.resources)
+    findMosaicRowChild(messageList)?.let { row ->
+      captureZoom2xBounds(
+        root,
+        messageList.left + row.left,
+        messageList.top + row.top,
+        messageList.left + row.right,
+        messageList.top + row.bottom,
+        "zoom_mosaic_row.png",
+        padPx = 8,
+        renderHeightPx = tallH,
+      )
+    }
     capture(root, "camille_vs_maquette_tall.png", tallH)
     val tallViolations = SessionRowAcceptance.checkMessageList(messageList)
     File(artifactDir, "camille_axis_measures_tall.txt").writeText(
       buildRowMeasureReport(messageList) + "\ntall_height_px=$tallH" +
         tallViolations.joinToString("\n") { "\nVIOLATION pos${it.position}: ${it.message}" },
+    )
+    File(artifactDir, "camille_attachment_edges.txt").writeText(
+      buildString {
+        appendLine("screen_max_right_px=$maxRight")
+        appendLine("[maquette]")
+        maquetteEdges.forEach { (k, v) -> appendLine("$k=$v") }
+        appendLine("[tall]")
+        attachmentEdges.forEach { (k, v) -> appendLine("$k=$v") }
+      },
     )
     assertTrue(adapter.itemCount > 12)
   }

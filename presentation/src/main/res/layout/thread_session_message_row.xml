@@ -114,8 +114,8 @@
             android:layout_marginTop="6dp"
             android:orientation="vertical"
             android:visibility="gone"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toEndOf="@id/sessionAxisSpacer"
+            app:layout_constraintEnd_toEndOf="@id/sessionContentColumn"
+            app:layout_constraintStart_toStartOf="@id/sessionContentColumn"
             app:layout_constraintTop_toBottomOf="@id/sessionContentColumn"
             tools:visibility="visible">
 
@@ -130,11 +130,15 @@
             <include
                 android:id="@+id/sessionMosaicHost"
                 layout="@layout/thread_session_mosaic_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:visibility="gone" />
 
             <include
                 android:id="@+id/sessionVcardHost"
                 layout="@layout/thread_session_vcard_compact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:visibility="gone" />
 
             <include

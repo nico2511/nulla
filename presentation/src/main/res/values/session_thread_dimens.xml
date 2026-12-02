@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="thread_session_list_inset">12dp</dimen>
+    <dimen name="thread_session_screen_margin_end">16dp</dimen>
     <dimen name="thread_session_margin_width">56dp</dimen>
     <dimen name="thread_session_axis_column">24dp</dimen>
     <dimen name="thread_session_axis_gutter">24dp</dimen>

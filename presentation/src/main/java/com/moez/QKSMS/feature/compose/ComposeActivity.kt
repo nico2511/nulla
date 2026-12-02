@@ -915,6 +915,20 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             }
         }
 
+        if (binding.composeInputTray.isVisible) {
+            ComposeMemoryStripChrome.applyMessageListDockPadding(
+                binding.messageList,
+                binding.composeInputTray,
+            )
+        } else if (binding.messageList.paddingBottom != 0) {
+            binding.messageList.setPadding(
+                binding.messageList.paddingLeft,
+                binding.messageList.paddingTop,
+                binding.messageList.paddingRight,
+                0,
+            )
+        }
+
         // if scheduling mode is set, show schedule dialog
         if (state.scheduling)
             scheduleAction.onNext(true)
