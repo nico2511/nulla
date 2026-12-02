@@ -63,6 +63,13 @@
     <string name="nulla_maintenant_calm_meta">Read · %1$s</string>
     <string name="thread_day_today">Today</string>
     <string name="thread_day_yesterday">Yesterday</string>
+    <string name="thread_session_meta">%1$s – %2$s · %3$d msg</string>
+    <string name="thread_sans_reponse_wait">%1$d min</string>
+    <string name="thread_sans_reponse_label">no reply from you</string>
+    <plurals name="thread_toolbar_sessions">
+        <item quantity="one">%1$d session in %2$d wk.</item>
+        <item quantity="other">%1$d sessions in %2$d wk.</item>
+    </plurals>
     <string name="compose_memory_label">MEMORY</string>
     <string name="compose_chip_later">Later</string>
     <string name="compose_chip_position">Location</string>

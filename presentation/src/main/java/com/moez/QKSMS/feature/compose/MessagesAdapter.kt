@@ -40,6 +40,7 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
 import androidx.core.net.toUri
 import com.jakewharton.rxbinding2.view.clicks
 import com.moez.QKSMS.common.QkMediaPlayer
@@ -72,6 +73,12 @@ import dev.octoshrimpy.quik.feature.compose.BubbleUtils.canGroup
 import dev.octoshrimpy.quik.feature.compose.BubbleUtils.getBubble
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
 import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionMessageStyle
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionRowBinder
+import dev.octoshrimpy.quik.databinding.ThreadListSansReponseBinding
+import dev.octoshrimpy.quik.databinding.ThreadListSessionHeaderBinding
+import dev.octoshrimpy.quik.databinding.ThreadListSessionSilenceBinding
 import dev.octoshrimpy.quik.feature.extensions.isEmojiOnly
 import dev.octoshrimpy.quik.model.Conversation
 import dev.octoshrimpy.quik.model.Message
@@ -84,6 +91,7 @@ import dev.octoshrimpy.quik.util.Preferences
 import io.reactivex.disposables.Disposable
 import io.reactivex.subjects.PublishSubject
 import io.reactivex.subjects.Subject
+import io.realm.RealmChangeListener
 import io.realm.RealmResults
 import java.util.*
 import java.util.concurrent.TimeUnit
@@ -113,6 +121,9 @@ class MessagesAdapter @Inject constructor(
     companion object {
         private const val VIEW_TYPE_MESSAGE_IN = 0
         private const val VIEW_TYPE_MESSAGE_OUT = 1
+        private const val VIEW_TYPE_SESSION_HEADER = 2
+        private const val VIEW_TYPE_SESSION_SILENCE = 3
+        private const val VIEW_TYPE_SANS_REPONSE = 4
 
         private const val MAX_MESSAGE_DISPLAY_LENGTH = 5000
     }
@@ -133,8 +144,24 @@ class MessagesAdapter @Inject constructor(
             field = value
             contactCache.clear()
 
+            detachSessionListener()
             updateData(value?.second)
+            attachSessionListener(value?.second)
+            rebuildSessionRows()
         }
+
+    var sessionToolbarSubtitle: String? = null
+        private set
+
+    private val threadSessionRowBinder = ThreadSessionRowBinder(context, dateFormatter)
+    private var sessionRows: List<ThreadSessionEngine.Row> = emptyList()
+    private var messageById: Map<Long, Message> = emptyMap()
+    private var attachedRealm: RealmResults<Message>? = null
+
+    private val sessionRealmListener = RealmChangeListener<RealmResults<Message>> {
+        rebuildSessionRows()
+        notifyDataSetChanged()
+    }
 
     var threadDetections: Map<Long, ThreadCard> = emptyMap()
         set(value) {
@@ -157,9 +184,86 @@ class MessagesAdapter @Inject constructor(
 
     private val audioState = AudioState()
 
+    private fun attachSessionListener(results: RealmResults<Message>?) {
+        if (!ThreadChrome.SESSIONS_LAYOUT) return
+        attachedRealm = results
+        results?.addChangeListener(sessionRealmListener)
+    }
+
+    private fun detachSessionListener() {
+        attachedRealm?.removeChangeListener(sessionRealmListener)
+        attachedRealm = null
+    }
+
+    private fun rebuildSessionRows() {
+        if (!ThreadChrome.SESSIONS_LAYOUT) {
+            sessionRows = emptyList()
+            sessionToolbarSubtitle = null
+            messageById = emptyMap()
+            return
+        }
+        val results = data?.second?.takeIf { it.isLoaded && it.isValid } ?: run {
+            sessionRows = emptyList()
+            sessionToolbarSubtitle = null
+            return
+        }
+        val slices = ArrayList<ThreadSessionEngine.MessageSlice>(results.size)
+        val byId = HashMap<Long, Message>(results.size)
+        for (i in 0 until results.size) {
+            val message = results[i] ?: continue
+            if (!message.isValid) continue
+            slices += ThreadSessionEngine.MessageSlice(message.id, message.date, message.isMe())
+            byId[message.id] = message
+        }
+        messageById = byId
+        val todayStart = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        sessionRows = ThreadSessionEngine.buildRows(
+            messages = slices,
+            nowMillis = System.currentTimeMillis(),
+            todayStartMillis = todayStart,
+            formatTime = dateFormatter::getThreadColumnTime,
+            formatSessionDayTitle = { _, isToday ->
+                if (isToday) context.getString(R.string.thread_day_today) else ""
+            },
+            silenceLabel = threadSessionRowBinder::silenceLabel,
+        )
+        val summary = ThreadSessionEngine.summarize(slices, System.currentTimeMillis())
+        sessionToolbarSubtitle = if (summary.sessionCount > 0) {
+            threadSessionRowBinder.toolbarSessionsSubtitle(summary)
+        } else {
+            null
+        }
+    }
+
+  private fun sessionRowAt(position: Int): ThreadSessionEngine.Row? =
+        sessionRows.getOrNull(position)
+
+    private fun messageRowAt(position: Int): ThreadSessionEngine.Row.Message? =
+        sessionRowAt(position) as? ThreadSessionEngine.Row.Message
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): QkViewHolder {
         // Use the parent's context to inflate the layout, otherwise link clicks will crash the app
         val inflater = LayoutInflater.from(parent.context)
+
+        when (viewType) {
+            VIEW_TYPE_SESSION_HEADER -> {
+                val binding = ThreadListSessionHeaderBinding.inflate(inflater, parent, false)
+                return QkViewHolder(binding.root)
+            }
+            VIEW_TYPE_SESSION_SILENCE -> {
+                val binding = ThreadListSessionSilenceBinding.inflate(inflater, parent, false)
+                return QkViewHolder(binding.root)
+            }
+            VIEW_TYPE_SANS_REPONSE -> {
+                val binding = ThreadListSansReponseBinding.inflate(inflater, parent, false)
+                return QkViewHolder(binding.root)
+            }
+        }
 
         val view: View
         val body: TextView
@@ -213,6 +317,24 @@ class MessagesAdapter @Inject constructor(
     }
 
     override fun onBindViewHolder(holder: QkViewHolder, position: Int) {
+        if (ThreadChrome.SESSIONS_LAYOUT) {
+            when (val row = sessionRowAt(position)) {
+                is ThreadSessionEngine.Row.SessionHeader -> {
+                    threadSessionRowBinder.bindHeader(holder.itemView, row)
+                    return
+                }
+                is ThreadSessionEngine.Row.Silence -> {
+                    threadSessionRowBinder.bindSilence(holder.itemView, row)
+                    return
+                }
+                is ThreadSessionEngine.Row.SansReponse -> {
+                    threadSessionRowBinder.bindSansReponse(holder.itemView, row)
+                    return
+                }
+                is ThreadSessionEngine.Row.Message -> Unit
+                null -> return
+            }
+        }
         runCatching { bindViewHolderAt(holder, position) }.onFailure { error ->
             val message = getItem(position)
             Timber.w(
@@ -234,8 +356,9 @@ class MessagesAdapter @Inject constructor(
 
     private fun bindViewHolderAt(holder: QkViewHolder, position: Int) {
         val message = getItem(position) ?: return
-        val previous = if (position == 0) null else getItem(position - 1)
-        val next = if (position == itemCount - 1) null else getItem(position + 1)
+        val previous = adjacentMessage(position, -1)
+        val next = adjacentMessage(position, 1)
+        val sessionChrome = messageRowAt(position)?.chrome
 
         // Update the selected state
         val rowSelected = isSelected(message.id) || highlight == message.id
@@ -419,7 +542,9 @@ class MessagesAdapter @Inject constructor(
         // Bind the timestamp
         val subscription = subs.find { it.subscriptionId == message.subId }
 
-        val showTimestamp = if (ThreadChrome.RAMS_EV_GRID) {
+        val showTimestamp = if (ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null) {
+            true
+        } else if (ThreadChrome.RAMS_EV_GRID) {
             true
         } else {
             ((message.date - (previous?.date ?: 0))
@@ -429,6 +554,7 @@ class MessagesAdapter @Inject constructor(
 
         timestamp.apply {
             text = when {
+                ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null -> sessionChrome.marginLabel
                 ThreadChrome.RAMS_EV_GRID -> dateFormatter.getThreadColumnTime(message.date)
                 else -> dateFormatter.getMessageTimestamp(message.date)
                     .uppercase(context.resources.configuration.locales[0])
@@ -437,7 +563,15 @@ class MessagesAdapter @Inject constructor(
             applyDateBand(this)
         }
 
-        if (ThreadChrome.RAMS_EV_GRID) {
+        if (ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null) {
+            if (isOutgoing) {
+                val outBinding = MessageListItemOutBinding.bind(holder.itemView)
+                ThreadSessionMessageStyle.applyOutgoing(outBinding, sessionChrome)
+            } else {
+                val inBinding = MessageListItemInBinding.bind(holder.itemView)
+                ThreadSessionMessageStyle.applyIncoming(inBinding, sessionChrome, accent)
+            }
+        } else if (ThreadChrome.RAMS_EV_GRID) {
             val previousDate = previous?.date
             val showDay = previousDate == null ||
                 Calendar.getInstance().apply { timeInMillis = message.date }
@@ -553,7 +687,9 @@ class MessagesAdapter @Inject constructor(
             quote.setVisible(false)
         }
 
-        bubble.apply {
+        if (ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null && quoted == null && !emojiOnly) {
+            bubble.setVisible(body.visibility == View.VISIBLE)
+        } else bubble.apply {
             setVisible(body.visibility == View.VISIBLE || quoted != null)
             setBackgroundResource(
                 getBubble(
@@ -742,11 +878,39 @@ class MessagesAdapter @Inject constructor(
         }
     }
 
+    override fun getItemCount(): Int {
+        return if (ThreadChrome.SESSIONS_LAYOUT) sessionRows.size else super.getItemCount()
+    }
+
+    override fun getItem(index: Int): Message? {
+        if (!ThreadChrome.SESSIONS_LAYOUT) return super.getItem(index)
+        val row = messageRowAt(index) ?: return null
+        return messageById[row.slice.id]
+    }
+
     override fun getItemId(position: Int): Long {
+        if (ThreadChrome.SESSIONS_LAYOUT) {
+            return sessionRowAt(position)?.stableId ?: RecyclerView.NO_ID
+        }
         return getItem(position)?.id ?: -1
     }
 
     override fun getItemViewType(position: Int): Int {
+        if (ThreadChrome.SESSIONS_LAYOUT) {
+            return when (sessionRowAt(position)) {
+                is ThreadSessionEngine.Row.SessionHeader -> VIEW_TYPE_SESSION_HEADER
+                is ThreadSessionEngine.Row.Silence -> VIEW_TYPE_SESSION_SILENCE
+                is ThreadSessionEngine.Row.SansReponse -> VIEW_TYPE_SANS_REPONSE
+                is ThreadSessionEngine.Row.Message -> {
+                    val message = getItem(position) ?: return -1
+                    when (message.isMe()) {
+                        true -> VIEW_TYPE_MESSAGE_OUT
+                        false -> VIEW_TYPE_MESSAGE_IN
+                    }
+                }
+                null -> -1
+            }
+        }
         val message = getItem(position) ?: return -1
         return when (message.isMe()) {
             true -> VIEW_TYPE_MESSAGE_OUT
@@ -754,9 +918,50 @@ class MessagesAdapter @Inject constructor(
         }
     }
 
+    private fun adjacentMessage(position: Int, direction: Int): Message? {
+        if (!ThreadChrome.SESSIONS_LAYOUT) {
+            val nextPos = position + direction
+            return if (nextPos in 0 until itemCount) getItem(nextPos) else null
+        }
+        var p = position + direction
+        while (p in 0 until itemCount) {
+            messageRowAt(p)?.let { return messageById[it.slice.id] }
+            p += direction
+        }
+        return null
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        detachSessionListener()
+        super.onDetachedFromRecyclerView(recyclerView)
+    }
+
+    override fun toggleSelectAll() {
+        if (!ThreadChrome.SESSIONS_LAYOUT) {
+            super.toggleSelectAll()
+            return
+        }
+        val messageIds = sessionRows.filterIsInstance<ThreadSessionEngine.Row.Message>()
+            .map { it.slice.id }
+        val allSelected = messageIds.isNotEmpty() && messageIds.all { isSelected(it) }
+        clearSelection()
+        if (!allSelected) {
+            messageIds.forEach { toggleSelection(it, force = true) }
+        }
+        notifyDataSetChanged()
+    }
+
     fun expandMessages(messageIds: List<Long>, expand: Boolean) {
         messageIds.forEach { expanded[it] = expand }
         notifyDataSetChanged()
+    }
+
+    fun isSessionHeaderPosition(position: Int): Boolean =
+        sessionRows.getOrNull(position) is ThreadSessionEngine.Row.SessionHeader
+
+    fun bindSessionHeaderView(view: View, position: Int) {
+        val header = sessionRows.getOrNull(position) as? ThreadSessionEngine.Row.SessionHeader ?: return
+        threadSessionRowBinder.bindHeader(view, header)
     }
 
     /** Date rule A is three quiet dots. Date rule B is the label alone, with spacing. */

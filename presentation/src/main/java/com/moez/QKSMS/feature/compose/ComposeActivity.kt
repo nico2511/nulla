@@ -92,6 +92,7 @@ import dev.octoshrimpy.quik.common.widget.MicInputCloudView
 import dev.octoshrimpy.quik.extensions.mapNotNull
 import dev.octoshrimpy.quik.feature.camerapill.CameraPillActivityDelegate
 import dev.octoshrimpy.quik.feature.compose.editing.ChipsAdapter
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionStickyHeaderDecoration
 import dev.octoshrimpy.quik.feature.contacts.ContactsActivity
 import timber.log.Timber
 import dev.octoshrimpy.quik.model.Attachment
@@ -365,6 +366,16 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         )
         messageAdapter.emptyView = binding.messagesEmpty
 
+        if (ThreadChrome.SESSIONS_LAYOUT) {
+            binding.messageList.addItemDecoration(
+                ThreadSessionStickyHeaderDecoration(
+                    headerLayoutRes = R.layout.thread_list_session_header,
+                    isHeaderPosition = messageAdapter::isSessionHeaderPosition,
+                    bindHeader = messageAdapter::bindSessionHeaderView,
+                ),
+            )
+        }
+
         ItemTouchHelper(replySwipeCallback).attachToRecyclerView(binding.messageList)
 
             binding.messageAttachments.adapter = composeAttachmentAdapter
@@ -616,10 +627,14 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 state.searchResults,
             )
             showThreadMetaSubtitle -> {
-                val simSlot = state.subscription?.simSlotIndex?.plus(1)
-                    ?: subscriptionManager.activeSubscriptionInfoList
-                        .firstOrNull()?.simSlotIndex?.plus(1)
-                ComposeThreadMeta.subtitle(this, simSlot)
+                if (ThreadChrome.SESSIONS_LAYOUT && messageAdapter.sessionToolbarSubtitle != null) {
+                    messageAdapter.sessionToolbarSubtitle
+                } else {
+                    val simSlot = state.subscription?.simSlotIndex?.plus(1)
+                        ?: subscriptionManager.activeSubscriptionInfoList
+                            .firstOrNull()?.simSlotIndex?.plus(1)
+                    ComposeThreadMeta.subtitle(this, simSlot)
+                }
             }
             else -> ""
         }

@@ -35,4 +35,6 @@ object ThreadChrome {
     const val DATE_RULE_FINE = false
     const val RAMS_EV_GRID = true
     const val SPROCKET_SUBTLE = true
+    /** Lecture « Séances » (étape 1). */
+    const val SESSIONS_LAYOUT = true
 }
