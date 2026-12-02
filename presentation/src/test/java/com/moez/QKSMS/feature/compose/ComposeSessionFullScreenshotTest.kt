@@ -140,23 +140,55 @@ class ComposeSessionFullScreenshotTest {
     return null
   }
 
-  private fun captureSessionDetailZooms(root: ConstraintLayout, messageList: RecyclerView) {
-    listOf(
-      "zoom_row_outgoing.png" to { v: View ->
-        v.findViewById<TextView>(R.id.body)?.text?.contains("Merci, je vérifie") == true
-      },
-      "zoom_row_vocal.png" to { v: View ->
-        v.findViewById<View>(R.id.sessionAudioRoot) != null
-      },
-      "zoom_silence_7j.png" to { v: View ->
-        v.findViewById<TextView>(R.id.silenceLabel)?.text?.contains("7 j") == true
-      },
-      "zoom_sans_reponse.png" to { v: View ->
-        v.findViewById<TextView>(R.id.sansReponseLabel) != null
-      },
-    ).forEach { (file, pred) ->
-      findMessageListChild(messageList, pred)?.let { captureZoom2x(root, it, file) }
+  private fun scrollToRow(root: ConstraintLayout, messageList: RecyclerView, position: Int) {
+    val lm = messageList.layoutManager as LinearLayoutManager
+    lm.scrollToPositionWithOffset(position, root.height / 4)
+    ShadowLooper.idleMainLooper()
+    layoutFull(root)
+  }
+
+  private fun captureSessionDetailZooms(
+    root: ConstraintLayout,
+    messageList: RecyclerView,
+    adapter: SessionThreadScreenshotAdapter,
+  ) {
+    val lm = messageList.layoutManager as LinearLayoutManager
+    val last = adapter.itemCount - 1
+    val audioIds = HellobankSessionFixture.messages().filter { it.showAudioPart }.map { it.id }.toSet()
+    val vocalIndex = adapter.sessionRows.indexOfFirst { row ->
+      val id = (row as? dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.Message)?.slice?.id
+      id != null && id in audioIds
     }
+    val silence7 = adapter.sessionRows.indexOfFirst {
+      it is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.Silence &&
+        it.label.contains("7 j")
+    }
+    val sansRep = adapter.sessionRows.indexOfLast {
+      it is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.SansReponse
+    }
+    val outgoing = adapter.sessionRows.indexOfFirst {
+      it is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.Message && it.slice.isMe
+    }
+    mapOf(
+      "zoom_row_outgoing.png" to outgoing,
+      "zoom_row_vocal.png" to vocalIndex,
+      "zoom_silence_7j.png" to silence7,
+      "zoom_sans_reponse.png" to sansRep,
+    ).forEach { (file, position) ->
+      if (position < 0) return@forEach
+      scrollToRow(root, messageList, position)
+      val target = findMessageListChild(messageList) { v ->
+        when (file) {
+          "zoom_row_outgoing.png" -> v.findViewById<TextView>(R.id.body)?.text?.contains("Merci") == true
+          "zoom_row_vocal.png" -> v.findViewById<View>(R.id.sessionAudioRoot) != null
+          "zoom_silence_7j.png" -> v.findViewById<TextView>(R.id.silenceLabel)?.text?.contains("7 j") == true
+          else -> v.findViewById<TextView>(R.id.sansReponseWait) != null
+        }
+      } ?: return@forEach
+      captureZoom2x(root, target, file)
+    }
+    lm.scrollToPositionWithOffset(last, 0)
+    layoutFull(root)
   }
 
   private fun wireSessions(root: ConstraintLayout): SessionThreadScreenshotAdapter {
@@ -190,7 +222,7 @@ class ComposeSessionFullScreenshotTest {
     assertNotNull(adapter.toolbarSubtitle)
     layoutFull(root)
     capture(root, "sessions_multi.png")
-    captureSessionDetailZooms(root, root.findViewById(R.id.messageList))
+    captureSessionDetailZooms(root, root.findViewById(R.id.messageList), adapter)
     assertTrue(adapter.itemCount > 15)
   }
 

@@ -59,12 +59,14 @@ object ThreadSessionMessageStyle {
         }
         binding.sessionOutgoingRow.setVisible(true)
         binding.sessionOutgoingRule.setVisible(chrome.showOutgoingRule)
+        binding.bodyBox.getChildAt(0)?.setVisible(false)
         hideDeliveryDots(binding.meter1, binding.meter2, binding.meter3, binding.status)
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
             setTextColor(resolveBodyInk(context))
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            minHeight = 0
             alpha = 1f
             setPadding(0, 0, 0, 0)
             setVisible(true)

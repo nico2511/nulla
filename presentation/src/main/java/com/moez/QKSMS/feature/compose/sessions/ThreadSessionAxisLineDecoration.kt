@@ -5,9 +5,9 @@ package dev.octoshrimpy.quik.feature.compose.sessions
 
 import android.content.res.Resources
 import android.graphics.Canvas
-import android.view.View
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 
@@ -36,16 +36,6 @@ class ThreadSessionAxisLineDecoration(resources: Resources) : RecyclerView.ItemD
             if (bottom > top) {
                 c.drawLine(axisX, top, axisX, bottom, paint)
             }
-        }
-        var prevBottom = Float.NaN
-        for (i in 0 until parent.childCount) {
-            val child = parent.getChildAt(i)
-            if (child.findViewById<View>(R.id.sessionSilenceRoot) != null) continue
-            val top = child.top.toFloat()
-            if (!prevBottom.isNaN() && top > prevBottom + 1f) {
-                c.drawLine(axisX, prevBottom, axisX, top, solidPaint)
-            }
-            prevBottom = child.bottom.toFloat()
         }
     }
 }
