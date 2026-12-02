@@ -13,10 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
-import dev.octoshrimpy.quik.databinding.ThreadDetectedCardRamsBinding
 import dev.octoshrimpy.quik.feature.compose.ThreadChrome
-import dev.octoshrimpy.quik.model.ondevice.ActionLabel
-import dev.octoshrimpy.quik.model.ondevice.OnDeviceDetectionEngine
 import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 
 class SessionThreadScreenshotAdapter(
@@ -116,11 +113,11 @@ class SessionThreadScreenshotAdapter(
             is ThreadSessionEngine.Row.SessionHeader -> rowBinder.bindHeader(holder.itemView, row)
             is ThreadSessionEngine.Row.Silence -> rowBinder.bindSilence(holder.itemView, row)
             is ThreadSessionEngine.Row.SansReponse -> rowBinder.bindSansReponse(holder.itemView, row)
-            is ThreadSessionEngine.Row.Message -> bindMessage(holder, row)
+            is ThreadSessionEngine.Row.Message -> bindMessage(holder, row, position)
         }
     }
 
-    private fun bindMessage(holder: RecyclerView.ViewHolder, row: ThreadSessionEngine.Row.Message) {
+    private fun bindMessage(holder: RecyclerView.ViewHolder, row: ThreadSessionEngine.Row.Message, position: Int) {
         val fake = bodies[row.slice.id] ?: return
         val itemView = holder.itemView
         itemView.layoutParams = RecyclerView.LayoutParams(
@@ -148,17 +145,14 @@ class SessionThreadScreenshotAdapter(
         if (fake.showImagePart) {
             val mosaic = itemView.findViewById<View>(R.id.sessionMosaicHost)
             mosaic.setVisible(true)
-            SessionMosaicPreview.bind(mosaic, MOSAIC_IDS)
+            val caption = if (fake.imageCount >= 6) "6 photos · reçues en 38 s" else null
+            SessionMosaicPreview.bind(mosaic, MOSAIC_IDS, caption)
             itemView.post { itemView.requestLayout() }
         }
         if (fake.showVcard) {
-            val bodyColumn = itemView.findViewById<android.widget.LinearLayout>(R.id.sessionContentColumn)
-            itemView.findViewById<View>(R.id.sessionParts).setVisible(false)
-            if (bodyColumn.findViewById<View>(R.id.name) == null) {
-                val vcard = inflater.inflate(R.layout.mms_vcard_list_item, bodyColumn, false)
-                bodyColumn.addView(vcard)
-            }
-            SessionMessageRowBinder.bindAttachmentsVisible(itemView, true)
+            val host = itemView.findViewById<View>(R.id.sessionVcardHost)
+            host.setVisible(true)
+            SessionVcardCompact.bind(host)
         }
         if (fake.showAudioPart) {
             val audio = inflater.inflate(R.layout.thread_session_audio_preview, itemView as ViewGroup, false)
@@ -174,6 +168,14 @@ class SessionThreadScreenshotAdapter(
             }
         }
         bindDetected(itemView, fake.threadCard)
+        val nextMessage = sessionRows.getOrNull(position + 1) as? ThreadSessionEngine.Row.Message
+        val sameAuthorNext = nextMessage != null && nextMessage.slice.isMe == row.slice.isMe
+        val padBottom = if (sameAuthorNext) {
+            context.resources.getDimensionPixelSize(R.dimen.thread_session_row_gap_in_group)
+        } else {
+            context.resources.getDimensionPixelSize(R.dimen.thread_session_row_gap_between_authors)
+        }
+        itemView.setPadding(itemView.paddingLeft, itemView.paddingTop, itemView.paddingRight, padBottom)
     }
 
     private fun bindDetected(itemView: View, card: ThreadCard?) {
@@ -183,23 +185,6 @@ class SessionThreadScreenshotAdapter(
             return
         }
         host.setVisible(true)
-        val slot = ThreadDetectedCardRamsBinding.bind(host)
-        slot.detectedTime.text = card.timeLabel
-        slot.detectedSubtitle.text = card.title
-        slot.detectedLabel.text = context.getString(R.string.thread_detected_on_device)
-        slot.detectedActions.removeAllViews()
-        for (action in OnDeviceDetectionEngine.cardActions(card.entity)) {
-            val chip = inflater.inflate(R.layout.thread_detected_action_chip, slot.detectedActions, false) as TextView
-            chip.text = when (action.labelResKey) {
-                ActionLabel.ADD_AGENDA -> "Ajouter"
-                else -> context.getString(R.string.thread_detected_copy)
-            }
-            if (action.highlight) {
-                chip.setBackgroundResource(R.drawable.rams_compose_ctx_chip_hl)
-                chip.setTextColor(context.getColor(R.color.tools_theme))
-            }
-            slot.detectedActions.addView(chip)
-        }
-        slot.detectedActions.setVisible(slot.detectedActions.childCount > 0)
+        SessionDetectedCompact.bind(host, card)
     }
 }

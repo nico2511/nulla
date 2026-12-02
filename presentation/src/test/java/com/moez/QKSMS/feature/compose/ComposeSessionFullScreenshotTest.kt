@@ -28,7 +28,9 @@ import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.AvatarView
 import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionReadabilityAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowAcceptance
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowFixtureAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowLayoutMetrics
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
@@ -63,7 +65,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.63").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.64").apply { mkdirs() }
   }
 
   @Before
@@ -165,14 +167,30 @@ class ComposeSessionFullScreenshotTest {
     return bmp
   }
 
-  private fun layoutFullTall(root: ConstraintLayout) {
+  private fun layoutFullTallFromThreadTop(root: ConstraintLayout): Int {
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val lm = messageList.layoutManager as LinearLayoutManager
+    lm.stackFromEnd = false
+    lm.scrollToPositionWithOffset(0, 0)
+    ShadowLooper.idleMainLooper()
     val dm = root.resources.displayMetrics
-    dm.heightPixels = SCREEN_H_TALL
+  val contentH = measureThreadContentHeight(root, messageList).coerceAtMost(SCREEN_H_TALL)
+    dm.heightPixels = contentH
     val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
-    val hSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_H_TALL, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(contentH, View.MeasureSpec.EXACTLY)
     root.measure(wSpec, hSpec)
     root.layout(0, 0, root.measuredWidth, root.measuredHeight)
     ShadowLooper.idleMainLooper()
+    return contentH
+  }
+
+  private fun measureThreadContentHeight(root: ConstraintLayout, messageList: RecyclerView): Int {
+    val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
+    val listHSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    messageList.measure(wSpec, listHSpec)
+    val rootUnspec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    root.measure(wSpec, rootUnspec)
+    return root.measuredHeight.coerceAtLeast(SCREEN_H / 3)
   }
 
   private fun capture(root: View, name: String, heightPx: Int = SCREEN_H) {
@@ -429,18 +447,24 @@ class ComposeSessionFullScreenshotTest {
     renderFull(root).recycle()
     assertAvatarDensityPx(root)
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
-    val violations = SessionRowAcceptance.checkMessageList(messageList)
-    File(artifactDir, "camille_axis_measures.txt").writeText(
-      buildRowMeasureReport(messageList) + violations.joinToString("\n") { "VIOLATION pos${it.position}: ${it.message}" },
-    )
+    SessionRowFixtureAcceptance.assertCamilleRowsAtWidth(root.context, SCREEN_W)
+    SessionRowAcceptance.assertMessageList(messageList)
+    val readability = buildString {
+      append(SessionReadabilityAcceptance.formatContrastReport(root.context, "papier"))
+      root.context.setTheme(R.style.AppTheme_Graphite)
+      append(SessionReadabilityAcceptance.formatContrastReport(root.context, "graphite"))
+      root.context.setTheme(R.style.AppTheme)
+    }
+    File(artifactDir, "readability_contrast.txt").writeText(readability)
+    File(artifactDir, "camille_axis_measures.txt").writeText(buildRowMeasureReport(messageList))
     capture(root, "camille_vs_maquette.png")
     scrollCamilleFullThread(root)
-    layoutFullTall(root)
-    val tallViolations = SessionRowAcceptance.checkMessageList(messageList)
+    val tallH = layoutFullTallFromThreadTop(root)
+    SessionRowAcceptance.assertMessageList(messageList)
     File(artifactDir, "camille_axis_measures_tall.txt").writeText(
-      buildRowMeasureReport(messageList) + tallViolations.joinToString("\n") { "VIOLATION pos${it.position}: ${it.message}" },
+      buildRowMeasureReport(messageList) + "\ntall_height_px=$tallH",
     )
-    capture(root, "camille_vs_maquette_tall.png", SCREEN_H_TALL)
+    capture(root, "camille_vs_maquette_tall.png", tallH)
     assertTrue(adapter.itemCount > 12)
   }
 

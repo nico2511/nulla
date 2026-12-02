@@ -12,8 +12,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
-import dev.octoshrimpy.quik.common.util.extensions.withAlpha
-import dev.octoshrimpy.quik.databinding.ThreadDetectedCardRamsBinding
+import androidx.core.view.isVisible
 
 /** Liaison d'une rangée [thread_session_message_row] (hors layout Quik). */
 object SessionMessageRowBinder {
@@ -24,7 +23,7 @@ object SessionMessageRowBinder {
         view.setVisible(visible)
         if (!visible) return
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-        view.setTextColor(view.context.getColor(R.color.thread_session_label))
+        view.setTextColor(SessionThemeReadableColors.metaInk(view.context))
         ResourcesCompat.getFont(view.context, R.font.space_mono)?.let { view.typeface = it }
     }
 
@@ -37,7 +36,12 @@ object SessionMessageRowBinder {
             android.view.Gravity.START or android.view.Gravity.TOP
         }
         body.minHeight = 0
-        body.setPadding(0, 0, 0, 0)
+        val padEnd = if (isOutgoing) {
+            body.resources.getDimensionPixelSize(R.dimen.thread_session_outgoing_text_pad_end)
+        } else {
+            0
+        }
+        body.setPadding(0, 0, padEnd, 0)
         val dark = isDarkTheme(body.context)
         val color = when {
             isOutgoing -> ThreadSessionMessageStyle.resolveBodyInk(body.context)
@@ -66,17 +70,20 @@ object SessionMessageRowBinder {
         excerpt: CharSequence?,
         isOutgoing: Boolean,
     ) {
-        val quote = itemView.findViewById<View>(R.id.sessionQuote)
+        val quote = itemView.findViewById<android.widget.LinearLayout>(R.id.sessionQuote)
         quote.setVisible(show && !excerpt.isNullOrBlank())
         if (!show || excerpt.isNullOrBlank()) return
+        quote.gravity = if (isOutgoing) {
+            android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+        } else {
+            android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+        }
         val excerptView = itemView.findViewById<TextView>(R.id.sessionQuoteExcerpt)
         excerptView.text = excerpt
-        val ink = if (isOutgoing) {
-            ThreadSessionMessageStyle.resolveBodyInk(quote.context)
-        } else {
-            quote.context.resolveThemeColor(android.R.attr.textColorPrimary)
-        }
-        excerptView.setTextColor(if (isOutgoing) ink.withAlpha(0xB3.toInt()) else quote.context.getColor(R.color.quoteExcerpt))
+        excerptView.gravity = if (isOutgoing) android.view.Gravity.END else android.view.Gravity.START
+        excerptView.setTextColor(SessionThemeReadableColors.metaInk(quote.context))
+        excerptView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        itemView.findViewById<View>(R.id.sessionQuoteBar).setVisible(true)
     }
 
     fun bindAttachmentsVisible(itemView: View, visible: Boolean) {
@@ -86,10 +93,7 @@ object SessionMessageRowBinder {
     fun sessionParts(itemView: View): RecyclerView =
         itemView.findViewById(R.id.sessionParts)
 
-    fun detectedBinding(itemView: View): ThreadDetectedCardRamsBinding? {
-        val host = itemView.findViewById<View>(R.id.sessionDetectedCardHost) ?: return null
-        return ThreadDetectedCardRamsBinding.bind(host)
-    }
+    fun detectedHost(itemView: View): View? = itemView.findViewById(R.id.sessionDetectedCardHost)
 
     private fun isDarkTheme(context: android.content.Context): Boolean {
         val bg = context.resolveThemeColor(android.R.attr.windowBackground)

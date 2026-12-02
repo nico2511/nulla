@@ -74,6 +74,7 @@ import dev.octoshrimpy.quik.feature.compose.BubbleUtils.getBubble
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
 import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionDetectedCompact
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionMessageRowBinder
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionMessageStyle
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionRowBinder
@@ -1122,16 +1123,23 @@ class MessagesAdapter @Inject constructor(
             }.onFailure { parts.adapter = null }
         }
 
-        SessionMessageRowBinder.detectedBinding(itemView)?.let { detected ->
-            runCatching {
-                threadDetectedCardBinder.bind(detected, threadDetections[message.id])
+        val detection = threadDetections[message.id]
+        SessionMessageRowBinder.detectedHost(itemView)?.let { host ->
+            val show = detection != null
+            host.setVisible(show)
+            if (show && detection != null) {
+                runCatching {
+                    SessionDetectedCompact.bind(host, detection)
+                }
             }
-            itemView.findViewById<View>(R.id.sessionDetectedCardHost)
-                ?.setVisible(threadDetections[message.id] != null)
         }
 
         itemView.setPadding(
-            bottom = if (canGroup(message, next)) 0 else 16.dpToPx(context),
+            bottom = if (canGroup(message, next)) {
+                context.resources.getDimensionPixelSize(R.dimen.thread_session_row_gap_in_group)
+            } else {
+                context.resources.getDimensionPixelSize(R.dimen.thread_session_row_gap_between_authors)
+            },
         )
     }
 

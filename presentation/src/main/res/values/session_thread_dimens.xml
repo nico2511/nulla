@@ -7,5 +7,9 @@
     <dimen name="thread_session_content_gap">12dp</dimen>
     <!-- Axe vertical unique : centre colonne axe (56 + 12) -->
     <dimen name="thread_session_axis_x">68dp</dimen>
-    <dimen name="thread_session_node_size">12dp</dimen>
+    <dimen name="thread_session_node_size">8dp</dimen>
+    <dimen name="thread_session_outgoing_text_pad_end">16dp</dimen>
+    <dimen name="thread_session_outgoing_rule_gap">8dp</dimen>
+    <dimen name="thread_session_row_gap_in_group">8dp</dimen>
+    <dimen name="thread_session_row_gap_between_authors">14dp</dimen>
 </resources>

@@ -38,9 +38,8 @@ class ThreadSessionAxisLineDecoration(private val resources: Resources) : Recycl
         style = Paint.Style.FILL
     }
     private val nodeInPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = resources.getColor(R.color.thread_session_label, null)
-        style = Paint.Style.STROKE
-        strokeWidth = density
+        color = resources.getColor(R.color.thread_session_node_in, null)
+        style = Paint.Style.FILL
     }
 
     override fun onDrawOver(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
@@ -79,7 +78,7 @@ class ThreadSessionAxisLineDecoration(private val resources: Resources) : Recycl
             }
 
             if (isOutgoing && chrome.showOutgoingRule) {
-                val endX = metrics.outgoingLineLeftInParent.toFloat()
+                val endX = metrics.outgoingRuleEndInParent.toFloat()
                 c.drawLine(metrics.nodeCenterXInParent.toFloat(), y, endX, y, rulePaint)
             } else if (isOutgoing && chrome.showOutgoingShortDash) {
                 c.drawLine(

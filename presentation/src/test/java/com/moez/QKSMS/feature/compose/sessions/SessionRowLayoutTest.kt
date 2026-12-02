@@ -7,7 +7,9 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.injection.AppComponentManager
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -22,9 +24,20 @@ import org.robolectric.annotation.Config
 )
 class SessionRowLayoutTest {
 
+    @Before
+    fun initApp() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        try {
+            dev.octoshrimpy.quik.injection.appComponent.toString()
+        } catch (_: UninitializedPropertyAccessException) {
+            AppComponentManager.init(app)
+        }
+    }
+
     @Test
     fun contentColumnStartsRightOfAxis() {
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.setTheme(dev.octoshrimpy.quik.R.style.AppTheme)
         val dm = ctx.resources.displayMetrics
         dm.density = 1080f / 412f
         dm.densityDpi = (dm.density * 160).toInt()
