@@ -62,7 +62,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.53").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.54").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -520,6 +520,37 @@ class ComposeLayoutScreenshotTest {
     capturePng(root, "d_graphite_theme.png")
     assertDockGeometry(root, "D", automatic = false)
     assertEquals(RamsPalette.ACCENT, ContextCompat.getColor(activity, R.color.accent))
+  }
+
+  @Test
+  fun scenarioMemory_stripHidden_noCapsules() {
+    val (activity, root) = prepare()
+    applyNormalReply(root)
+    ConversationMemoryBinder(activity).bind(
+      ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory)),
+      emptyList(),
+    )
+    ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = false, showSendAsGroupBar = false)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    wireRamsMessageList(messageList, sampleMessages.take(4))
+    layoutFull(root)
+    capturePng(root, "memory_strip_hidden.png")
+    val strip = root.findViewById<View>(R.id.conversationMemory)
+    assertEquals(View.GONE, strip.visibility)
+  }
+
+  @Test
+  fun scenarioMemory_stripVisible_withCapsules() {
+    val (activity, root) = prepare()
+    applyNormalReply(root)
+    bindMemoryStrip(activity, root)
+    ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = true, showSendAsGroupBar = false)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    wireRamsMessageList(messageList, sampleMessages.take(4))
+    layoutFull(root)
+    capturePng(root, "memory_strip_visible.png")
+    val strip = root.findViewById<View>(R.id.conversationMemory)
+    assertEquals(View.VISIBLE, strip.visibility)
   }
 
   @Test

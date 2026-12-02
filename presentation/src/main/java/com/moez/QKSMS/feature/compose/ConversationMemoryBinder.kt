@@ -15,7 +15,6 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.content.res.ResourcesCompat
-import androidx.core.view.isVisible
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.databinding.ConversationMemoryCapsuleBinding
@@ -33,11 +32,11 @@ class ConversationMemoryBinder @Inject constructor(
         capsules: List<ConversationMemoryExtractor.Capsule>,
     ) {
         val show = ConversationMemoryStripVisibility.shouldShowStrip(capsules)
-        strip.root.isVisible = show
         if (!show) {
-            strip.memoryCapsuleRow.removeAllViews()
+            ComposeMemoryStripChrome.applyStripGone(strip)
             return
         }
+        ComposeMemoryStripChrome.applyStripVisible(strip)
         strip.memoryCapsuleRow.removeAllViews()
         val themedContext = strip.root.context
         val keyInk = themedContext.resolveThemeColor(R.attr.nullaMemoryKeyInk)

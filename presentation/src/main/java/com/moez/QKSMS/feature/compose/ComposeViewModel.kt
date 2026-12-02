@@ -250,6 +250,16 @@ class ComposeViewModel @Inject constructor(
         disposables += conversation
                 .distinctUntilChanged { conversation -> conversation.id }
                 .observeOn(AndroidSchedulers.mainThread())
+                .doOnNext {
+                    newState {
+                        copy(
+                            memoryCapsules = emptyList(),
+                            threadDetections = emptyMap(),
+                            agendaChipLabel = null,
+                            agendaChipHighlighted = false,
+                        )
+                    }
+                }
                 .map { conversation ->
                     val messages = messageRepo.getMessages(conversation.id)
                     newState { copy(threadId = conversation.id, messages = Pair(conversation, messages)) }

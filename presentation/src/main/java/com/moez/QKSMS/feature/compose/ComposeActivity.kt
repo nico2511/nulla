@@ -685,6 +685,11 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             state = state,
         )
         latestMemoryCapsules = stripBind.capsules
+        ComposeMemoryStripChrome.applyMessageListTop(
+            content = binding.contentView,
+            showMemoryStrip = stripBind.show,
+            showSendAsGroupBar = binding.sendAsGroup.isVisible,
+        )
         dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics.logBind(
             threadId = state.threadId,
             capsuleCount = stripBind.capsules.size,

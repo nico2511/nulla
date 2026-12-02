@@ -34,6 +34,18 @@ object ComposeMemoryStripRender {
         detectionService: OnDeviceDetectionService,
         state: ComposeState,
     ): BindResult {
+        if (!detectionService.enabled() || state.loading) {
+            memoryBinder.bind(strip, emptyList())
+            return BindResult(
+                capsules = emptyList(),
+                show = false,
+                bindFailed = false,
+                usedFallback = false,
+                messageCount = 0,
+                entityCount = 0,
+            )
+        }
+
         val realmMessages = state.messages?.second
         val loaded = realmMessages is RealmResults<*> && realmMessages.isLoaded && realmMessages.isValid
         var capsules = state.memoryCapsules
@@ -64,7 +76,9 @@ object ComposeMemoryStripRender {
         }.onFailure { error ->
             bindError = error
             if (ConversationMemoryStripVisibility.shouldShowStrip(capsules)) {
-                strip.root.isVisible = true
+                ComposeMemoryStripChrome.applyStripVisible(strip)
+            } else {
+                ComposeMemoryStripChrome.applyStripGone(strip)
             }
         }.isFailure
 
@@ -100,9 +114,10 @@ object ComposeMemoryStripRender {
         )
         MemoryStripLastDiagnostic.record(diag)
 
+        val show = strip.root.visibility == View.VISIBLE
         return BindResult(
             capsules = capsules,
-            show = strip.root.isVisible,
+            show = show,
             bindFailed = bindFailed,
             usedFallback = usedFallback,
             messageCount = messageCount,
