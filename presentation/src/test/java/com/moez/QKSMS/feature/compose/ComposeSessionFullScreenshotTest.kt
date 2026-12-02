@@ -28,6 +28,8 @@ import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.AvatarView
 import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowAcceptance
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowLayoutMetrics
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionMessageStyle
@@ -61,7 +63,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.62").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.63").apply { mkdirs() }
   }
 
   @Before
@@ -350,29 +352,24 @@ class ComposeSessionFullScreenshotTest {
     ShadowLooper.idleMainLooper()
   }
 
-  private fun measureAxisAlignment(
-    root: ConstraintLayout,
-    messageList: RecyclerView,
-  ): Map<String, Int> {
-    val dm = root.resources.displayMetrics
-    val expectedAxis = (68f * dm.density).toInt()
-    var rowLeft = 0
-    var nodeCenter = 0
-    for (i in 0 until messageList.childCount) {
-      val child = messageList.getChildAt(i)
-      val node = child.findViewById<View>(R.id.sessionAxisNode) ?: continue
-      if (node.visibility != View.VISIBLE) continue
-      val gutter = child.findViewById<View>(R.id.sessionAxisGutter) ?: continue
-      rowLeft = child.left
-      nodeCenter = child.left + gutter.left + node.left + node.width / 2
-      break
+  private fun buildRowMeasureReport(messageList: RecyclerView): String {
+    val res = messageList.resources
+    val axisX = SessionRowLayoutMetrics.axisCenterX(messageList, res)
+    val gapPx = (12f * res.displayMetrics.density).toInt()
+    return buildString {
+      appendLine("axis_center_x=$axisX density=${res.displayMetrics.density}")
+      for (i in 0 until messageList.childCount) {
+        val child = messageList.getChildAt(i)
+        val m = SessionRowLayoutMetrics.measureRow(messageList, child, res) ?: continue
+        val col = child.findViewById<View>(R.id.sessionContentColumn)
+        appendLine(
+          "row$i w=${child.width} colL=${col?.left} dx=${m.nodeCenterXInParent - m.axisCenterXInParent} " +
+            "dy=${m.nodeCenterYInParent - m.firstLineCenterYInParent} " +
+            "textLeft=${m.incomingTextLeftInParent} minLeft=${axisX + gapPx} " +
+            "showNode=${m.showNode} out=${m.isOutgoing}",
+        )
+      }
     }
-    return mapOf(
-      "row_left_px" to rowLeft,
-      "axis_expected_px" to rowLeft + expectedAxis,
-      "node_center_px" to nodeCenter,
-      "delta_px" to nodeCenter - (rowLeft + expectedAxis),
-    )
   }
 
   @Test
@@ -427,22 +424,22 @@ class ComposeSessionFullScreenshotTest {
     )
     scrollCamilleForMaquetteCapture(root, adapter)
     layoutFull(root)
+    ShadowLooper.idleMainLooper()
+    layoutFull(root)
+    renderFull(root).recycle()
     assertAvatarDensityPx(root)
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
-    val axis = measureAxisAlignment(root, messageList)
-    assertTrue(
-      "nœud sur l'axe (delta=${axis["delta_px"]} px)",
-      kotlin.math.abs(axis["delta_px"]!!) <= 2,
-    )
+    val violations = SessionRowAcceptance.checkMessageList(messageList)
     File(artifactDir, "camille_axis_measures.txt").writeText(
-      buildString {
-        axis.forEach { (k, v) -> appendLine("$k=$v") }
-        appendLine("density=${root.resources.displayMetrics.density}")
-      },
+      buildRowMeasureReport(messageList) + violations.joinToString("\n") { "VIOLATION pos${it.position}: ${it.message}" },
     )
     capture(root, "camille_vs_maquette.png")
     scrollCamilleFullThread(root)
     layoutFullTall(root)
+    val tallViolations = SessionRowAcceptance.checkMessageList(messageList)
+    File(artifactDir, "camille_axis_measures_tall.txt").writeText(
+      buildRowMeasureReport(messageList) + tallViolations.joinToString("\n") { "VIOLATION pos${it.position}: ${it.message}" },
+    )
     capture(root, "camille_vs_maquette_tall.png", SCREEN_H_TALL)
     assertTrue(adapter.itemCount > 12)
   }

@@ -7,22 +7,40 @@ import android.content.res.Resources
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.RectF
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 
-/** Axe vertical à x ≈ 64 dp : trait plein sauf sur les lignes silence (pointillés). */
-class ThreadSessionAxisLineDecoration(resources: Resources) : RecyclerView.ItemDecoration() {
+/** Axe, nœuds et filets sortants — une seule constante [R.dimen.thread_session_axis_x]. */
+class ThreadSessionAxisLineDecoration(private val resources: Resources) : RecyclerView.ItemDecoration() {
 
-    private val axisCenterFromRowStart = resources.getDimension(R.dimen.thread_session_axis_x)
+    private val density = resources.displayMetrics.density
+    private val axisXDimen = resources.getDimensionPixelSize(R.dimen.thread_session_axis_x)
+    private val nodeHalf = resources.getDimensionPixelSize(R.dimen.thread_session_node_size) / 2
+    private val shortDashPx = (24f * density).toInt()
+
     private val solidPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resources.getColor(R.color.ramsBorder, null)
-        strokeWidth = resources.displayMetrics.density
+        strokeWidth = density
     }
     private val dashPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resources.getColor(R.color.ramsBorder, null)
-        strokeWidth = resources.displayMetrics.density
+        strokeWidth = density
         pathEffect = DashPathEffect(floatArrayOf(6f, 6f), 0f)
+    }
+    private val rulePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = resources.getColor(R.color.thread_session_rule, null)
+        strokeWidth = density
+    }
+    private val nodeOutPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = resources.getColor(R.color.thread_session_node_out, null)
+        style = Paint.Style.FILL
+    }
+    private val nodeInPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = resources.getColor(R.color.thread_session_label, null)
+        style = Paint.Style.STROKE
+        strokeWidth = density
     }
 
     override fun onDrawOver(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
@@ -30,12 +48,47 @@ class ThreadSessionAxisLineDecoration(resources: Resources) : RecyclerView.ItemD
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             val isSilence = child.findViewById<View>(R.id.sessionSilenceRoot) != null
+            val axisX = parent.paddingLeft + axisXDimen
             val paint = if (isSilence) dashPaint else solidPaint
-            val top = child.top.toFloat()
-            val bottom = child.bottom.toFloat()
-            if (bottom > top) {
-                val axisX = child.left + axisCenterFromRowStart
-                c.drawLine(axisX, top, axisX, bottom, paint)
+            c.drawLine(axisX.toFloat(), child.top.toFloat(), axisX.toFloat(), child.bottom.toFloat(), paint)
+
+            val rowRoot = child.findViewById<View>(R.id.sessionRowRoot) ?: continue
+            val chromePair = SessionRowLayoutMetrics.chromeFromRow(rowRoot) ?: continue
+            val (chrome, isOutgoing) = chromePair
+            val metrics = SessionRowLayoutMetrics.measureRow(parent, child, resources) ?: continue
+            val y = metrics.firstLineCenterYInParent.toFloat()
+
+            if (chrome.showAxisNode) {
+                if (isOutgoing) {
+                    val rect = RectF(
+                        (metrics.nodeCenterXInParent - nodeHalf).toFloat(),
+                        y - nodeHalf,
+                        (metrics.nodeCenterXInParent + nodeHalf).toFloat(),
+                        y + nodeHalf,
+                    )
+                    c.drawRect(rect, nodeOutPaint)
+                } else {
+                    val rect = RectF(
+                        (metrics.nodeCenterXInParent - nodeHalf).toFloat(),
+                        y - nodeHalf,
+                        (metrics.nodeCenterXInParent + nodeHalf).toFloat(),
+                        y + nodeHalf,
+                    )
+                    c.drawRect(rect, nodeInPaint)
+                }
+            }
+
+            if (isOutgoing && chrome.showOutgoingRule) {
+                val endX = metrics.outgoingLineLeftInParent.toFloat()
+                c.drawLine(metrics.nodeCenterXInParent.toFloat(), y, endX, y, rulePaint)
+            } else if (isOutgoing && chrome.showOutgoingShortDash) {
+                c.drawLine(
+                    metrics.nodeCenterXInParent.toFloat(),
+                    y,
+                    (metrics.nodeCenterXInParent + shortDashPx).toFloat(),
+                    y,
+                    rulePaint,
+                )
             }
         }
     }

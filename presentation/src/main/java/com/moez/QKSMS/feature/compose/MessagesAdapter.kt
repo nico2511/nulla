@@ -74,6 +74,7 @@ import dev.octoshrimpy.quik.feature.compose.BubbleUtils.getBubble
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
 import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionMessageRowBinder
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionMessageStyle
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionRowBinder
 import dev.octoshrimpy.quik.databinding.ThreadListSansReponseBinding
@@ -124,8 +125,10 @@ class MessagesAdapter @Inject constructor(
         private const val VIEW_TYPE_SESSION_HEADER = 2
         private const val VIEW_TYPE_SESSION_SILENCE = 3
         private const val VIEW_TYPE_SANS_REPONSE = 4
+        private const val VIEW_TYPE_SESSION_MESSAGE_IN = 5
+        private const val VIEW_TYPE_SESSION_MESSAGE_OUT = 6
 
-        private const val MAX_MESSAGE_DISPLAY_LENGTH = 5000
+        internal const val MAX_MESSAGE_DISPLAY_LENGTH = 5000
     }
 
     // click events passed back to compose view model
@@ -263,6 +266,32 @@ class MessagesAdapter @Inject constructor(
                 val binding = ThreadListSansReponseBinding.inflate(inflater, parent, false)
                 return QkViewHolder(binding.root)
             }
+            VIEW_TYPE_SESSION_MESSAGE_IN, VIEW_TYPE_SESSION_MESSAGE_OUT -> {
+                val view = inflater.inflate(R.layout.thread_session_message_row, parent, false)
+                val parts = view.findViewById<RecyclerView>(R.id.sessionParts)
+                partContextMenuRegistrar.onNext(parts)
+                return QkViewHolder(view).apply {
+                    view.setOnClickListener {
+                        getItem(adapterPosition)?.let {
+                            when (toggleSelection(it.id, false)) {
+                                true -> view.isActivated = isSelected(it.id)
+                                false -> {
+                                    expanded[it.id] =
+                                        view.findViewById<View>(R.id.status).visibility != View.VISIBLE
+                                    notifyItemChanged(adapterPosition)
+                                }
+                            }
+                        }
+                    }
+                    view.setOnLongClickListener {
+                        getItem(adapterPosition)?.let {
+                            toggleSelection(it.id)
+                            view.isActivated = isSelected(it.id)
+                        }
+                        true
+                    }
+                }
+            }
         }
 
         val view: View
@@ -359,6 +388,13 @@ class MessagesAdapter @Inject constructor(
         val previous = adjacentMessage(position, -1)
         val next = adjacentMessage(position, 1)
         val sessionChrome = messageRowAt(position)?.chrome
+
+        if (ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null &&
+            holder.itemView.findViewById<View>(R.id.sessionRowRoot) != null
+        ) {
+            bindSessionMessageRow(holder, position, message, previous, next, sessionChrome)
+            return
+        }
 
         // Update the selected state
         val rowSelected = isSelected(message.id) || highlight == message.id
@@ -914,8 +950,8 @@ class MessagesAdapter @Inject constructor(
                 is ThreadSessionEngine.Row.Message -> {
                     val message = getItem(position) ?: return -1
                     when (message.isMe()) {
-                        true -> VIEW_TYPE_MESSAGE_OUT
-                        false -> VIEW_TYPE_MESSAGE_IN
+                        true -> VIEW_TYPE_SESSION_MESSAGE_OUT
+                        false -> VIEW_TYPE_SESSION_MESSAGE_IN
                     }
                 }
                 null -> -1
@@ -1011,6 +1047,92 @@ class MessagesAdapter @Inject constructor(
             it.setTint(tint)
             it.alpha = 140
         }
+    }
+
+
+    private fun bindSessionMessageRow(
+        holder: QkViewHolder,
+        position: Int,
+        message: Message,
+        previous: Message?,
+        next: Message?,
+        sessionChrome: ThreadSessionEngine.MessageChrome,
+    ) {
+        val itemView = holder.itemView
+        val isOutgoing = message.isMe()
+        val rowSelected = isSelected(message.id) || highlight == message.id
+        itemView.isActivated = rowSelected
+        val accent = colors.accentForThread(message.threadId)
+        itemView.foreground = if (rowSelected) {
+            AccentStartRuleDrawable(accent, 3.dpToPx(context))
+        } else {
+            null
+        }
+
+        SessionMessageRowBinder.bindChromeShell(itemView, sessionChrome, isOutgoing)
+
+        val subject = message.getCleansedSubject()
+        val rawBody = message.getText(false)
+        val quoted = QuoteText.parse(rawBody)
+        val displayText = (if (quoted != null) quoted.reply else subject.joinTo(rawBody, "\n")).let {
+            if (quoted == null && subject.isNotBlank()) {
+                val truncated = it.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)
+                SpannableString(truncated).apply {
+                    val subjectEnd = min(subject.length, length)
+                    if (subjectEnd > 0) {
+                        setSpan(
+                            StyleSpan(Typeface.BOLD),
+                            0,
+                            subjectEnd,
+                            Spannable.SPAN_INCLUSIVE_EXCLUSIVE,
+                        )
+                    }
+                }
+            } else {
+                it.truncateWithEllipses(MAX_MESSAGE_DISPLAY_LENGTH)
+            }
+        }
+
+        val body = itemView.findViewById<TextView>(R.id.sessionRowBody)
+        SessionMessageRowBinder.styleBody(body, isOutgoing)
+        body.text = displayText
+        body.setVisible(
+            if (quoted != null) displayText.isNotBlank() else message.isSms() || displayText.isNotBlank(),
+        )
+
+        SessionMessageRowBinder.bindQuote(
+            itemView,
+            quoted != null,
+            quoted?.excerpt,
+            isOutgoing,
+        )
+
+        val hasMmsParts = message.parts.any { !it.isSmil() && !it.isText() }
+        SessionMessageRowBinder.bindAttachmentsVisible(itemView, hasMmsParts)
+
+        val parts = SessionMessageRowBinder.sessionParts(itemView)
+        partsAdapterProvider.get().let { adapter ->
+            runCatching {
+                parts.adapter = adapter.apply {
+                    theme = colors.themeForThread(message.threadId)
+                    setData(message, previous, next, holder, audioState)
+                    contextMenuValue = message.id
+                    clicks.subscribe(partClicks)
+                }
+            }.onFailure { parts.adapter = null }
+        }
+
+        SessionMessageRowBinder.detectedBinding(itemView)?.let { detected ->
+            runCatching {
+                threadDetectedCardBinder.bind(detected, threadDetections[message.id])
+            }
+            itemView.findViewById<View>(R.id.sessionDetectedCardHost)
+                ?.setVisible(threadDetections[message.id] != null)
+        }
+
+        itemView.setPadding(
+            bottom = if (canGroup(message, next)) 0 else 16.dpToPx(context),
+        )
     }
 
     /**
