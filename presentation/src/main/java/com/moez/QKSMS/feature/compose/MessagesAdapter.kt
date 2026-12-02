@@ -76,6 +76,7 @@ import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionDetectedCompact
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionMessageRowBinder
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowListLayout
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionMessageStyle
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionRowBinder
 import dev.octoshrimpy.quik.databinding.ThreadListSansReponseBinding
@@ -269,6 +270,7 @@ class MessagesAdapter @Inject constructor(
             }
             VIEW_TYPE_SESSION_MESSAGE_IN, VIEW_TYPE_SESSION_MESSAGE_OUT -> {
                 val view = inflater.inflate(R.layout.thread_session_message_row, parent, false)
+                SessionRowListLayout.attachRecyclerContentWidth(view, parent)
                 val parts = view.findViewById<RecyclerView>(R.id.sessionParts)
                 partContextMenuRegistrar.onNext(parts)
                 return QkViewHolder(view).apply {
@@ -1060,6 +1062,7 @@ class MessagesAdapter @Inject constructor(
         sessionChrome: ThreadSessionEngine.MessageChrome,
     ) {
         val itemView = holder.itemView
+        SessionRowListLayout.applyMessageRowWidth(itemView)
         val isOutgoing = message.isMe()
         val rowSelected = isSelected(message.id) || highlight == message.id
         itemView.isActivated = rowSelected

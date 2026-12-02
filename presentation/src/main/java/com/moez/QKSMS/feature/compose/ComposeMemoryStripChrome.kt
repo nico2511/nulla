@@ -26,6 +26,18 @@ object ComposeMemoryStripChrome {
         strip.root.visibility = View.VISIBLE
     }
 
+    fun reconnectMessageListAboveDock(content: ConstraintLayout) {
+        ConstraintSet().apply {
+            clone(content)
+            connect(R.id.messageList, ConstraintSet.BOTTOM, R.id.composeInputTray, ConstraintSet.TOP, 0)
+            applyTo(content)
+        }
+        content.findViewById<View>(R.id.composeInputTray)?.visibility = View.VISIBLE
+        content.findViewById<View>(R.id.message)?.visibility = View.VISIBLE
+        content.findViewById<View>(R.id.attach)?.visibility = View.VISIBLE
+        content.findViewById<View>(R.id.send)?.visibility = View.VISIBLE
+    }
+
     fun applyMessageListTop(
         content: ConstraintLayout,
         showMemoryStrip: Boolean,
@@ -45,20 +57,28 @@ object ComposeMemoryStripChrome {
         }
     }
 
-    /** Réserve la hauteur du dock sous la liste (scroll jusqu’au bas sans masquer la dernière rangée). */
-    fun applyMessageListDockPadding(messageList: RecyclerView, composeInputTray: View) {
+    /** Scroll interne : réserve la bande du dock sans agrandir le tray (mesure ligne message + envoi). */
+    fun applyMessageListDockPadding(messageList: RecyclerView, contentRoot: View) {
         messageList.clipToPadding = false
-        val dockH = composeInputTray.height.takeIf { it > 0 } ?: composeInputTray.measuredHeight
-        if (dockH <= 0) {
-            composeInputTray.post { applyMessageListDockPadding(messageList, composeInputTray) }
+        val send = contentRoot.findViewById<View>(R.id.send) ?: return
+        val message = contentRoot.findViewById<View>(R.id.message)
+        val dockTop = minOf(
+            send.top,
+            message?.top ?: send.top,
+            contentRoot.findViewById<View>(R.id.attach)?.top ?: send.top,
+        )
+        if (dockTop <= 0 || contentRoot.height <= dockTop) {
+            contentRoot.post { applyMessageListDockPadding(messageList, contentRoot) }
             return
         }
-        if (messageList.paddingBottom != dockH) {
+        val maxPad = contentRoot.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_max_pad)
+        val pad = (contentRoot.height - dockTop).coerceIn(0, maxPad)
+        if (messageList.paddingBottom != pad) {
             messageList.setPadding(
                 messageList.paddingLeft,
                 messageList.paddingTop,
                 messageList.paddingRight,
-                dockH,
+                pad,
             )
         }
     }

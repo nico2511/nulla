@@ -918,7 +918,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         if (binding.composeInputTray.isVisible) {
             ComposeMemoryStripChrome.applyMessageListDockPadding(
                 binding.messageList,
-                binding.composeInputTray,
+                binding.contentView,
             )
         } else if (binding.messageList.paddingBottom != 0) {
             binding.messageList.setPadding(

@@ -105,10 +105,13 @@ class SessionThreadScreenshotAdapter(
             VIEW_TYPE_SANS_REPONSE -> R.layout.thread_list_sans_reponse
             else -> R.layout.thread_session_message_row
         }
-        return object : RecyclerView.ViewHolder(inflater.inflate(layout, parent, false)) {}
+        val itemView = inflater.inflate(layout, parent, false)
+        SessionRowListLayout.attachRecyclerContentWidth(itemView, parent)
+        return object : RecyclerView.ViewHolder(itemView) {}
     }
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        SessionRowListLayout.applyMessageRowWidth(holder.itemView)
         when (val row = sessionRows[position]) {
             is ThreadSessionEngine.Row.SessionHeader -> rowBinder.bindHeader(holder.itemView, row)
             is ThreadSessionEngine.Row.Silence -> rowBinder.bindSilence(holder.itemView, row)
@@ -120,11 +123,8 @@ class SessionThreadScreenshotAdapter(
     private fun bindMessage(holder: RecyclerView.ViewHolder, row: ThreadSessionEngine.Row.Message, position: Int) {
         val fake = bodies[row.slice.id] ?: return
         val itemView = holder.itemView
+        SessionRowListLayout.applyMessageRowWidth(itemView)
         purgeStrayContentColumnChildren(itemView)
-        itemView.layoutParams = RecyclerView.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        )
         val isOutgoing = row.slice.isMe
         SessionMessageRowBinder.bindChromeShell(itemView, row.chrome, isOutgoing)
         val body = itemView.findViewById<TextView>(R.id.sessionRowBody)

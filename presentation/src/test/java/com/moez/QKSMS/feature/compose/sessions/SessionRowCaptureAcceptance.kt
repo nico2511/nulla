@@ -3,14 +3,16 @@
  */
 package dev.octoshrimpy.quik.feature.compose.sessions
 
+import android.graphics.Rect
 import android.view.View
 import android.widget.TextView
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 
-/** Mesures sur les enfants réels du RecyclerView (sans re-layout). */
+/** Mesures et asserts sur la capture réelle (RecyclerView + compose). */
 object SessionRowCaptureAcceptance {
 
     fun assertVcardCoordonneesRowColumn(messageList: RecyclerView, minColPx: Int) {
@@ -25,34 +27,109 @@ object SessionRowCaptureAcceptance {
         return screenWidthPx - margin
     }
 
-    fun measureMosaicAndVcardAddRightInScreen(messageList: RecyclerView): Map<String, Int> {
+    fun assertComposeDockVisibleInCapture(contentRoot: ConstraintLayout, screenHeightPx: Int) {
+        val tray = contentRoot.findViewById<View>(R.id.composeInputTray)
+        val send = contentRoot.findViewById<View>(R.id.send)
+        val attach = contentRoot.findViewById<View>(R.id.attach)
+        val message = contentRoot.findViewById<View>(R.id.message)
+        assertTrue("composeInputTray invisible", tray.visibility == View.VISIBLE)
+        assertTrue("send invisible", send.visibility == View.VISIBLE)
+        assertTrue("composeInputTray.top=${tray.top} ≥ $screenHeightPx", tray.top < screenHeightPx)
+        assertTrue("send.top=${send.top} ≥ $screenHeightPx", send.top < screenHeightPx)
+        assertTrue("attach.top=${attach.top} ≥ $screenHeightPx", attach.top < screenHeightPx)
+        assertTrue("champ message absent du dock", message.visibility == View.VISIBLE && message.top < screenHeightPx)
+        val dockRect = Rect()
+        assertTrue("send hors écran", send.getGlobalVisibleRect(dockRect) && dockRect.width() > 0)
+    }
+
+    fun contentMaxRightInScreen(messageList: RecyclerView, screenWidthPx: Int): Int {
+        val list = Rect()
+        messageList.getGlobalVisibleRect(list)
+        val margin = messageList.resources.getDimensionPixelSize(R.dimen.thread_session_screen_margin_end)
+        val padEnd = messageList.paddingRight
+        return minOf(screenWidthPx - margin, list.right - padEnd)
+    }
+
+    fun assertVisibleSessionContentWithinScreen(messageList: RecyclerView, screenWidthPx: Int) {
+        val maxRight = contentMaxRightInScreen(messageList, screenWidthPx)
+        val failures = mutableListOf<String>()
+        val interestIds = setOf(
+            R.id.sessionRowBody,
+            R.id.sessionQuoteExcerpt,
+            R.id.sessionVcardAdd,
+            R.id.sessionDetectedAdd,
+            R.id.duration,
+            R.id.sessionMosaicRoot,
+            R.id.sessionVcardRoot,
+            R.id.sessionDetectedRoot,
+            R.id.sessionAudioRoot,
+            R.id.silenceLabel,
+            R.id.sansReponseWait,
+            R.id.sessionTitle,
+        )
+        for (i in 0 until messageList.childCount) {
+            val row = messageList.getChildAt(i)
+            if (row.visibility != View.VISIBLE) continue
+            val rowRect = Rect()
+            row.getGlobalVisibleRect(rowRect)
+            if (rowRect.right > maxRight) {
+                failures += "row$i right=${rowRect.right} > $maxRight"
+            }
+            collectViewsWithIds(row, interestIds) { view ->
+                val r = Rect()
+                if (!view.getGlobalVisibleRect(r) || r.isEmpty) return@collectViewsWithIds
+                if (r.right > maxRight) {
+                    failures += "${view.resources.getResourceEntryName(view.id)} right=${r.right} > $maxRight"
+                }
+                if (view is TextView && view.text.isNotBlank()) {
+                    val layout = view.layout ?: return@collectViewsWithIds
+                    val inner = view.width - view.paddingLeft - view.paddingRight
+                    if (inner <= 0) return@collectViewsWithIds
+                    for (line in 0 until layout.lineCount) {
+                        if (layout.getEllipsisCount(line) > 0) {
+                            failures += "ellipsis ${view.resources.getResourceEntryName(view.id)} «${view.text.take(20)}»"
+                        }
+                        val slack = 4f * view.resources.displayMetrics.density
+                        if (layout.getLineWidth(line) > inner + slack) {
+                            failures += "clip ${view.resources.getResourceEntryName(view.id)} line=$line w=${layout.getLineWidth(line)} inner=$inner"
+                        }
+                    }
+                }
+            }
+        }
+        assertTrue(failures.joinToString("\n"), failures.isEmpty())
+    }
+
+    fun measureMosaicAndVcardAddGlobalRight(messageList: RecyclerView, screenRoot: View): Map<String, Int> {
         val out = mutableMapOf<String, Int>()
         for (i in 0 until messageList.childCount) {
             val child = messageList.getChildAt(i)
-            val base = messageList.left + child.left
             val mosaicHost = child.findViewById<View>(R.id.sessionMosaicHost)
-            if (mosaicHost?.visibility == android.view.View.VISIBLE) {
-                val mosaicRoot = mosaicHost.findViewById<View>(R.id.sessionMosaicRoot) ?: mosaicHost
-                out["mosaic_right_px"] = base + mosaicRoot.right
+            if (mosaicHost?.visibility == View.VISIBLE) {
+                val r = Rect()
+                mosaicHost.getGlobalVisibleRect(r)
+                out["mosaic_right_px"] = r.right
             }
             val add = child.findViewById<View>(R.id.sessionVcardAdd)
                 ?: child.findViewById<View>(R.id.sessionVcardHost)?.findViewById(R.id.sessionVcardAdd)
-            if (add?.visibility == android.view.View.VISIBLE) {
-                out["vcard_add_right_px"] = base + add.right
+            if (add?.visibility == View.VISIBLE) {
+                val r = Rect()
+                add.getGlobalVisibleRect(r)
+                out["vcard_add_right_px"] = r.right
+            }
+            val detectedAdd = child.findViewById<View>(R.id.sessionDetectedAdd)
+            if (detectedAdd?.visibility == View.VISIBLE) {
+                val r = Rect()
+                detectedAdd.getGlobalVisibleRect(r)
+                out["detected_add_right_px"] = r.right
+            }
+        }
+        if (out["vcard_add_right_px"] == null) {
+            measureVcardAddGlobalRightForRowText(messageList, "Je t'envoie ses coordonnées.")?.let {
+                out["vcard_add_right_px"] = it
             }
         }
         return out
-    }
-
-    fun assertMosaicAndVcardWithinScreenEdge(messageList: RecyclerView, screenWidthPx: Int) {
-        val maxRight = maxContentRightInScreenPx(screenWidthPx, messageList.resources)
-        val measured = measureMosaicAndVcardAddRightInScreen(messageList)
-        measured["mosaic_right_px"]?.let { right ->
-            assertTrue("mosaïque right=$right > max $maxRight", right <= maxRight)
-        }
-        measured["vcard_add_right_px"]?.let { right ->
-            assertTrue("Ajouter right=$right > max $maxRight", right <= maxRight)
-        }
     }
 
     fun assertMosaicVisible(messageList: RecyclerView) {
@@ -60,23 +137,48 @@ object SessionRowCaptureAcceptance {
             val child = messageList.getChildAt(i)
             val body = child.findViewById<TextView>(R.id.sessionRowBody)
             if (body?.text?.contains("mosaïque", ignoreCase = true) == true) {
-                val mosaic = child.findViewById<android.view.View>(R.id.sessionMosaicHost)
-                assertTrue("mosaïque attendue visible", mosaic?.visibility == android.view.View.VISIBLE)
+                val mosaic = child.findViewById<View>(R.id.sessionMosaicHost)
+                assertTrue("mosaïque attendue visible", mosaic?.visibility == View.VISIBLE)
                 return
             }
         }
         assertTrue("message mosaïque non visible dans la liste", false)
     }
 
-    fun measureVcardAddRightForRowText(messageList: RecyclerView, rowText: String): Int? {
+    fun assertVcardAddVisibleWhenRowPresent(messageList: RecyclerView, rowText: String) {
+        val row = findRowWithText(messageList, rowText)
+        if (row == null) return
+        val host = row.findViewById<View>(R.id.sessionVcardHost)
+        if (host?.visibility != View.VISIBLE) return
+        val add = row.findViewById<View>(R.id.sessionVcardAdd)
+            ?: host.findViewById(R.id.sessionVcardAdd)
+        assertNotNull("bouton Ajouter absent sur la rangée vCard visible", add)
+        assertTrue("bouton Ajouter non visible", add!!.visibility == View.VISIBLE)
+        val r = Rect()
+        assertTrue("Ajouter sans rect global", add.getGlobalVisibleRect(r) && r.width() > 0)
+        assertTrue("libellé tronqué : «${(add as TextView).text}»", add.text == add.resources.getString(R.string.thread_vcard_add))
+    }
+
+    fun measureVcardAddGlobalRightForRowText(messageList: RecyclerView, rowText: String): Int? {
         val row = findRowWithText(messageList, rowText) ?: return null
         val add = row.findViewById<View>(R.id.sessionVcardAdd)
             ?: row.findViewById<View>(R.id.sessionVcardHost)?.findViewById(R.id.sessionVcardAdd)
             ?: return null
-        return messageList.left + row.left + add.right
+        val r = Rect()
+        return if (add.getGlobalVisibleRect(r)) r.right else null
     }
 
-    private fun findRowWithText(list: RecyclerView, text: String): android.view.View? {
+    private fun collectViewsWithIds(root: View, ids: Set<Int>, visit: (View) -> Unit) {
+        if (root.visibility != View.VISIBLE) return
+        if (root.id in ids) visit(root)
+        if (root is android.view.ViewGroup) {
+            for (i in 0 until root.childCount) {
+                collectViewsWithIds(root.getChildAt(i), ids, visit)
+            }
+        }
+    }
+
+    private fun findRowWithText(list: RecyclerView, text: String): View? {
         for (i in 0 until list.childCount) {
             val child = list.getChildAt(i)
             val body = child.findViewById<TextView>(R.id.sessionRowBody) ?: continue

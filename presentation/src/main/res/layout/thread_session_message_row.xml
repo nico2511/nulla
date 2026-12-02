@@ -8,7 +8,7 @@
     android:clipToPadding="false"
     android:foreground="?attr/selectableItemBackground"
     android:layoutDirection="ltr"
-    android:paddingEnd="12dp">
+    android:paddingEnd="0dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/sessionRowRoot"
@@ -45,6 +45,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/thread_session_content_gap"
+            android:layout_marginEnd="@dimen/thread_session_screen_margin_end"
             android:orientation="vertical"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@id/sessionAxisSpacer"
@@ -110,7 +111,6 @@
             android:id="@+id/sessionAttachments"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/thread_session_content_gap"
             android:layout_marginTop="6dp"
             android:orientation="vertical"
             android:visibility="gone"
@@ -144,6 +144,8 @@
             <include
                 android:id="@+id/sessionDetectedCardHost"
                 layout="@layout/thread_session_detected_compact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
