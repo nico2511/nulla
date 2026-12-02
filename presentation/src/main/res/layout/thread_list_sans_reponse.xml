@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:paddingTop="12dp"
-    android:paddingBottom="16dp">
+    android:paddingTop="2dp"
+    android:paddingBottom="8dp">
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/sansReponseWait"
@@ -28,6 +28,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/thread_session_content_gap"
         android:layout_weight="1"
+        android:fontFamily="@font/space_mono"
         android:textColor="@color/thread_session_label"
         android:textSize="12sp"
         tools:text="sans réponse de ta part" />

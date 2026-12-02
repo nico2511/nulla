@@ -12,7 +12,7 @@ import dev.octoshrimpy.quik.common.util.extensions.setVisible
 
 object SessionMosaicPreview {
 
-    fun bind(host: View, imageResIds: List<Int>) {
+    fun bind(host: View, imageResIds: List<Int>, caption: String? = null) {
         if (imageResIds.isEmpty()) {
             host.setVisible(false)
             return
@@ -38,5 +38,9 @@ object SessionMosaicPreview {
         val extra = imageResIds.size - 5
         more.setVisible(extra > 0)
         if (extra > 0) more.text = "+$extra"
+        host.findViewById<TextView>(R.id.mosaicCaption)?.let { cap ->
+            cap.setVisible(!caption.isNullOrBlank())
+            if (!caption.isNullOrBlank()) cap.text = caption
+        }
     }
 }

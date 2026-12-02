@@ -67,11 +67,13 @@ class ThreadSessionRowBinder(
     fun bindSansReponse(view: View, row: ThreadSessionEngine.Row.SansReponse) {
         view.findViewById<TextView>(R.id.sansReponseWait).text =
             context.getString(R.string.thread_sans_reponse_wait, row.waitMinutesRounded)
-        view.findViewById<TextView>(R.id.sansReponseLabel).text =
-            context.getString(R.string.thread_sans_reponse_label)
+        val label = view.findViewById<TextView>(R.id.sansReponseLabel)
+        label.text = context.getString(R.string.thread_sans_reponse_label)
+        label.typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.space_mono)
         view.findViewById<TextView>(R.id.sansReponseWait).setTextColor(
             ContextCompat.getColor(context, R.color.thread_session_header_today),
         )
+        view.setPadding(view.paddingLeft, 0, view.paddingRight, view.paddingBottom)
     }
 
     fun silenceLabel(gapMillis: Long): String {
