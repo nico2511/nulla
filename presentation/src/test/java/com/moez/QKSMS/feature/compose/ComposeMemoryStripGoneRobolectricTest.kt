@@ -7,6 +7,8 @@ import android.app.Activity
 import android.view.LayoutInflater
 import android.view.View
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
@@ -77,5 +79,31 @@ class ComposeMemoryStripGoneRobolectricTest {
         ConversationMemoryBinder(activity).bind(strip, capsules)
         assertEquals(View.VISIBLE, strip.root.visibility)
         assertTrue(strip.memoryCapsuleRow.childCount > 0)
+    }
+
+    @Test
+    fun withCapsules_messageListTopAtOrBelowStripBottom() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        activity.setTheme(R.style.AppTheme)
+        val root = LayoutInflater.from(activity).inflate(R.layout.compose_activity, null, false) as ConstraintLayout
+        val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
+        val capsules = dev.octoshrimpy.quik.model.ConversationMemoryExtractor.fromMessageTexts(
+            listOf("digicode 4829B", "rdv demain 10h"),
+        )
+        ConversationMemoryBinder(activity).bind(strip, capsules)
+        ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = true, showSendAsGroupBar = false)
+        val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+        messageList.layoutManager = LinearLayoutManager(activity).apply { stackFromEnd = true }
+
+        val width = View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY)
+        val height = View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY)
+        root.measure(width, height)
+        root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+
+        assertTrue(strip.root.bottom > strip.root.top)
+        assertTrue(
+            "messageList.top=${messageList.top} strip.bottom=${strip.root.bottom}",
+            messageList.top >= strip.root.bottom - 1,
+        )
     }
 }

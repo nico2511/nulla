@@ -143,6 +143,23 @@ class ComposeLayoutScreenshotTest {
     }
   }
 
+  /** Premier message sous le bandeau (capture), sans effet « fil calé en bas » des fils courts. */
+  private fun scrollMessagesToStart(messageList: RecyclerView) {
+    val lm = messageList.layoutManager as? LinearLayoutManager ?: return
+    lm.stackFromEnd = false
+    lm.scrollToPositionWithOffset(0, 0)
+    ShadowLooper.idleMainLooper()
+  }
+
+  private fun assertMessageListBelowMemoryStrip(root: ConstraintLayout, scenario: String) {
+    val strip = root.findViewById<View>(R.id.conversationMemory)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    assertTrue(
+      "$scenario messageList.top (${messageList.top}) >= strip.bottom (${strip.bottom})",
+      messageList.top >= strip.bottom - 1,
+    )
+  }
+
   private fun applyNormalReply(root: ConstraintLayout) {
     root.findViewById<View>(R.id.composeBar).visibility = View.VISIBLE
     root.findViewById<View>(R.id.composeInputTray).visibility = View.VISIBLE
@@ -548,9 +565,22 @@ class ComposeLayoutScreenshotTest {
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     wireRamsMessageList(messageList, sampleMessages.take(4))
     layoutFull(root)
+    scrollMessagesToStart(messageList)
+    layoutFull(root)
+    assertMessageListBelowMemoryStrip(root, "memory_visible")
     capturePng(root, "memory_strip_visible.png")
     val strip = root.findViewById<View>(R.id.conversationMemory)
     assertEquals(View.VISIBLE, strip.visibility)
+    val firstChild = (0 until messageList.childCount)
+      .map { messageList.getChildAt(it) }
+      .minByOrNull { it.top }
+    if (firstChild != null) {
+      val bubbleTopOnScreen = messageList.top + firstChild.top
+      assertTrue(
+        "first bubble top ($bubbleTopOnScreen) below strip.bottom (${strip.bottom})",
+        bubbleTopOnScreen >= strip.bottom - 1,
+      )
+    }
   }
 
   @Test
