@@ -75,6 +75,8 @@
     <string name="compose_chip_position">Location</string>
     <string name="compose_chip_agenda">%1$s → Calendar</string>
     <string name="thread_detected_on_device">Detected on device</string>
+    <string name="thread_vcard_add">Add</string>
+    <string name="thread_detected_add">Add</string>
     <string name="thread_detected_add_agenda">Add %1$s</string>
     <string name="thread_detected_itinerary">Directions</string>
     <string name="thread_detected_copy">Copy</string>

@@ -101,6 +101,7 @@
                 android:autoLink="email|phone|web"
                 android:gravity="start|top"
                 android:lineSpacingMultiplier="1.35"
+                android:maxEms="34"
                 android:minHeight="0dp"
                 android:textIsSelectable="true"
                 android:textSize="16sp"
@@ -134,8 +135,13 @@
                 android:visibility="gone" />
 
             <include
+                android:id="@+id/sessionVcardHost"
+                layout="@layout/thread_session_vcard_compact"
+                android:visibility="gone" />
+
+            <include
                 android:id="@+id/sessionDetectedCardHost"
-                layout="@layout/thread_detected_card_rams"
+                layout="@layout/thread_session_detected_compact"
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

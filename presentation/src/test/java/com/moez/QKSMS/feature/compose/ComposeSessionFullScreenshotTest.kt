@@ -28,7 +28,10 @@ import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.AvatarView
 import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionReadabilityAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowAcceptance
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowFixtureAcceptance
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowStackingAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowLayoutMetrics
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
@@ -63,7 +66,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.63").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.65").apply { mkdirs() }
   }
 
   @Before
@@ -145,10 +148,13 @@ class ComposeSessionFullScreenshotTest {
     send.setVisible(true)
     send.isEnabled = true
     send.scaleType = ImageView.ScaleType.CENTER_INSIDE
+    send.setPadding(12, 12, 12, 12)
     send.setImageDrawable(null)
+    send.background = null
     send.setBackgroundResource(R.drawable.rams_compose_send)
-    send.setImageResource(R.drawable.rams_ic_mic_stroke)
-    send.setTint(Color.WHITE)
+    val mic = androidx.core.content.ContextCompat.getDrawable(root.context, R.drawable.rams_ic_mic_stroke)?.mutate()
+    mic?.setTint(Color.WHITE)
+    send.setImageDrawable(mic)
   }
 
   private fun layoutFull(root: ConstraintLayout) {
@@ -165,14 +171,53 @@ class ComposeSessionFullScreenshotTest {
     return bmp
   }
 
-  private fun layoutFullTall(root: ConstraintLayout) {
+  private fun layoutRootAtContentHeight(root: ConstraintLayout, heightPx: Int) {
     val dm = root.resources.displayMetrics
-    dm.heightPixels = SCREEN_H_TALL
+    dm.heightPixels = heightPx.coerceAtLeast(SCREEN_H / 4)
     val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
-    val hSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_H_TALL, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(dm.heightPixels, View.MeasureSpec.EXACTLY)
     root.measure(wSpec, hSpec)
     root.layout(0, 0, root.measuredWidth, root.measuredHeight)
     ShadowLooper.idleMainLooper()
+  }
+
+  private fun measureFullThreadCaptureHeight(
+    root: ConstraintLayout,
+    adapter: SessionThreadScreenshotAdapter,
+  ): Int {
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val lm = messageList.layoutManager as LinearLayoutManager
+    lm.stackFromEnd = false
+    lm.scrollToPositionWithOffset(0, 0)
+    ShadowLooper.idleMainLooper()
+    val lp = messageList.layoutParams as ConstraintLayout.LayoutParams
+    val savedHeight = lp.height
+    val savedBottom = lp.bottomToTop
+    lp.height = SCREEN_H_TALL
+    lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
+    messageList.layoutParams = lp
+    layoutRootAtContentHeight(root, SCREEN_H_TALL)
+    for (p in 0 until adapter.itemCount) {
+      lm.scrollToPositionWithOffset(p, 0)
+      ShadowLooper.idleMainLooper()
+    }
+    lm.scrollToPositionWithOffset(0, 0)
+    ShadowLooper.idleMainLooper()
+    layoutRootAtContentHeight(root, SCREEN_H_TALL)
+    var listBottom = messageList.top
+    for (p in 0 until adapter.itemCount) {
+      val child = lm.findViewByPosition(p)
+      if (child != null) listBottom = maxOf(listBottom, child.bottom)
+    }
+    for (i in 0 until messageList.childCount) {
+      listBottom = maxOf(listBottom, messageList.getChildAt(i).bottom)
+    }
+    val dockTop = root.findViewById<View>(R.id.messageBackground)?.top ?: 0
+    val captureBottom = if (dockTop > listBottom) dockTop else (listBottom + messageList.top)
+    lp.height = savedHeight
+    lp.bottomToTop = savedBottom
+    messageList.layoutParams = lp
+  return captureBottom.coerceIn(600, SCREEN_H_TALL)
   }
 
   private fun capture(root: View, name: String, heightPx: Int = SCREEN_H) {
@@ -429,18 +474,28 @@ class ComposeSessionFullScreenshotTest {
     renderFull(root).recycle()
     assertAvatarDensityPx(root)
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    SessionRowStackingAcceptance.assertNoOverlappingRows(messageList)
+    capture(root, "camille_vs_maquette.png")
+    SessionRowFixtureAcceptance.assertCamilleRowsAtWidth(root.context, SCREEN_W)
+    SessionReadabilityAcceptance.assertContrastMinimums(root.context, "papier")
+    File(artifactDir, "readability_contrast.txt").writeText(
+      SessionReadabilityAcceptance.formatContrastReport(root.context, "papier"),
+    )
     val violations = SessionRowAcceptance.checkMessageList(messageList)
     File(artifactDir, "camille_axis_measures.txt").writeText(
-      buildRowMeasureReport(messageList) + violations.joinToString("\n") { "VIOLATION pos${it.position}: ${it.message}" },
+      buildRowMeasureReport(messageList) + violations.joinToString("\n") { "\nVIOLATION pos${it.position}: ${it.message}" },
     )
-    capture(root, "camille_vs_maquette.png")
     scrollCamilleFullThread(root)
-    layoutFullTall(root)
+    ShadowLooper.idleMainLooper()
+    val tallH = measureFullThreadCaptureHeight(root, adapter)
+    layoutRootAtContentHeight(root, tallH)
+    SessionRowStackingAcceptance.assertNoOverlappingRows(messageList)
+    capture(root, "camille_vs_maquette_tall.png", tallH)
     val tallViolations = SessionRowAcceptance.checkMessageList(messageList)
     File(artifactDir, "camille_axis_measures_tall.txt").writeText(
-      buildRowMeasureReport(messageList) + tallViolations.joinToString("\n") { "VIOLATION pos${it.position}: ${it.message}" },
+      buildRowMeasureReport(messageList) + "\ntall_height_px=$tallH" +
+        tallViolations.joinToString("\n") { "\nVIOLATION pos${it.position}: ${it.message}" },
     )
-    capture(root, "camille_vs_maquette_tall.png", SCREEN_H_TALL)
     assertTrue(adapter.itemCount > 12)
   }
 
