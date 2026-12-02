@@ -1,0 +1,126 @@
+/*
+ * Copyright (C) 2026 nico2511
+ */
+package dev.octoshrimpy.quik.feature.compose
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ApplicationProvider
+import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.util.DateFormatter
+import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
+import dev.octoshrimpy.quik.injection.AppComponentManager
+import dev.octoshrimpy.quik.injection.appComponent
+import java.io.File
+import java.io.FileOutputStream
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLooper
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(
+  sdk = [33],
+  qualifiers = "fr-rFR",
+  application = android.app.Application::class,
+  manifest = Config.NONE,
+)
+class ComposeSessionFullScreenshotTest {
+
+  companion object {
+    private const val SCREEN_W = 1080
+    private const val SCREEN_H = 2400
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.56").apply { mkdirs() }
+  }
+
+  @Before
+  fun initDagger() {
+    val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+    try {
+      appComponent.toString()
+    } catch (_: UninitializedPropertyAccessException) {
+      AppComponentManager.init(app)
+    }
+  }
+
+  private fun prepare(themeRes: Int = R.style.AppTheme): Pair<AppCompatActivity, ConstraintLayout> {
+    val activity =
+      Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
+    activity.setTheme(themeRes)
+    activity.setContentView(R.layout.compose_activity)
+    val root = activity.findViewById<ConstraintLayout>(R.id.contentView)
+    root.findViewById<TextView>(R.id.toolbarTitle).text = "HELLOBANK"
+    root.findViewById<TextView>(R.id.toolbarSubtitle).apply {
+      visibility = View.VISIBLE
+    }
+    return activity to root
+  }
+
+  private fun layoutFull(root: ConstraintLayout) {
+    val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_H, View.MeasureSpec.EXACTLY)
+    root.measure(wSpec, hSpec)
+    root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+    ShadowLooper.idleMainLooper()
+  }
+
+  private fun capture(root: View, name: String) {
+    val bmp = Bitmap.createBitmap(SCREEN_W, SCREEN_H, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bmp)
+    root.draw(canvas)
+    FileOutputStream(File(artifactDir, name)).use { out ->
+      bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+    }
+  }
+
+  private fun wireSessions(root: ConstraintLayout, themeRes: Int): SessionThreadScreenshotAdapter {
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val now = System.currentTimeMillis()
+    val adapter = SessionThreadScreenshotAdapter(
+      root.context,
+      DateFormatter(root.context),
+      HellobankSessionFixture.messages(now),
+      nowMillis = now,
+    )
+    root.findViewById<TextView>(R.id.toolbarSubtitle).text = adapter.toolbarSubtitle ?: ""
+    messageList.layoutManager = LinearLayoutManager(root.context).apply { stackFromEnd = false }
+    messageList.adapter = adapter
+    messageList.scrollToPosition(0)
+    ShadowLooper.idleMainLooper()
+    return adapter
+  }
+
+  @Test
+  fun sessions_multi_fullScreen_light() {
+    assertTrue(ThreadChrome.SESSIONS_LAYOUT)
+    val (_, root) = prepare()
+    val adapter = wireSessions(root, R.style.AppTheme)
+    assertNotNull(adapter.toolbarSubtitle)
+    layoutFull(root)
+    capture(root, "sessions_multi.png")
+    assertTrue(adapter.itemCount > 15)
+  }
+
+  @Test
+  @Config(qualifiers = "fr-rFR-night")
+  fun sessions_multi_fullScreen_graphite() {
+    val (_, root) = prepare(R.style.AppTheme_Black)
+    wireSessions(root, R.style.AppTheme_Black)
+    layoutFull(root)
+    capture(root, "sessions_multi_graphite.png")
+  }
+}

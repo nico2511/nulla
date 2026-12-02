@@ -28,6 +28,8 @@ import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
 import dev.octoshrimpy.quik.databinding.ThreadDetectedCardRamsBinding
+import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.model.ondevice.DetectionEntity
 import dev.octoshrimpy.quik.model.ondevice.Kind
@@ -62,7 +64,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.55").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.56").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -131,8 +133,27 @@ class ComposeLayoutScreenshotTest {
   private fun wireRamsMessageList(messageList: RecyclerView, rows: List<FakeMessageRow>) {
     messageList.setHasFixedSize(true)
     messageList.setItemViewCacheSize(rows.size)
-    messageList.adapter = RamsMessageScreenshotAdapter(rows)
-    (messageList.layoutManager as? LinearLayoutManager)?.stackFromEnd = true
+    if (ThreadChrome.SESSIONS_LAYOUT) {
+      val sessionMessages = rows.mapIndexed { index, row ->
+        SessionThreadScreenshotAdapter.SessionFakeMessage(
+          id = 1000L + index,
+          dateMillis = System.currentTimeMillis() - (rows.size - index) * 45 * 60_000L,
+          incoming = row.incoming,
+          text = row.text,
+        )
+      }
+      messageList.adapter = SessionThreadScreenshotAdapter(
+        messageList.context,
+        dev.octoshrimpy.quik.common.util.DateFormatter(messageList.context),
+        sessionMessages,
+      )
+    } else {
+      messageList.adapter = RamsMessageScreenshotAdapter(rows)
+    }
+    val lm = messageList.layoutManager as? LinearLayoutManager
+    if (lm != null) {
+      lm.stackFromEnd = !ThreadChrome.SESSIONS_LAYOUT
+    }
   }
 
   private fun scrollMessagesToEnd(messageList: RecyclerView) {

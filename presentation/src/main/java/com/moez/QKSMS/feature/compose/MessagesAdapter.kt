@@ -687,9 +687,7 @@ class MessagesAdapter @Inject constructor(
             quote.setVisible(false)
         }
 
-        if (ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null && quoted == null && !emojiOnly) {
-            bubble.setVisible(body.visibility == View.VISIBLE)
-        } else bubble.apply {
+        if (!(ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null && quoted == null && !emojiOnly)) bubble.apply {
             setVisible(body.visibility == View.VISIBLE || quoted != null)
             setBackgroundResource(
                 getBubble(
@@ -879,7 +877,11 @@ class MessagesAdapter @Inject constructor(
     }
 
     override fun getItemCount(): Int {
-        return if (ThreadChrome.SESSIONS_LAYOUT) sessionRows.size else super.getItemCount()
+        if (!ThreadChrome.SESSIONS_LAYOUT) return super.getItemCount()
+        if (sessionRows.isEmpty() && data?.second?.isLoaded == true) {
+            rebuildSessionRows()
+        }
+        return sessionRows.size
     }
 
     override fun getItem(index: Int): Message? {
@@ -962,6 +964,13 @@ class MessagesAdapter @Inject constructor(
     fun bindSessionHeaderView(view: View, position: Int) {
         val header = sessionRows.getOrNull(position) as? ThreadSessionEngine.Row.SessionHeader ?: return
         threadSessionRowBinder.bindHeader(view, header)
+    }
+
+    /** Reconstruit les rangées séances quand le jeu Realm est prêt (fil ouvert). */
+    fun refreshSessionLayout() {
+        if (!ThreadChrome.SESSIONS_LAYOUT) return
+        rebuildSessionRows()
+        if (sessionRows.isNotEmpty()) notifyDataSetChanged()
     }
 
     /** Date rule A is three quiet dots. Date rule B is the label alone, with spacing. */

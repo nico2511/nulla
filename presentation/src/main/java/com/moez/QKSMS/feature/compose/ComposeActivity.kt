@@ -756,6 +756,9 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         messageAdapter.data = state.messages
         messageAdapter.highlight = state.searchSelectionId
         val messagesLoaded = state.messages?.second?.isLoaded == true
+        if (messagesLoaded) {
+            messageAdapter.refreshSessionLayout()
+        }
         if (::threadScrollCoordinator.isInitialized) {
             threadScrollCoordinator.onThreadMessages(
                 threadId = state.threadId,
