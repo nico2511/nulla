@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
+import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine
@@ -27,11 +28,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33], qualifiers = "fr-rFR", application = android.app.Application::class, manifest = Config.NONE)
+@Config(sdk = [33], qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi", application = android.app.Application::class, manifest = Config.NONE)
 class ComposeThreadSessionsScreenshotTest {
 
   companion object {
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.59").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.60").apply { mkdirs() }
   }
 
   @Test
@@ -44,10 +45,12 @@ class ComposeThreadSessionsScreenshotTest {
     }
     val activity = Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
     activity.setTheme(R.style.AppTheme)
+    val now = CamilleRouxSessionFixture.captureNowMillis()
     val adapter = SessionThreadScreenshotAdapter(
       activity,
       DateFormatter(activity),
-      HellobankSessionFixture.messages(),
+      CamilleRouxSessionFixture.messages(),
+      nowMillis = now,
     )
     val list = RecyclerView(activity).apply {
       layoutManager = LinearLayoutManager(activity)
@@ -56,7 +59,14 @@ class ComposeThreadSessionsScreenshotTest {
     assertTrue(list.adapter!!.itemCount > 12)
     val silences = adapter.sessionRows.filterIsInstance<ThreadSessionEngine.Row.Silence>()
     assertTrue(silences.isNotEmpty())
-    assertTrue(silences.any { it.zigzag })
     assertEquals("SansReponse", adapter.sessionRows.last()::class.java.simpleName)
+
+    val hb = SessionThreadScreenshotAdapter(
+      activity,
+      DateFormatter(activity),
+      HellobankSessionFixture.messages(),
+    )
+    val hbSilences = hb.sessionRows.filterIsInstance<ThreadSessionEngine.Row.Silence>()
+    assertTrue(hbSilences.any { it.zigzag })
   }
 }

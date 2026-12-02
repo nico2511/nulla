@@ -41,7 +41,7 @@ object ThreadSessionToolbar {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
         subtitle.setVisible(true)
         subtitle.text = sessionsSubtitle
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         subtitle.setTextColor(ctx.getColor(R.color.thread_session_label))
     }
 }

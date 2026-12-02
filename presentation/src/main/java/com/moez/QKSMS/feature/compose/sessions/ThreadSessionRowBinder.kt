@@ -49,7 +49,7 @@ class ThreadSessionRowBinder(
             header.messageCount,
         )
         meta.setTextColor(ContextCompat.getColor(context, R.color.thread_session_label))
-        meta.textSize = 12f
+        meta.textSize = 13f
     }
 
     fun bindSilence(view: View, silence: ThreadSessionEngine.Row.Silence) {

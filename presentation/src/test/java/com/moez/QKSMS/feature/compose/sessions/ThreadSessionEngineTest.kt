@@ -73,9 +73,8 @@ class ThreadSessionEngineTest {
     fun silenceHeight_logBounded() {
         val short = ThreadSessionEngine.silenceHeightDp(2 * hour)
         val long = ThreadSessionEngine.silenceHeightDp(10 * day)
-        assertTrue(short in 32..168)
-        assertTrue(long in 32..168)
-        assertTrue(long > short)
+        assertEquals(28, short)
+        assertEquals(48, long)
     }
 
     @Test

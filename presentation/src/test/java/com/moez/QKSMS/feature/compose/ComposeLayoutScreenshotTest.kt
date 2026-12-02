@@ -55,7 +55,7 @@ import org.robolectric.shadows.ShadowLooper
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
     sdk = [33],
-    qualifiers = "fr-rFR",
+    qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi",
     application = android.app.Application::class,
     manifest = Config.NONE,
 )
@@ -64,7 +64,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.59").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.60").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -95,6 +95,15 @@ class ComposeLayoutScreenshotTest {
     } catch (_: UninitializedPropertyAccessException) {
       AppComponentManager.init(app)
     }
+    applyCaptureDensity(app.resources.displayMetrics)
+  }
+
+  private fun applyCaptureDensity(dm: android.util.DisplayMetrics) {
+    dm.density = SCREEN_W / 412f
+    dm.densityDpi = (dm.density * android.util.DisplayMetrics.DENSITY_DEFAULT).toInt()
+    dm.scaledDensity = dm.density
+    dm.widthPixels = SCREEN_W
+    dm.heightPixels = SCREEN_H
   }
 
   private fun prepare(themeRes: Int = R.style.AppTheme): Pair<AppCompatActivity, ConstraintLayout> {
@@ -102,6 +111,7 @@ class ComposeLayoutScreenshotTest {
       Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
     activity.setTheme(themeRes)
     activity.setContentView(R.layout.compose_activity)
+    applyCaptureDensity(activity.resources.displayMetrics)
     val root = activity.findViewById<ConstraintLayout>(R.id.contentView)
     decorateToolbar(activity, root)
     return activity to root
@@ -119,7 +129,7 @@ class ComposeLayoutScreenshotTest {
         avatar = root.findViewById(R.id.toolbarAvatar),
         title = root.findViewById(R.id.toolbarTitle),
         subtitle = root.findViewById(R.id.toolbarSubtitle),
-        displayName = "HELLOBANK",
+        displayName = "Hellobank",
         sessionsSubtitle = "1 séance · aujourd'hui",
         initials = "HB",
       )
@@ -165,7 +175,7 @@ class ComposeLayoutScreenshotTest {
           avatar = messageList.rootView.findViewById(R.id.toolbarAvatar),
           title = messageList.rootView.findViewById(R.id.toolbarTitle),
           subtitle = messageList.rootView.findViewById(R.id.toolbarSubtitle),
-          displayName = "HELLOBANK",
+          displayName = "Hellobank",
           sessionsSubtitle = sub,
           initials = "HB",
         )

@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import dev.octoshrimpy.quik.R
+import androidx.core.content.res.ResourcesCompat
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.databinding.MessageListItemInBinding
@@ -25,7 +26,8 @@ object ThreadSessionMessageStyle {
         binding.dayBand.setVisible(false)
         styleMarginTime(binding.timestamp, chrome.marginLabel)
         binding.sessionAxisGutter.setVisible(true)
-        binding.sessionAxisStem.setVisible(true)
+        binding.sessionAxisStem.setVisible(false)
+        binding.sessionIncomingGroupRule.setVisible(chrome.showIncomingGroupRule)
         binding.sessionAxisNode.setVisible(chrome.showAxisNode)
         if (chrome.showAxisNode) {
             applyAxisNode(binding.sessionAxisNode, chrome.axisIsMe)
@@ -51,7 +53,7 @@ object ThreadSessionMessageStyle {
         binding.dayBand.setVisible(false)
         styleMarginTime(binding.timestamp, chrome.marginLabel)
         binding.sessionAxisGutter.setVisible(true)
-        binding.sessionAxisStem.setVisible(true)
+        binding.sessionAxisStem.setVisible(false)
         binding.sessionAxisNode.setVisible(chrome.showAxisNode)
         if (chrome.showAxisNode) {
             applyAxisNode(binding.sessionAxisNode, isMe = true)
@@ -83,6 +85,7 @@ object ThreadSessionMessageStyle {
         if (!visible) return
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, MARGIN_TIME_SP)
         view.setTextColor(view.context.getColor(R.color.thread_session_label))
+        ResourcesCompat.getFont(view.context, R.font.space_mono)?.let { view.typeface = it }
     }
 
     private fun styleBodyText(body: TextView) {

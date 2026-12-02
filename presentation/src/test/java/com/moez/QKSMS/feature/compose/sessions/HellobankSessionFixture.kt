@@ -66,4 +66,6 @@ object HellobankSessionFixture {
             ),
         )
     }
+
+    fun captureNowMillis(nowMillis: Long = System.currentTimeMillis()): Long = nowMillis
 }

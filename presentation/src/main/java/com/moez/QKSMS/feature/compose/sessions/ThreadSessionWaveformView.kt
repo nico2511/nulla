@@ -11,7 +11,7 @@ import android.view.View
 import androidx.core.content.ContextCompat
 import dev.octoshrimpy.quik.R
 
-/** Forme d'onde déterministe (barres 2dp) pour aperçu vocal séances. */
+/** Forme d'onde déterministe (~40 barres 2dp) pour aperçu vocal séances. */
 class ThreadSessionWaveformView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -27,25 +27,31 @@ class ThreadSessionWaveformView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.thread_session_rule)
     }
 
-  private val barCount = 28
+    private val targetBars = 40
 
     override fun onDraw(canvas: Canvas) {
         if (width <= 0 || height <= 0) return
         val density = resources.displayMetrics.density
         val barW = 2f * density
-        val gap = 1.5f * density
+        val gap = 1.2f * density
         val step = barW + gap
-        val maxBars = ((width / step).toInt()).coerceAtMost(barCount)
+        val maxBars = ((width / step).toInt()).coerceIn(12, targetBars)
         val playedBars = (maxBars * progressFraction).toInt().coerceIn(0, maxBars)
-        var x = 0f
+        val usedWidth = maxBars * step - gap
+        var x = (width - usedWidth) / 2f
         for (i in 0 until maxBars) {
             val ratio = pseudo(i, partSeed)
-            val barH = (height * (0.25f + 0.75f * ratio)).coerceAtLeast(4f * density)
+            val barH = (height * (0.2f + 0.8f * ratio)).coerceAtLeast(6f * density)
             val top = (height - barH) / 2f
             val paint = if (i < playedBars) playedPaint else restPaint
             canvas.drawRect(x, top, x + barW, top + barH, paint)
             x += step
         }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        invalidate()
     }
 
     private fun pseudo(index: Int, seed: Long): Float {

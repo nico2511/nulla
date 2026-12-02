@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.Toolbar
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -20,6 +21,7 @@ import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.AvatarView
+import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
@@ -43,7 +45,7 @@ import org.robolectric.shadows.ShadowLooper
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(
   sdk = [33],
-  qualifiers = "fr-rFR",
+  qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi",
   application = android.app.Application::class,
   manifest = Config.NONE,
 )
@@ -52,7 +54,7 @@ class ComposeSessionFullScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.59").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.60").apply { mkdirs() }
   }
 
   @Before
@@ -63,6 +65,15 @@ class ComposeSessionFullScreenshotTest {
     } catch (_: UninitializedPropertyAccessException) {
       AppComponentManager.init(app)
     }
+    applyCaptureDensity(app.resources.displayMetrics)
+  }
+
+  private fun applyCaptureDensity(dm: android.util.DisplayMetrics) {
+    dm.density = SCREEN_W / 412f
+    dm.densityDpi = (dm.density * android.util.DisplayMetrics.DENSITY_DEFAULT).toInt()
+    dm.scaledDensity = dm.density
+    dm.widthPixels = SCREEN_W
+    dm.heightPixels = SCREEN_H
   }
 
   private fun prepare(themeRes: Int = R.style.AppTheme): Pair<AppCompatActivity, ConstraintLayout> {
@@ -70,18 +81,43 @@ class ComposeSessionFullScreenshotTest {
       Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
     activity.setTheme(themeRes)
     activity.setContentView(R.layout.compose_activity)
+    applyCaptureDensity(activity.resources.displayMetrics)
     val root = activity.findViewById<ConstraintLayout>(R.id.contentView)
+    wireComposeToolbar(activity, root)
     return activity to root
   }
 
-  private fun wireSessionsToolbar(root: ConstraintLayout, sessionsSubtitle: String) {
+  private fun wireComposeToolbar(activity: AppCompatActivity, root: ConstraintLayout) {
+    val toolbar = root.findViewById<Toolbar>(R.id.toolbar)
+    activity.setSupportActionBar(toolbar)
+    activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
+    activity.supportActionBar?.setDisplayShowHomeEnabled(true)
+    toolbar.inflateMenu(R.menu.compose)
+    toolbar.menu.findItem(R.id.call)?.isVisible = true
+    toolbar.menu.findItem(R.id.info)?.isVisible = true
+  }
+
+  private fun wireSessionsToolbar(
+    root: ConstraintLayout,
+    sessionsSubtitle: String,
+    displayName: String,
+    initials: String,
+  ) {
     ThreadSessionToolbar.applySessionsChrome(
       avatar = root.findViewById(R.id.toolbarAvatar),
       title = root.findViewById(R.id.toolbarTitle),
       subtitle = root.findViewById(R.id.toolbarSubtitle),
-      displayName = "HELLOBANK",
+      displayName = displayName,
       sessionsSubtitle = sessionsSubtitle,
-      initials = "HB",
+      initials = initials,
+    )
+  }
+
+  private fun assertAvatarDensityPx(root: ConstraintLayout) {
+    val avatar = root.findViewById<View>(R.id.toolbarAvatar)
+    assertTrue(
+      "avatar width px=${avatar.measuredWidth} (attendu ~105)",
+      avatar.width in 100..110,
     )
   }
 
@@ -206,16 +242,21 @@ class ComposeSessionFullScreenshotTest {
     layoutFull(root)
   }
 
-  private fun wireSessions(root: ConstraintLayout): SessionThreadScreenshotAdapter {
+  private fun wireSessions(
+    root: ConstraintLayout,
+    messages: List<SessionThreadScreenshotAdapter.SessionFakeMessage>,
+    now: Long,
+    displayName: String,
+    initials: String,
+  ): SessionThreadScreenshotAdapter {
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
-    val now = System.currentTimeMillis()
     val adapter = SessionThreadScreenshotAdapter(
       root.context,
       DateFormatter(root.context),
-      HellobankSessionFixture.messages(now),
+      messages,
       nowMillis = now,
     )
-    wireSessionsToolbar(root, adapter.toolbarSubtitle ?: "")
+    wireSessionsToolbar(root, adapter.toolbarSubtitle ?: "", displayName, initials)
     messageList.addItemDecoration(ThreadSessionAxisLineDecoration(root.resources))
     messageList.layoutManager = LinearLayoutManager(root.context).apply { stackFromEnd = true }
     messageList.adapter = adapter
@@ -233,9 +274,16 @@ class ComposeSessionFullScreenshotTest {
     assertTrue(ThreadChrome.SESSIONS_LAYOUT)
     val (_, root) = prepare()
     applyRamsEmptyDock(root)
-    val adapter = wireSessions(root)
+    val adapter = wireSessions(
+      root,
+      HellobankSessionFixture.messages(),
+      HellobankSessionFixture.captureNowMillis(),
+      displayName = "Hellobank",
+      initials = "HB",
+    )
     assertNotNull(adapter.toolbarSubtitle)
     layoutFull(root)
+    assertAvatarDensityPx(root)
     capture(root, "sessions_multi.png")
     captureSessionDetailZooms(root, root.findViewById(R.id.messageList), adapter)
     assertTrue(adapter.itemCount > 15)
@@ -245,8 +293,32 @@ class ComposeSessionFullScreenshotTest {
   fun sessions_multi_fullScreen_graphite() {
     val (_, root) = prepare(R.style.AppTheme_Graphite)
     applyRamsEmptyDock(root)
-    wireSessions(root)
+    wireSessions(
+      root,
+      HellobankSessionFixture.messages(),
+      HellobankSessionFixture.captureNowMillis(),
+      displayName = "Hellobank",
+      initials = "HB",
+    )
     layoutFull(root)
     capture(root, "sessions_multi_graphite.png")
+  }
+
+  @Test
+  fun camille_vs_maquette() {
+    val (_, root) = prepare()
+    applyRamsEmptyDock(root)
+    val now = CamilleRouxSessionFixture.captureNowMillis()
+    val adapter = wireSessions(
+      root,
+      CamilleRouxSessionFixture.messages(),
+      now,
+      displayName = "Camille Roux",
+      initials = "CR",
+    )
+    layoutFull(root)
+    assertAvatarDensityPx(root)
+    capture(root, "camille_vs_maquette.png")
+    assertTrue(adapter.itemCount > 8)
   }
 }

@@ -3,7 +3,6 @@
  */
 package dev.octoshrimpy.quik.feature.compose.sessions
 
-import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -28,6 +27,7 @@ object ThreadSessionEngine {
         val showAxisNode: Boolean,
         val axisIsMe: Boolean,
         val showOutgoingRule: Boolean,
+        val showIncomingGroupRule: Boolean,
         val isFirstInSession: Boolean,
         val isLastInSession: Boolean,
     )
@@ -119,6 +119,7 @@ object ThreadSessionEngine {
                         showAxisNode = authorGroupStart,
                         axisIsMe = slice.isMe,
                         showOutgoingRule = authorGroupStart && slice.isMe,
+                        showIncomingGroupRule = !authorGroupStart && !slice.isMe,
                         isFirstInSession = index == 0,
                         isLastInSession = index == session.lastIndex,
                     ),
@@ -161,15 +162,13 @@ object ThreadSessionEngine {
     }
 
     fun silenceHeightDp(gapMillis: Long): Int {
-        val hours = gapMillis / 3_600_000.0
-        val normalized = ln(hours + 1.0) / ln(24.0 * 7 + 1.0)
-        return (32 + normalized * 120).roundToInt().coerceIn(32, 168)
+        return if (gapMillis >= WEEK_MS) 48 else 28
     }
 
     fun defaultSilenceLabel(gapMillis: Long): String {
         val days = gapMillis / (24 * 3_600_000L)
         return when {
-            days >= 7 -> "${days} j"
+            days >= 7 -> "${days} j sans message"
             days >= 1 -> "${days} j sans message"
             gapMillis >= NIGHT_GAP_MS -> {
                 val hours = max(1, (gapMillis / 3_600_000L).toInt())
