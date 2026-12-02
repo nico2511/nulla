@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/sessionAudioRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:background="@drawable/thread_session_audio_card"
+    android:gravity="center_vertical"
+    android:minHeight="44dp"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="10dp"
+    android:paddingBottom="8dp">
+
+    <ImageView
+        android:id="@+id/playPause"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/thread_session_audio_play_bg"
+        android:contentDescription="@null"
+        android:padding="8dp"
+        android:src="@drawable/exo_icon_play"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:id="@+id/waveBar"
+        android:layout_width="0dp"
+        android:layout_height="3dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="10dp"
+        android:layout_weight="1"
+        android:background="@color/ramsBorder" />
+
+    <dev.octoshrimpy.quik.common.widget.QkTextView
+        android:id="@+id/duration"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/space_mono"
+        android:textColor="@color/thread_session_label"
+        android:textSize="12sp"
+        tools:text="0:42" />
+</LinearLayout>

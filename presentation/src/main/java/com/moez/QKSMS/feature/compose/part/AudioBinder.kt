@@ -39,6 +39,8 @@ import dev.octoshrimpy.quik.databinding.MmsAudioPreviewListItemBinding
 import dev.octoshrimpy.quik.extensions.isAudio
 import dev.octoshrimpy.quik.extensions.resourceExists
 import dev.octoshrimpy.quik.feature.compose.MessagesAdapter
+import dev.octoshrimpy.quik.feature.compose.ThreadChrome
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAudioPreview
 import dev.octoshrimpy.quik.model.Message
 import dev.octoshrimpy.quik.model.MmsPart
 import dev.octoshrimpy.quik.util.GlideApp
@@ -54,7 +56,12 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
 
     @Inject lateinit var navigator: Navigator
 
-    override val partLayout = R.layout.mms_audio_preview_list_item
+    override val partLayout: Int
+        get() = if (ThreadChrome.SESSIONS_LAYOUT) {
+            R.layout.thread_session_audio_preview
+        } else {
+            R.layout.mms_audio_preview_list_item
+        }
     override var theme = colors.theme()
 
     override fun canBindPart(part: MmsPart) = part.isAudio()
@@ -107,6 +114,14 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
         canGroupWithPrevious: Boolean,
         canGroupWithNext: Boolean,
     ) {
+        if (ThreadChrome.SESSIONS_LAYOUT) {
+            holder.itemView.setOnClickListener { clicks.onNext(part.id) }
+            ThreadSessionAudioPreview.bindSessionPlaceholders(
+                holder.itemView,
+                duration = formatDurationLabel(part),
+            )
+            return
+        }
         val binding = MmsAudioPreviewListItemBinding.bind(holder.itemView)
 
         // click on background - passes back to compose view model
@@ -294,6 +309,23 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
             finally {
                 release()
             }
+        }
+    }
+
+    private fun formatDurationLabel(part: MmsPart): String {
+        return try {
+            MediaMetadataRetriever().use { retriever ->
+                if (!part.getUri().resourceExists(context)) return "0:42"
+                retriever.setDataSource(context, part.getUri())
+                val ms = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+                    ?: return "0:42"
+                val totalSec = (ms / 1000).toInt().coerceAtLeast(0)
+                val min = totalSec / 60
+                val sec = totalSec % 60
+                "%d:%02d".format(min, sec)
+            }
+        } catch (_: Exception) {
+            "0:42"
         }
     }
 }

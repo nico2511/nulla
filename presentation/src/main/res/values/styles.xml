@@ -300,6 +300,11 @@
         <item name="android:textColorPrimary">#E8E6E3</item>
         <item name="android:textColorSecondary">#A8A6A2</item>
         <item name="colorPrimary">#1C1C1E</item>
+        <item name="colorAccent">@color/accent</item>
+        <item name="nullaComposePaper">@color/surfaceDark</item>
+        <item name="nullaBubbleIncomingFill">@color/bubbleDark</item>
+        <item name="nullaBubbleOutgoingText">@color/textPrimaryDark</item>
+        <item name="bubbleColor">@color/bubbleDark</item>
     </style>
 
 </resources>

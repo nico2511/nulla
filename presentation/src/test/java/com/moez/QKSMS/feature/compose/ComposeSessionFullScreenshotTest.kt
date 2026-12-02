@@ -6,6 +6,7 @@ package dev.octoshrimpy.quik.feature.compose
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.TextView
@@ -49,7 +50,7 @@ class ComposeSessionFullScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.57").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.58").apply { mkdirs() }
   }
 
   @Before
@@ -95,12 +96,66 @@ class ComposeSessionFullScreenshotTest {
     ShadowLooper.idleMainLooper()
   }
 
-  private fun capture(root: View, name: String) {
+  private fun renderFull(root: View): Bitmap {
     val bmp = Bitmap.createBitmap(SCREEN_W, SCREEN_H, Bitmap.Config.ARGB_8888)
-    val canvas = Canvas(bmp)
-    root.draw(canvas)
+    root.draw(Canvas(bmp))
+    return bmp
+  }
+
+  private fun capture(root: View, name: String) {
+    renderFull(root).let { bmp ->
+      FileOutputStream(File(artifactDir, name)).use { out ->
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+      }
+      bmp.recycle()
+    }
+  }
+
+  private fun captureZoom2x(root: ConstraintLayout, target: View, name: String, padPx: Int = 24) {
+    val full = renderFull(root)
+    val left = (target.left - padPx).coerceAtLeast(0)
+    val top = (target.top - padPx).coerceAtLeast(0)
+    val right = (target.right + padPx).coerceAtMost(root.width)
+    val bottom = (target.bottom + padPx).coerceAtMost(root.height)
+    val w = (right - left).coerceAtLeast(1)
+    val h = (bottom - top).coerceAtLeast(1)
+    val crop = Bitmap.createBitmap(full, left, top, w, h)
+    val zoomed = Bitmap.createScaledBitmap(crop, w * 2, h * 2, true)
     FileOutputStream(File(artifactDir, name)).use { out ->
-      bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+      zoomed.compress(Bitmap.CompressFormat.PNG, 100, out)
+    }
+    full.recycle()
+    crop.recycle()
+    zoomed.recycle()
+  }
+
+  private fun findMessageListChild(
+    messageList: RecyclerView,
+    predicate: (View) -> Boolean,
+  ): View? {
+    for (i in 0 until messageList.childCount) {
+      val child = messageList.getChildAt(i)
+      if (predicate(child)) return child
+    }
+    return null
+  }
+
+  private fun captureSessionDetailZooms(root: ConstraintLayout, messageList: RecyclerView) {
+    listOf(
+      "zoom_row_outgoing.png" to { v: View ->
+        v.findViewById<TextView>(R.id.body)?.text?.contains("Merci, je vérifie") == true
+      },
+      "zoom_row_vocal.png" to { v: View ->
+        v.findViewById<View>(R.id.sessionAudioRoot) != null
+      },
+      "zoom_silence_7j.png" to { v: View ->
+        v.findViewById<TextView>(R.id.silenceLabel)?.text?.contains("7 j") == true
+      },
+      "zoom_sans_reponse.png" to { v: View ->
+        v.findViewById<TextView>(R.id.sansReponseLabel) != null
+      },
+    ).forEach { (file, pred) ->
+      findMessageListChild(messageList, pred)?.let { captureZoom2x(root, it, file) }
     }
   }
 
@@ -135,6 +190,7 @@ class ComposeSessionFullScreenshotTest {
     assertNotNull(adapter.toolbarSubtitle)
     layoutFull(root)
     capture(root, "sessions_multi.png")
+    captureSessionDetailZooms(root, root.findViewById(R.id.messageList))
     assertTrue(adapter.itemCount > 15)
   }
 

@@ -9,23 +9,26 @@
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/sansReponseWait"
-        style="@style/TextStamp"
-        android:layout_width="56dp"
+        android:layout_width="@dimen/thread_session_margin_width"
         android:layout_height="wrap_content"
         android:fontFamily="@font/space_mono"
         android:gravity="end"
-        android:paddingEnd="10dp"
-        android:textColor="?attr/colorAccent"
-        app:textSize="secondary"
-        tools:text="26 min"
-        xmlns:app="http://schemas.android.com/apk/res-auto" />
+        android:paddingEnd="8dp"
+        android:textColor="@color/thread_session_header_today"
+        android:textSize="12sp"
+        tools:text="45 min" />
+
+    <Space
+        android:layout_width="@dimen/thread_session_axis_gutter"
+        android:layout_height="1dp" />
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/sansReponseLabel"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/thread_session_content_gap"
         android:layout_weight="1"
-        android:textColor="@color/ramsTextMeta"
+        android:textColor="@color/thread_session_label"
         android:textSize="12sp"
         tools:text="sans réponse de ta part" />
 </LinearLayout>

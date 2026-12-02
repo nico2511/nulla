@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="thread_session_node_in">#C07A5A</color>
+    <color name="thread_session_node_out">#1A1A1A</color>
+    <color name="thread_session_node_out_graphite">#E8E6E3</color>
+    <color name="thread_session_header_today">#E8541E</color>
+    <color name="thread_session_label">#6B6B6B</color>
+    <color name="thread_session_audio_card">#F6F5F1</color>
+    <color name="thread_session_audio_card_graphite">#2C2C2E</color>
+</resources>

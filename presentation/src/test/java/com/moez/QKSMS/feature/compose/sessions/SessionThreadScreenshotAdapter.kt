@@ -143,12 +143,13 @@ class SessionThreadScreenshotAdapter(
             override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
                 val layout = when {
                     fake.showImagePart -> R.layout.mms_image_preview_rams
-                    else -> R.layout.mms_audio_preview_list_item
+                    else -> R.layout.thread_session_audio_preview
                 }
                 val view = inflater.inflate(layout, parent, false)
-                val imageId = view.resources.getIdentifier("image", "id", view.context.packageName)
-                if (fake.showImagePart && imageId != 0) {
-                    view.findViewById<ImageView?>(imageId)?.setBackgroundColor(0xFFE0DDD6.toInt())
+                if (fake.showImagePart) {
+                    view.findViewById<ImageView?>(R.id.thumbnail)?.setBackgroundColor(0xFFE0DDD6.toInt())
+                } else {
+                    ThreadSessionAudioPreview.bindSessionPlaceholders(view, "0:42")
                 }
                 return object : RecyclerView.ViewHolder(view) {}
             }

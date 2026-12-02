@@ -100,8 +100,8 @@
                 android:gravity="end"
                 android:paddingTop="4dp"
                 android:paddingEnd="8dp"
-                android:textColor="@color/ramsTextMeta"
-                android:textSize="11sp"
+                android:textColor="@color/thread_session_label"
+                android:textSize="12sp"
                 tools:text="16:52" />
 
             <FrameLayout

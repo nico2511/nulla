@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.view.LayoutInflater
 import android.view.View
 import androidx.recyclerview.widget.LinearLayoutManager
+import dev.octoshrimpy.quik.R
 import androidx.recyclerview.widget.RecyclerView
 
 class ThreadSessionStickyHeaderDecoration(
@@ -33,6 +34,7 @@ class ThreadSessionStickyHeaderDecoration(
             .also { stickyView = it }
 
         bindHeader(headerView, headerPos)
+        headerView.findViewById<View>(R.id.sessionSquare)?.visibility = View.INVISIBLE
 
         val widthSpec = View.MeasureSpec.makeMeasureSpec(
             parent.width - parent.paddingLeft - parent.paddingRight,

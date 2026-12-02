@@ -33,7 +33,7 @@ class ThreadSessionRowBinder(
         val meta = view.findViewById<TextView>(R.id.sessionMeta)
 
         if (header.isToday) {
-            square.setBackgroundResource(R.drawable.thread_session_square_filled)
+            square.setBackgroundResource(R.drawable.thread_session_header_today)
             title.text = context.getString(R.string.thread_day_today)
         } else {
             square.setBackgroundResource(R.drawable.thread_session_square_outline)
@@ -48,12 +48,16 @@ class ThreadSessionRowBinder(
             end,
             header.messageCount,
         )
+        meta.setTextColor(ContextCompat.getColor(context, R.color.thread_session_label))
+        meta.textSize = 12f
     }
 
     fun bindSilence(view: View, silence: ThreadSessionEngine.Row.Silence) {
         val label = view.findViewById<TextView>(R.id.silenceLabel)
         val zigzag = view.findViewById<ImageView>(R.id.silenceZigzag)
         label.text = silence.label
+        label.setTextColor(ContextCompat.getColor(context, R.color.thread_session_label))
+        label.textSize = 12f
         zigzag.visibility = if (silence.zigzag) View.VISIBLE else View.GONE
         val minHeight = silence.heightDp.dpToPx(context)
         view.minimumHeight = minHeight
@@ -65,8 +69,9 @@ class ThreadSessionRowBinder(
             context.getString(R.string.thread_sans_reponse_wait, row.waitMinutesRounded)
         view.findViewById<TextView>(R.id.sansReponseLabel).text =
             context.getString(R.string.thread_sans_reponse_label)
-        val accent = context.resolveThemeColor(R.attr.colorAccent)
-        view.findViewById<TextView>(R.id.sansReponseWait).setTextColor(accent)
+        view.findViewById<TextView>(R.id.sansReponseWait).setTextColor(
+            ContextCompat.getColor(context, R.color.thread_session_header_today),
+        )
     }
 
     fun silenceLabel(gapMillis: Long): String {

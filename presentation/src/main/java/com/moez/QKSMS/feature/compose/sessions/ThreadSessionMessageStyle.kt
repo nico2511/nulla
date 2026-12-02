@@ -6,8 +6,10 @@ package dev.octoshrimpy.quik.feature.compose.sessions
 import android.graphics.Color
 import android.util.TypedValue
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
@@ -17,23 +19,16 @@ import dev.octoshrimpy.quik.databinding.MessageListItemOutBinding
 object ThreadSessionMessageStyle {
 
     private const val BODY_TEXT_SP = 16f
-    private const val MARGIN_TIME_SP = 11f
+    private const val MARGIN_TIME_SP = 12f
 
     fun applyIncoming(binding: MessageListItemInBinding, chrome: ThreadSessionEngine.MessageChrome, accent: Int) {
         binding.dayBand.setVisible(false)
-        binding.timestamp.apply {
-            text = chrome.marginLabel
-            setVisible(true)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, MARGIN_TIME_SP)
-            setTextColor(context.getColor(R.color.ramsTextMeta))
-        }
+        styleMarginTime(binding.timestamp, chrome.marginLabel)
         binding.sessionAxisGutter.setVisible(true)
         binding.sessionAxisStem.setVisible(true)
         binding.sessionAxisNode.setVisible(chrome.showAxisNode)
         if (chrome.showAxisNode) {
-            binding.sessionAxisNode.setBackgroundResource(
-                if (chrome.axisIsMe) R.drawable.thread_session_node_out else R.drawable.thread_session_node_in,
-            )
+            applyAxisNode(binding.sessionAxisNode, chrome.axisIsMe)
         }
         hideDeliveryDots(binding.meter1, binding.meter2, binding.meter3, binding.status)
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
@@ -46,32 +41,63 @@ object ThreadSessionMessageStyle {
             setVisible(true)
         }
         binding.mmsAccentRail.setVisible(false)
+        binding.mmsPartsRow.orientation = LinearLayout.VERTICAL
+        binding.mmsCaption.updateLayoutParams<LinearLayout.LayoutParams> {
+            marginStart = 0
+            topMargin = (4 * binding.root.resources.displayMetrics.density).toInt()
+        }
     }
 
     fun applyOutgoing(binding: MessageListItemOutBinding, chrome: ThreadSessionEngine.MessageChrome) {
         binding.dayBand.setVisible(false)
-        binding.timestamp.apply {
-            text = chrome.marginLabel
-            setVisible(true)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, MARGIN_TIME_SP)
-            setTextColor(context.getColor(R.color.ramsTextMeta))
-        }
+        styleMarginTime(binding.timestamp, chrome.marginLabel)
         binding.sessionAxisGutter.setVisible(true)
         binding.sessionAxisStem.setVisible(true)
         binding.sessionAxisNode.setVisible(chrome.showAxisNode)
         if (chrome.showAxisNode) {
-            binding.sessionAxisNode.setBackgroundResource(R.drawable.thread_session_node_out)
+            applyAxisNode(binding.sessionAxisNode, isMe = true)
         }
+        binding.sessionOutgoingRow.setVisible(true)
         binding.sessionOutgoingRule.setVisible(chrome.showOutgoingRule)
         hideDeliveryDots(binding.meter1, binding.meter2, binding.meter3, binding.status)
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
             setTextColor(resolveBodyInk(context))
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             alpha = 1f
             setPadding(0, 0, 0, 0)
             setVisible(true)
         }
+        binding.mmsPartsRow.orientation = LinearLayout.VERTICAL
+        binding.mmsCaption.updateLayoutParams<LinearLayout.LayoutParams> {
+            marginStart = 0
+            topMargin = (4 * binding.root.resources.displayMetrics.density).toInt()
+        }
+    }
+
+    private fun styleMarginTime(view: TextView, label: String) {
+        view.text = label
+        view.setVisible(true)
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, MARGIN_TIME_SP)
+        view.setTextColor(view.context.getColor(R.color.thread_session_label))
+    }
+
+    private fun applyAxisNode(node: View, isMe: Boolean) {
+        val ctx = node.context
+        val dark = isDarkTheme(ctx)
+        if (isMe) {
+            val color = if (dark) ctx.getColor(R.color.thread_session_node_out_graphite)
+            else ctx.getColor(R.color.thread_session_node_out)
+            node.setBackgroundColor(color)
+        } else {
+            node.setBackgroundResource(R.drawable.thread_session_node_in)
+        }
+    }
+
+    private fun isDarkTheme(context: android.content.Context): Boolean {
+        val bg = context.resolveThemeColor(android.R.attr.windowBackground)
+        return (Color.red(bg) + Color.green(bg) + Color.blue(bg)) / 3 < 48
     }
 
     fun hideDeliveryDots(vararg views: View) {
