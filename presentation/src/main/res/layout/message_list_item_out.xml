@@ -85,7 +85,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:orientation="horizontal"
             android:contentDescription="@string/compose_message_item">
 
@@ -94,7 +94,7 @@
                 android:layout_width="@dimen/thread_session_margin_width"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/space_mono"
-                android:gravity="end"
+                android:gravity="end|top"
                 android:maxLines="1"
                 android:paddingEnd="4dp"
                 android:textColor="@color/thread_session_label"

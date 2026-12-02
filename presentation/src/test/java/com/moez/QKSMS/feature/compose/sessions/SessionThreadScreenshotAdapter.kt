@@ -44,7 +44,7 @@ class SessionThreadScreenshotAdapter(
         val imageCount: Int = 1,
         val showAudioPart: Boolean = false,
         val showVcard: Boolean = false,
-        val showCodeToken: Boolean = false,
+        val inlineCode: String? = null,
         val quoteExcerpt: String? = null,
         val threadCard: ThreadCard? = null,
     )
@@ -135,8 +135,11 @@ class SessionThreadScreenshotAdapter(
         } else {
             val binding = MessageListItemInBinding.bind(holder.itemView)
             binding.body.text = fake.text
-            binding.body.setVisible(fake.text.isNotBlank())
+            binding.body.setVisible(fake.text.isNotBlank() || fake.inlineCode != null)
             ThreadSessionMessageStyle.applyIncoming(binding, row.chrome, accent)
+            if (fake.inlineCode != null) {
+                ThreadSessionMessageStyle.applyInlineCodeToken(binding.body, fake.text, fake.inlineCode)
+            }
             wireMms(binding.parts, binding.mmsCaption, fake)
             bindDetected(binding.detectedCard, fake.threadCard)
         }
@@ -172,7 +175,6 @@ class SessionThreadScreenshotAdapter(
         val kinds = buildList {
             if (fake.showImagePart) add(PartKind.MOSAIC)
             if (fake.showVcard) add(PartKind.VCARD)
-            if (fake.showCodeToken) add(PartKind.CODE)
             if (fake.showAudioPart) add(PartKind.AUDIO)
         }
         if (kinds.isEmpty()) {
@@ -188,6 +190,7 @@ class SessionThreadScreenshotAdapter(
             fake.showAudioPart -> "MMS · vocal"
             else -> ""
         }
+        (parts.parent as? View)?.setVisible(true)
         parts.layoutManager = LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false)
         parts.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
             override fun getItemCount() = kinds.size
@@ -196,7 +199,6 @@ class SessionThreadScreenshotAdapter(
                 val view = when (kinds[viewType]) {
                     PartKind.MOSAIC -> buildPhotoMosaic(parent, fake.imageCount)
                     PartKind.VCARD -> inflater.inflate(R.layout.mms_vcard_list_item, parent, false)
-                    PartKind.CODE -> codePlaceholder(parent)
                     PartKind.AUDIO -> inflater.inflate(R.layout.thread_session_audio_preview, parent, false).also { audio ->
                         val contentW = SessionThreadScreenshotLayout.columnContentWidthPx(context.resources)
                         audio.layoutParams = RecyclerView.LayoutParams(
@@ -229,7 +231,7 @@ class SessionThreadScreenshotAdapter(
         }
     }
 
-    private enum class PartKind { MOSAIC, VCARD, CODE, AUDIO }
+    private enum class PartKind { MOSAIC, VCARD, AUDIO }
 
     private fun buildPhotoMosaic(parent: ViewGroup, count: Int): View {
         val row = LinearLayout(context).apply {
@@ -251,24 +253,6 @@ class SessionThreadScreenshotAdapter(
         return row
     }
 
-    private fun codePlaceholder(parent: ViewGroup): View {
-        return LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-            setPadding(12, 8, 12, 8)
-            setBackgroundResource(R.drawable.thread_session_audio_card)
-            addView(
-                TextView(context).apply {
-                    text = "5931"
-                    typeface = android.graphics.Typeface.MONOSPACE
-                    textSize = 14f
-                },
-            )
-        }
-    }
 }
 
 object SessionThreadScreenshotLayout {

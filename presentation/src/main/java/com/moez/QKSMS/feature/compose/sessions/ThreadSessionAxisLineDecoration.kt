@@ -14,7 +14,7 @@ import dev.octoshrimpy.quik.R
 /** Axe vertical à x ≈ 64 dp : trait plein sauf sur les lignes silence (pointillés). */
 class ThreadSessionAxisLineDecoration(resources: Resources) : RecyclerView.ItemDecoration() {
 
-    private val axisX = resources.getDimension(R.dimen.thread_session_axis_x)
+    private val axisCenterFromRowStart = resources.getDimension(R.dimen.thread_session_axis_x)
     private val solidPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = resources.getColor(R.color.ramsBorder, null)
         strokeWidth = resources.displayMetrics.density
@@ -34,6 +34,7 @@ class ThreadSessionAxisLineDecoration(resources: Resources) : RecyclerView.ItemD
             val top = child.top.toFloat()
             val bottom = child.bottom.toFloat()
             if (bottom > top) {
+                val axisX = child.left + axisCenterFromRowStart
                 c.drawLine(axisX, top, axisX, bottom, paint)
             }
         }

@@ -4,11 +4,13 @@
 package dev.octoshrimpy.quik.feature.compose.sessions
 
 import android.graphics.Color
+import android.text.SpannableString
 import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.RelativeLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import dev.octoshrimpy.quik.R
@@ -33,6 +35,7 @@ object ThreadSessionMessageStyle {
         if (chrome.showAxisNode) {
             applyAxisNode(binding.sessionAxisNode, chrome.axisIsMe)
         }
+        collapsePhantomChrome(binding)
         hideDeliveryDots(binding.meter1, binding.meter2, binding.meter3, binding.status)
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
@@ -43,11 +46,16 @@ object ThreadSessionMessageStyle {
             setVisible(true)
         }
         binding.mmsAccentRail.setVisible(false)
+        placeMmsPartsBelowBody(binding.mmsPartsRow, binding.bubble)
         widenSessionParts(binding.mmsPartsRow, binding.parts)
         binding.mmsCaption.updateLayoutParams<LinearLayout.LayoutParams> {
             marginStart = 0
             topMargin = (4 * binding.root.resources.displayMetrics.density).toInt()
         }
+        binding.root.findViewById<View>(R.id.timestamp)?.parent?.let { row ->
+            (row as? android.widget.LinearLayout)?.gravity = android.view.Gravity.TOP
+        }
+        binding.timestamp.gravity = android.view.Gravity.END or android.view.Gravity.TOP
     }
 
     fun applyOutgoing(binding: MessageListItemOutBinding, chrome: ThreadSessionEngine.MessageChrome) {
@@ -59,6 +67,7 @@ object ThreadSessionMessageStyle {
         if (chrome.showAxisNode) {
             applyAxisNode(binding.sessionAxisNode, isMe = true)
         }
+        collapsePhantomChromeOut(binding)
         binding.sessionOutgoingRow.setVisible(true)
         binding.sessionOutgoingRule.setVisible(chrome.showOutgoingRule)
         binding.sessionOutgoingShortDash.setVisible(chrome.showOutgoingShortDash)
@@ -67,7 +76,7 @@ object ThreadSessionMessageStyle {
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
             styleBodyText(this)
-            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+            gravity = android.view.Gravity.END or android.view.Gravity.TOP
             minHeight = 0
             alpha = 1f
             setPadding(0, 0, 0, 0)
@@ -78,6 +87,63 @@ object ThreadSessionMessageStyle {
             marginStart = 0
             topMargin = (4 * binding.root.resources.displayMetrics.density).toInt()
         }
+        binding.root.findViewById<View>(R.id.timestamp)?.parent?.let { row ->
+            (row as? android.widget.LinearLayout)?.gravity = android.view.Gravity.TOP
+        }
+        binding.timestamp.gravity = android.view.Gravity.END or android.view.Gravity.TOP
+    }
+
+    fun applyInlineCodeToken(body: TextView, fullText: String, token: String) {
+        val start = fullText.indexOf(token)
+        if (start < 0) {
+            body.text = fullText
+            return
+        }
+        val span = SpannableString(fullText)
+        val mono = ResourcesCompat.getFont(body.context, R.font.space_mono)
+        val chip = ContextCompat.getDrawable(body.context, R.drawable.thread_session_code_chip)!!
+        val border = body.context.getColor(R.color.thread_session_node_out)
+        span.setSpan(
+            SessionCodeTokenSpan(token, mono, chip, border, body.resources.displayMetrics.density),
+            start,
+            start + token.length,
+            SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE,
+        )
+        body.text = span
+    }
+
+    private fun collapsePhantomChrome(binding: MessageListItemInBinding) {
+        binding.avatar.setVisible(false)
+        binding.identity.setVisible(false)
+        binding.sim.setVisible(false)
+        binding.simIndex.setVisible(false)
+        binding.quote.setVisible(false)
+        binding.reactions.setVisible(false)
+        binding.mmsPartsRow.setVisible(false)
+        binding.mmsCaption.setVisible(false)
+    }
+
+    private fun collapsePhantomChromeOut(binding: MessageListItemOutBinding) {
+        binding.sim.setVisible(false)
+        binding.simIndex.setVisible(false)
+        binding.reactions.setVisible(false)
+        binding.mmsPartsRow.setVisible(false)
+        binding.mmsCaption.setVisible(false)
+    }
+
+    private fun placeMmsPartsBelowBody(mmsPartsRow: LinearLayout, bubble: View) {
+        val bubbleLp = bubble.layoutParams as? RelativeLayout.LayoutParams ?: return
+        bubbleLp.removeRule(RelativeLayout.BELOW)
+        bubbleLp.addRule(RelativeLayout.ALIGN_PARENT_TOP)
+        bubbleLp.topMargin = 0
+        bubble.layoutParams = bubbleLp
+
+        val lp = mmsPartsRow.layoutParams as? RelativeLayout.LayoutParams ?: return
+        lp.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+        lp.addRule(RelativeLayout.BELOW, bubble.id)
+        lp.addRule(RelativeLayout.ALIGN_PARENT_START)
+        lp.topMargin = (4 * mmsPartsRow.resources.displayMetrics.density).toInt()
+        mmsPartsRow.layoutParams = lp
     }
 
     private fun widenSessionParts(mmsPartsRow: LinearLayout, parts: View) {

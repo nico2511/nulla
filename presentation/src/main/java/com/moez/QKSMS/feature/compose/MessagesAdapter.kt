@@ -482,16 +482,16 @@ class MessagesAdapter @Inject constructor(
             meters = listOf(binding.meter1, binding.meter2, binding.meter3)
 
             // Bind the avatar and bubble colour
-            if (ThreadChrome.RAMS_EV_GRID) {
-                binding.avatar.visibility = View.GONE
-            } else {
-                binding.avatar.apply {
+            when {
+                ThreadChrome.SESSIONS_LAYOUT -> binding.avatar.setVisible(false)
+                ThreadChrome.RAMS_EV_GRID -> binding.avatar.visibility = View.GONE
+                else -> binding.avatar.apply {
                     setRecipient(contactCache[message.address])
                     setVisible(!canGroup(message, next), View.INVISIBLE)
                 }
             }
-            identity = if (ThreadChrome.RAMS_EV_GRID) null else binding.identity
-            binding.identity.setVisible(!ThreadChrome.RAMS_EV_GRID)
+            identity = if (ThreadChrome.RAMS_EV_GRID || ThreadChrome.SESSIONS_LAYOUT) null else binding.identity
+            binding.identity.setVisible(!ThreadChrome.RAMS_EV_GRID && !ThreadChrome.SESSIONS_LAYOUT)
             if (!ThreadChrome.RAMS_EV_GRID) {
                 binding.identity.setBackgroundTint(accent)
             }

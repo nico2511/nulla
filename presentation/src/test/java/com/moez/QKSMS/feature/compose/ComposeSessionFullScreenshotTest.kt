@@ -60,7 +60,8 @@ class ComposeSessionFullScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.61-compose-fix").apply { mkdirs() }
+    private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.62").apply { mkdirs() }
   }
 
   @Before
@@ -99,9 +100,15 @@ class ComposeSessionFullScreenshotTest {
     activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
     activity.supportActionBar?.setDisplayShowHomeEnabled(true)
     toolbar.inflateMenu(R.menu.compose)
-    toolbar.menu.findItem(R.id.search)?.isVisible = true
+    toolbar.menu.findItem(R.id.search)?.apply {
+      isVisible = true
+      setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+    }
     toolbar.menu.findItem(R.id.call)?.isVisible = false
-    toolbar.menu.findItem(R.id.info)?.isVisible = true
+    toolbar.menu.findItem(R.id.info)?.apply {
+      isVisible = true
+      setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+    }
   }
 
   private fun wireSessionsToolbar(
@@ -135,6 +142,8 @@ class ComposeSessionFullScreenshotTest {
     val send = root.findViewById<ImageView>(R.id.send)
     send.setVisible(true)
     send.isEnabled = true
+    send.scaleType = ImageView.ScaleType.CENTER_INSIDE
+    send.setImageDrawable(null)
     send.setBackgroundResource(R.drawable.rams_compose_send)
     send.setImageResource(R.drawable.rams_ic_mic_stroke)
     send.setTint(Color.WHITE)
@@ -148,14 +157,24 @@ class ComposeSessionFullScreenshotTest {
     ShadowLooper.idleMainLooper()
   }
 
-  private fun renderFull(root: View): Bitmap {
-    val bmp = Bitmap.createBitmap(SCREEN_W, SCREEN_H, Bitmap.Config.ARGB_8888)
+  private fun renderFull(root: View, heightPx: Int = SCREEN_H): Bitmap {
+    val bmp = Bitmap.createBitmap(SCREEN_W, heightPx, Bitmap.Config.ARGB_8888)
     root.draw(Canvas(bmp))
     return bmp
   }
 
-  private fun capture(root: View, name: String) {
-    renderFull(root).let { bmp ->
+  private fun layoutFullTall(root: ConstraintLayout) {
+    val dm = root.resources.displayMetrics
+    dm.heightPixels = SCREEN_H_TALL
+    val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_H_TALL, View.MeasureSpec.EXACTLY)
+    root.measure(wSpec, hSpec)
+    root.layout(0, 0, root.measuredWidth, root.measuredHeight)
+    ShadowLooper.idleMainLooper()
+  }
+
+  private fun capture(root: View, name: String, heightPx: Int = SCREEN_H) {
+    renderFull(root, heightPx).let { bmp ->
       FileOutputStream(File(artifactDir, name)).use { out ->
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
       }
@@ -324,6 +343,38 @@ class ComposeSessionFullScreenshotTest {
     }
   }
 
+  private fun scrollCamilleFullThread(root: ConstraintLayout) {
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val lm = messageList.layoutManager as LinearLayoutManager
+    lm.scrollToPositionWithOffset(0, 0)
+    ShadowLooper.idleMainLooper()
+  }
+
+  private fun measureAxisAlignment(
+    root: ConstraintLayout,
+    messageList: RecyclerView,
+  ): Map<String, Int> {
+    val dm = root.resources.displayMetrics
+    val expectedAxis = (68f * dm.density).toInt()
+    var rowLeft = 0
+    var nodeCenter = 0
+    for (i in 0 until messageList.childCount) {
+      val child = messageList.getChildAt(i)
+      val node = child.findViewById<View>(R.id.sessionAxisNode) ?: continue
+      if (node.visibility != View.VISIBLE) continue
+      val gutter = child.findViewById<View>(R.id.sessionAxisGutter) ?: continue
+      rowLeft = child.left
+      nodeCenter = child.left + gutter.left + node.left + node.width / 2
+      break
+    }
+    return mapOf(
+      "row_left_px" to rowLeft,
+      "axis_expected_px" to rowLeft + expectedAxis,
+      "node_center_px" to nodeCenter,
+      "delta_px" to nodeCenter - (rowLeft + expectedAxis),
+    )
+  }
+
   @Test
   fun sessions_multi_fullScreen_light() {
     assertTrue(ThreadChrome.SESSIONS_LAYOUT)
@@ -377,8 +428,23 @@ class ComposeSessionFullScreenshotTest {
     scrollCamilleForMaquetteCapture(root, adapter)
     layoutFull(root)
     assertAvatarDensityPx(root)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val axis = measureAxisAlignment(root, messageList)
+    assertTrue(
+      "nœud sur l'axe (delta=${axis["delta_px"]} px)",
+      kotlin.math.abs(axis["delta_px"]!!) <= 2,
+    )
+    File(artifactDir, "camille_axis_measures.txt").writeText(
+      buildString {
+        axis.forEach { (k, v) -> appendLine("$k=$v") }
+        appendLine("density=${root.resources.displayMetrics.density}")
+      },
+    )
     capture(root, "camille_vs_maquette.png")
-    assertTrue(adapter.itemCount > 18)
+    scrollCamilleFullThread(root)
+    layoutFullTall(root)
+    capture(root, "camille_vs_maquette_tall.png", SCREEN_H_TALL)
+    assertTrue(adapter.itemCount > 12)
   }
 
   @Test

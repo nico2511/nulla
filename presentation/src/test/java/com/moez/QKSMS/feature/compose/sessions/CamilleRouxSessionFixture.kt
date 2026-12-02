@@ -21,10 +21,10 @@ object CamilleRouxSessionFixture {
         }.timeInMillis
     }
 
-  private val year = 2026
+    private val year = 2026
 
     fun messages(): List<SessionThreadScreenshotAdapter.SessionFakeMessage> {
-        val dim29Start = at(year, Calendar.NOVEMBER, 29, 19, 42)
+        val dim29Start = at(year, Calendar.NOVEMBER, 29, 19, 50)
         val mar1Start = at(year, Calendar.DECEMBER, 1, 18, 2)
         val todayMsg = at(year, Calendar.DECEMBER, 2, 8, 15)
 
@@ -47,28 +47,28 @@ object CamilleRouxSessionFixture {
         )
 
         return listOf(
-            // Dim. 29 nov. — 11 msg (19:42 → 20:10)
-            msg(1_01, dim29Start, true, "Tu as vu les photos du gîte ?"),
-            msg(1_02, dim29Start + 2 * 60_000, true, "On part demain matin."),
-            msg(1_03, dim29Start + 4 * 60_000, false, "Oui, je regarde."),
-            msg(1_04, dim29Start + 6 * 60_000, true, "Salon et chambres refaites."),
-            msg(1_05, dim29Start + 8 * 60_000, true, "Je t'envoie la mosaïque."),
+            // Dim. 29 nov. — condensé : mosaïque + reprise
+            msg(1_05, dim29Start, true, "Je t'envoie la mosaïque."),
             msg(
-                1_06, dim29Start + 13 * 60_000, true, "",
+                1_06, dim29Start + 3 * 60_000, true, "",
                 imageCount = 6,
             ),
-            msg(1_07, dim29Start + 15 * 60_000, true, "Dis-moi ce que tu en penses."),
-            msg(1_08, dim29Start + 18 * 60_000, false, "Je mate ça ce soir."),
-            msg(1_09, dim29Start + 22 * 60_000, true, "La terrasse est au sud."),
-            msg(1_10, dim29Start + 26 * 60_000, true, "Et le poêle à bois est neuf."),
-            msg(1_11, dim29Start + 28 * 60_000, true, "Magnifique. La cuisine surtout."),
+            msg(1_11, dim29Start + 20 * 60_000, true, "Magnifique. La cuisine surtout."),
 
-            // Mar. 1 déc. — 9 msg (18:02 → 18:31)
+            // Mar. 1 déc. — 9 messages (18:02 → 18:31)
             msg(2_01, mar1Start, true, "Le propriétaire a confirmé !"),
             msg(2_02, mar1Start + 60_000, true, "Je t'envoie ses coordonnées.", showVcard = true),
-            msg(2_03, mar1Start + 9 * 60_000, true, "5931", showCodeToken = true),
             msg(
-                2_04, mar1Start + 17 * 60_000, false,
+                2_03,
+                mar1Start + 9 * 60_000,
+                true,
+                "Boîte à clés, code 5931 puis tourner à droite.",
+                inlineCode = "5931",
+            ),
+            msg(
+                2_04,
+                mar1Start + 17 * 60_000,
+                false,
                 "Parfait, je note le code.",
                 quoteExcerpt = "Je t'envoie ses coordonnées.",
             ),
@@ -108,7 +108,7 @@ object CamilleRouxSessionFixture {
         imageCount: Int = 0,
         showAudioPart: Boolean = false,
         showVcard: Boolean = false,
-        showCodeToken: Boolean = false,
+        inlineCode: String? = null,
         quoteExcerpt: String? = null,
         threadCard: ThreadCard? = null,
     ) = SessionThreadScreenshotAdapter.SessionFakeMessage(
@@ -120,7 +120,7 @@ object CamilleRouxSessionFixture {
         imageCount = imageCount,
         showAudioPart = showAudioPart,
         showVcard = showVcard,
-        showCodeToken = showCodeToken,
+        inlineCode = inlineCode,
         quoteExcerpt = quoteExcerpt,
         threadCard = threadCard,
     )
