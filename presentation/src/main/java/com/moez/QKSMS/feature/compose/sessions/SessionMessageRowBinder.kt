@@ -4,6 +4,7 @@
 package dev.octoshrimpy.quik.feature.compose.sessions
 
 import android.graphics.Color
+import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
@@ -29,18 +30,10 @@ object SessionMessageRowBinder {
     fun styleBody(body: TextView, isOutgoing: Boolean) {
         body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         body.setLineSpacing(0f, 1.35f)
-        body.gravity = if (isOutgoing) {
-            android.view.Gravity.END or android.view.Gravity.TOP
-        } else {
-            android.view.Gravity.START or android.view.Gravity.TOP
-        }
+        body.gravity = android.view.Gravity.START or android.view.Gravity.TOP
         body.minHeight = 0
-        val padEnd = if (isOutgoing) {
-            body.resources.getDimensionPixelSize(R.dimen.thread_session_outgoing_text_pad_end)
-        } else {
-            0
-        }
-        body.setPadding(0, 0, padEnd, 0)
+        body.setPadding(0, 0, 0, 0)
+        body.autoLinkMask = 0
         val dark = isDarkTheme(body.context)
         val color = when {
             isOutgoing -> ThreadSessionMessageStyle.resolveBodyInk(body.context)
@@ -61,6 +54,28 @@ object SessionMessageRowBinder {
         applyMarginTime(itemView.findViewById(R.id.sessionMarginTime), chrome.marginLabel)
         itemView.findViewById<View>(R.id.sessionIncomingGroupRule)
             .setVisible(!isOutgoing && chrome.showIncomingGroupRule)
+        val column = itemView.findViewById<View>(R.id.sessionContentColumn)
+        val density = column.resources.displayMetrics.density
+        val padH = (12f * density).toInt()
+        val padV = (8f * density).toInt()
+        if (isOutgoing) {
+            column.setBackgroundColor(Color.parseColor("#E4E2DC"))
+            column.setPadding(padH, padV, padH, padV)
+        } else {
+            column.background = null
+            column.setPadding(0, 0, 0, 0)
+        }
+    }
+
+    fun bindAuthorLabel(itemView: View, label: CharSequence?, show: Boolean) {
+        val view = itemView.findViewById<TextView>(R.id.sessionAuthorLabel) ?: return
+        val visible = show && !label.isNullOrBlank()
+        view.setVisible(visible)
+        if (!visible) return
+        view.text = label
+        view.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        view.setTextColor(Color.parseColor("#5C5C5C"))
+        view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL))
     }
 
     fun bindQuote(
@@ -72,15 +87,11 @@ object SessionMessageRowBinder {
         val quote = itemView.findViewById<android.widget.LinearLayout>(R.id.sessionQuote)
         quote.setVisible(show && !excerpt.isNullOrBlank())
         if (!show || excerpt.isNullOrBlank()) return
-        quote.gravity = if (isOutgoing) {
-            android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
-        } else {
-            android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
-        }
+        quote.gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
         val bar = itemView.findViewById<View>(R.id.sessionQuoteBar)
         val excerptView = itemView.findViewById<TextView>(R.id.sessionQuoteExcerpt)
         excerptView.text = excerpt
-        excerptView.gravity = if (isOutgoing) android.view.Gravity.END else android.view.Gravity.START
+        excerptView.gravity = android.view.Gravity.START
         excerptView.setTextColor(SessionThemeReadableColors.metaInk(quote.context))
         excerptView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         bar.setVisible(isOutgoing)

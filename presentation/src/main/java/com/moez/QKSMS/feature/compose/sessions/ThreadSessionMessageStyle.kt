@@ -76,7 +76,7 @@ object ThreadSessionMessageStyle {
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
             styleBodyText(this)
-            gravity = android.view.Gravity.END or android.view.Gravity.TOP
+            gravity = android.view.Gravity.START or android.view.Gravity.TOP
             minHeight = 0
             alpha = 1f
             setPadding(0, 0, 0, 0)

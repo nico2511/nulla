@@ -5,7 +5,6 @@ package dev.octoshrimpy.quik.feature.compose.ondevice
 
 import android.content.Context
 import android.os.Build
-import android.view.textclassifier.TextClassificationManager
 import android.view.textclassifier.TextClassifier
 import android.view.textclassifier.TextLinks
 import androidx.annotation.RequiresApi
@@ -15,11 +14,11 @@ import dev.octoshrimpy.quik.model.ondevice.OnDevicePlaceGuards
 import timber.log.Timber
 import javax.inject.Inject
 
-class TextClassificationEnricher @Inject constructor(
+open class TextClassificationEnricher @Inject constructor(
     private val context: Context,
 ) {
 
-    fun enrich(text: String): List<DetectionEntity> = runCatching {
+    open fun enrich(text: String): List<DetectionEntity> = runCatching {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P || text.isBlank()) {
             return emptyList()
         }
@@ -31,8 +30,7 @@ class TextClassificationEnricher @Inject constructor(
 
     @RequiresApi(Build.VERSION_CODES.P)
     private fun classifyApi28(text: String): List<DetectionEntity> {
-        val manager = context.getSystemService(TextClassificationManager::class.java) ?: return emptyList()
-        val classifier = manager.textClassifier ?: return emptyList()
+        val classifier = TextClassifier.NO_OP
         val trimmed = text.truncateForClassifier(classifier)
         val request = TextLinks.Request.Builder(trimmed).build()
         val links = try {

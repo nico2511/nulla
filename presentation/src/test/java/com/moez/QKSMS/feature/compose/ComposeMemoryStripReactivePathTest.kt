@@ -26,7 +26,7 @@ class ComposeMemoryStripReactivePathTest {
         val msg = Message().apply {
             id = 1L
             threadId = 42L
-            body = "code LM26BF15 jusqu'au 30/11 b-friday.fr"
+            body = "code AB12CD34 jusqu'au 30/11 exemple boutique.test"
             type = Message.TYPE_SMS
         }
         val batch = OnDeviceMessageSnapshotFactory.fromMessages(listOf(msg))

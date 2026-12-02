@@ -47,7 +47,7 @@ class ConversationMemoryStripBindRobolectricTest {
         ConversationMemoryExtractor.fromMessageTexts(
             listOf(
                 "digicode 4829B livraison demain",
-                "code LM26BF15 jusqu'au 30/11 b-friday.fr",
+                "code AB12CD34 jusqu'au 30/11 exemple boutique.test",
                 "rdv mardi 14h chez le médecin",
             ),
         ).take(3)

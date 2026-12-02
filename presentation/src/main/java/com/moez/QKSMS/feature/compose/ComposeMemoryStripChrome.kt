@@ -4,6 +4,7 @@
 package dev.octoshrimpy.quik.feature.compose
 
 import android.view.View
+import android.view.ViewGroup
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.recyclerview.widget.RecyclerView
@@ -15,15 +16,29 @@ object ComposeMemoryStripChrome {
     fun applyStripGone(strip: ConversationMemoryStripBinding) {
         strip.memoryCapsuleRow.removeAllViews()
         strip.memoryRule.visibility = View.GONE
+        strip.memoryLabel.visibility = View.GONE
         strip.root.apply {
             visibility = View.GONE
             minimumHeight = 0
             setPadding(0, 0, 0, 0)
+            layoutParams = layoutParams?.apply {
+                height = 0
+                if (this is androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                    topMargin = 0
+                    bottomMargin = 0
+                }
+            }
         }
     }
 
     fun applyStripVisible(strip: ConversationMemoryStripBinding) {
-        strip.root.visibility = View.VISIBLE
+        strip.memoryLabel.visibility = View.VISIBLE
+        strip.root.apply {
+            visibility = View.VISIBLE
+            layoutParams = layoutParams?.apply {
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+        }
     }
 
     fun reconnectMessageListAboveDock(content: ConstraintLayout) {
@@ -43,6 +58,7 @@ object ComposeMemoryStripChrome {
         showMemoryStrip: Boolean,
         showSendAsGroupBar: Boolean,
     ) {
+        syncMemoryStripVisibility(content, showMemoryStrip)
         val anchor = when {
             showSendAsGroupBar -> R.id.sendAsGroupBackground
             showMemoryStrip -> R.id.conversationMemory
@@ -55,6 +71,21 @@ object ComposeMemoryStripChrome {
             connect(R.id.sprocket, ConstraintSet.TOP, R.id.messageList, ConstraintSet.TOP, 0)
             applyTo(content)
         }
+    }
+
+    fun syncMemoryStripVisibility(content: View, showMemoryStrip: Boolean) {
+        val visibility = if (showMemoryStrip) View.VISIBLE else View.GONE
+        content.findViewById<View>(R.id.conversationMemory)?.apply {
+            this.visibility = visibility
+            if (!showMemoryStrip) {
+                minimumHeight = 0
+                setPadding(0, 0, 0, 0)
+                layoutParams = layoutParams?.apply {
+                    height = 0
+                }
+            }
+        }
+        content.findViewById<View>(R.id.conversationMemoryHost)?.visibility = visibility
     }
 
     /** Scroll interne : réserve la bande du dock sans agrandir le tray (mesure ligne message + envoi). */

@@ -91,6 +91,56 @@ object CamilleRouxSessionFixture {
         "gîte Dinan bnb-dinan.fr",
     )
 
+    /** Fil maquette sans déclencheur mémoire (pas de rdv, code, lien). */
+    fun messagesNoMemoryStrip(): List<SessionThreadScreenshotAdapter.SessionFakeMessage> {
+        val start = at(year, Calendar.DECEMBER, 1, 18, 40)
+        return listOf(
+            msg(
+                70_01,
+                start,
+                incoming = true,
+                text = "Bonjour, petite visite du gîte demain matin te va encore ?",
+            ),
+            msg(
+                70_02,
+                start + 4 * 60_000,
+                incoming = false,
+                text = "Oui, je serai là vers dix heures avec les clés.",
+            ),
+            msg(
+                70_03,
+                start + 10 * 60_000,
+                incoming = true,
+                text = "Parfait, je prépare le salon et la chambre du fond.",
+            ),
+            msg(70_04, start + 18 * 60_000, incoming = false, text = "Super, à demain."),
+        )
+    }
+
+    fun captureNowMillisNoMemoryStrip(): Long =
+        messagesNoMemoryStrip().last().dateMillis + 20 * 60_000
+
+    /** Messages longs (univers maquette) pour lisibilité / libellés auteur. */
+    fun messagesLongAlignment(): List<SessionThreadScreenshotAdapter.SessionFakeMessage> {
+        val start = at(year, Calendar.DECEMBER, 1, 17, 30)
+        val longOut =
+            "Camille, je récapitule pour le gîte : on valide la visite avec Julien Moreau " +
+                "demain matin, puis on pourra mettre en ligne les photos sur bnb-dinan.fr " +
+                "une fois la cuisine et la terrasse rangées."
+        val longIn =
+            "Merci pour le récap — Julien m'a confirmé qu'il passe entre neuf et onze heures. " +
+                "Je t'envoie les coordonnées du propriétaire dès que j'ai la feuille complète " +
+                "avec l'adresse exacte du portail."
+        return listOf(
+            msg(80_01, start, incoming = false, text = longOut),
+            msg(80_02, start + 5 * 60_000, incoming = true, text = longIn),
+            msg(80_03, start + 12 * 60_000, incoming = false, text = longOut),
+        )
+    }
+
+    fun captureNowMillisLongAlignment(): Long =
+        messagesLongAlignment().last().dateMillis + 15 * 60_000
+
     fun captureNowMillis(): Long {
         val lastIn = messages().last { it.incoming }.dateMillis
         return lastIn + 26 * 60_000

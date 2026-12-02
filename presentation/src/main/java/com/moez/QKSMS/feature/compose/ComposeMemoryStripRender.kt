@@ -56,9 +56,6 @@ object ComposeMemoryStripRender {
         if (loaded && detectionService.enabled()) {
             val batch = OnDeviceMessageSnapshotFactory.fromMessages(realmMessages!!)
             batchMessageCount = batch.messageCount
-            entityCount = batch.snapshots.sumOf { snap ->
-                detectionService.detectMessage(snap.messageId, snap.text, snap.dateMillis).size
-            }
             if (capsules.isEmpty() &&
                 !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
             ) {
@@ -69,6 +66,7 @@ object ComposeMemoryStripRender {
                 }
             }
         }
+        entityCount = capsules.size
 
         var bindError: Throwable? = null
         val bindFailed = runCatching {

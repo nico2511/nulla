@@ -721,9 +721,11 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             state = state,
         )
         latestMemoryCapsules = stripBind.capsules
+        val showMemoryStrip =
+            dev.octoshrimpy.quik.model.ConversationMemoryStripVisibility.shouldShowStrip(stripBind.capsules)
         ComposeMemoryStripChrome.applyMessageListTop(
             content = binding.contentView,
-            showMemoryStrip = stripBind.show,
+            showMemoryStrip = showMemoryStrip,
             showSendAsGroupBar = binding.sendAsGroup.isVisible,
         )
         dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics.logBind(

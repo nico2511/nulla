@@ -1074,6 +1074,14 @@ class MessagesAdapter @Inject constructor(
         }
 
         SessionMessageRowBinder.bindChromeShell(itemView, sessionChrome, isOutgoing)
+        val authorLabel = if (message.isMe()) {
+            context.getString(R.string.thread_author_you)
+        } else {
+            contactCache[message.address]?.getDisplayName()
+                ?: conversation?.getTitle()
+                ?: message.address
+        }
+        SessionMessageRowBinder.bindAuthorLabel(itemView, authorLabel, sessionChrome.showAuthorLabel)
 
         val subject = message.getCleansedSubject()
         val rawBody = message.getText(false)

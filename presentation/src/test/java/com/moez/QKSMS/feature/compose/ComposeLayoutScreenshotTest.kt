@@ -265,7 +265,7 @@ class ComposeLayoutScreenshotTest {
     val capsules = ConversationMemoryExtractor.fromMessageTexts(
       listOf(
         "digicode 4829B livraison demain",
-        "code LM26BF15 jusqu'au 30/11 b-friday.fr",
+        "code AB12CD34 jusqu'au 30/11 exemple boutique.test",
         "rdv mardi 14h chez le médecin",
       ),
     ).take(3)
@@ -662,7 +662,7 @@ class ComposeLayoutScreenshotTest {
   @Test
   fun scenarioH_emptyThread_loadingDock() {
     val (activity, root) = prepare()
-    root.findViewById<TextView>(R.id.toolbarTitle).text = "Marie Dupont"
+    root.findViewById<TextView>(R.id.toolbarTitle).text = "Camille Roux"
     root.findViewById<View>(R.id.toolbarSubtitle).visibility = View.GONE
     applyEmptyThreadLoading(root)
     layoutFull(root)
@@ -692,7 +692,7 @@ class ComposeLayoutScreenshotTest {
     val binding = ThreadDetectedCardRamsBinding.inflate(LayoutInflater.from(activity), null, false)
     val card = OnDeviceDetectionEngine.threadCard(
       1L,
-      OnDeviceFrenchRules.detect("Demain 8h chez Marie"),
+      OnDeviceFrenchRules.detect("Demain 8h chez Léa"),
     )!!
     ThreadDetectedCardBinder(activity, ConversationMemoryBinder(activity)).bind(binding, card)
     val labels = (0 until binding.detectedActions.childCount).map { i ->

@@ -55,6 +55,7 @@ class ComposeOutgoingSessionInkTest {
                 showOutgoingRule = true,
                 showOutgoingShortDash = false,
                 showIncomingGroupRule = false,
+                showAuthorLabel = false,
                 isFirstInSession = false,
                 isLastInSession = false,
             ),
@@ -81,6 +82,7 @@ class ComposeOutgoingSessionInkTest {
             showOutgoingRule = false,
             showOutgoingShortDash = true,
             showIncomingGroupRule = false,
+            showAuthorLabel = false,
             isFirstInSession = false,
             isLastInSession = false,
         )

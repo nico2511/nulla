@@ -8,11 +8,11 @@ import dev.octoshrimpy.quik.model.ConversationMemoryStripVisibility
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class ConversationMemoryStripNicolasIntegrationTest {
+class ConversationMemoryStripSampleIntegrationTest {
 
     @Test
-    fun nicolasSampleShouldShowMemoryStrip() {
-        val text = "code LM26BF15 jusqu'au 30/11 b-friday.fr"
+    fun sampleTextsShouldShowMemoryStrip() {
+        val text = "code AB12CD34 jusqu'au 30/11 exemple boutique.test"
         val capsules = ConversationMemoryExtractor.fromMessageTexts(listOf(text))
         assertTrue(capsules.isNotEmpty())
         assertTrue(ConversationMemoryStripVisibility.shouldShowStrip(capsules))

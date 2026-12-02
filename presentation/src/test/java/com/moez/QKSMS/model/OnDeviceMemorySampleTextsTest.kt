@@ -10,13 +10,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class OnDeviceMemoryRealTextsTest {
+class OnDeviceMemorySampleTextsTest {
 
-    @Test fun nicolasLinkDomainsProduceMemoryCapsule() {
+    @Test fun sampleLinkDomainsProduceMemoryCapsule() {
         val samples = listOf(
-            "Consultez b-friday.fr pour valider",
-            "https://hellobank.fr/espace",
-            "Suivez sur amzn.eu/d/abc123",
+            "Consultez exemple-boutique.test pour valider",
+            "https://demo-banque.test/espace",
+            "Suivez sur suivi-colis.example/d/abc123",
         )
         for (text in samples) {
             val entities = OnDeviceFrenchRules.detect(text)
@@ -26,8 +26,8 @@ class OnDeviceMemoryRealTextsTest {
         }
     }
 
-    @Test fun nicolasCodeAndDateProduceMemory() {
-        val codeText = "Votre code LM26BF15 pour valider l'opération"
+    @Test fun sampleCodeAndDateProduceMemory() {
+        val codeText = "Votre code XY99ZZ01 pour valider l'opération"
         assertTrue(
             OnDeviceFrenchRules.detect(codeText).any { it.kind == Kind.OTP },
         )

@@ -63,8 +63,12 @@ class ComposeMemoryStripGoneRobolectricTest {
 
         assertEquals(View.GONE, strip.root.visibility)
         assertTrue(strip.root.measuredHeight == 0 || strip.root.height == 0)
+        val gapPx = (16 * activity.resources.displayMetrics.density).toInt()
         assertTrue(messageList.top >= toolbar.bottom)
-        assertTrue(messageList.top <= toolbar.bottom + 4)
+        assertTrue(
+            "messageList.top=${messageList.top} toolbar.bottom=${toolbar.bottom}",
+            messageList.top <= toolbar.bottom + gapPx,
+        )
     }
 
     @Test

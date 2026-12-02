@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class ConversationMemoryStripInstrumentedTest {
 
-    private val sampleText = "code LM26BF15 jusqu'au 30/11 b-friday.fr"
+    private val sampleText = "code AB12CD34 jusqu'au 30/11 exemple boutique.test"
 
     @Test
     fun bindShowsVisibleStripWithCapsules() {

@@ -38,7 +38,7 @@ class OnDeviceFrenchRulesTest {
     }
 
     @Test fun date_slash() {
-        val text = "Rendez-vous le 12/12 à 14h30 chez Marie"
+        val text = "Rendez-vous le 12/12 à 14h30 chez Léa"
         val appt = OnDeviceFrenchRules.detect(text).first { it.kind == Kind.APPOINTMENT }
         assertEquals("14:30", appt.threadTimeLabel)
     }

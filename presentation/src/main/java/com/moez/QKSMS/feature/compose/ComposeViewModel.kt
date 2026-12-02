@@ -297,31 +297,34 @@ class ComposeViewModel @Inject constructor(
                 val batch = dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshotFactory
                     .fromMessages(messageList)
                 runCatching {
-                    val entityCount = batch.snapshots.sumOf { snap ->
-                        onDeviceDetectionService.detectMessage(snap.messageId, snap.text, snap.dateMillis).size
-                    }
-                    val capsules = onDeviceDetectionService.memoryCapsules(batch.snapshots, batch.imageCount)
-                    val threadCards = onDeviceDetectionService.threadCards(batch.snapshots)
-                    val agendaTime = onDeviceDetectionService.agendaChipTime(batch.snapshots)
+                    val analyzed = onDeviceDetectionService.analyzeThreadBatch(
+                        batch.snapshots,
+                        batch.imageCount,
+                    )
                     OnDeviceMemoryDiagnostics.log(
                         threadId = threadId,
                         snapshotCount = batch.snapshots.size,
-                        capsuleCount = capsules.size,
+                        capsuleCount = analyzed.capsules.size,
                         detectionEnabled = onDeviceDetectionService.enabled(),
                     )
                     dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.record(
                         dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripDiagnostic(
                             threadId = threadId,
-                            messageCount = batch.messageCount,
-                            entityCount = entityCount,
-                            capsuleCount = capsules.size,
+                            messageCount = analyzed.messageCount,
+                            entityCount = analyzed.entityCount,
+                            capsuleCount = analyzed.capsules.size,
                             detectionEnabled = onDeviceDetectionService.enabled(),
                             viewVisible = false,
                             bindFailed = false,
                             usedRenderFallback = false,
                         ),
                     )
-                    DetectionSnapshot(capsules, threadCards, agendaTime, agendaTime != null)
+                    DetectionSnapshot(
+                        analyzed.capsules,
+                        analyzed.threadCards,
+                        analyzed.agendaTime,
+                        analyzed.agendaTime != null,
+                    )
                 }.getOrElse { error ->
                     Timber.w(error, "On-device batch detection failed")
                     OnDeviceMemoryDiagnostics.logError(threadId, error)

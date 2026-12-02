@@ -60,6 +60,19 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/sessionAuthorLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="start"
+                android:textColor="#5C5C5C"
+                android:textSize="12sp"
+                android:visibility="gone"
+                tools:text="Camille Roux"
+                tools:visibility="visible" />
+
             <LinearLayout
                 android:id="@+id/sessionQuote"
                 android:layout_width="match_parent"
@@ -97,7 +110,7 @@
                 style="@style/TextPrimary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:autoLink="email|phone|web"
+                android:autoLink="none"
                 android:gravity="start|top"
                 android:lineSpacingMultiplier="1.35"
                 android:maxEms="34"

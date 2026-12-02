@@ -66,7 +66,7 @@ class ThreadSessionRowBinder(
 
     fun bindSansReponse(view: View, row: ThreadSessionEngine.Row.SansReponse) {
         view.findViewById<TextView>(R.id.sansReponseWait).text =
-            context.getString(R.string.thread_sans_reponse_wait, row.waitMinutesRounded)
+            ThreadSessionSansReponseFormat.formatWaitLabel(context, row.waitMillis)
         view.findViewById<TextView>(R.id.sansReponseLabel).text =
             context.getString(R.string.thread_sans_reponse_label)
         view.findViewById<TextView>(R.id.sansReponseWait).setTextColor(

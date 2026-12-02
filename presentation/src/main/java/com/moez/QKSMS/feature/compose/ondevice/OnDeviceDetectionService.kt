@@ -94,6 +94,57 @@ class OnDeviceDetectionService @Inject constructor(
         null
     }
 
+    fun analyzeThreadBatch(
+        snapshots: List<OnDeviceMessageSnapshot>,
+        imageCount: Int,
+        locale: Locale = Locale.getDefault(),
+    ): OnDeviceThreadBatchResult = runCatching {
+        if (!enabled() || snapshots.isEmpty()) {
+            return OnDeviceThreadBatchResult(
+                capsules = ConversationMemoryExtractor.mergeWithMms(emptyList(), imageCount),
+                threadCards = emptyMap(),
+                agendaTime = null,
+                entityCount = 0,
+                messageCount = snapshots.size,
+            )
+        }
+        val entityLists = snapshots.map { snapshot ->
+            detectMessage(snapshot.messageId, snapshot.text, snapshot.dateMillis)
+        }
+        val entityCount = entityLists.sumOf { it.size }
+        val engineCaps = OnDeviceDetectionEngine.memoryCapsulesFromEntityLists(
+            entityLists,
+            imageCount = imageCount,
+            locale = locale,
+        )
+        val base = ConversationMemoryExtractor.fromEngineMemoryCapsules(engineCaps)
+        val capsules = ConversationMemoryExtractor.mergeWithMms(base, imageCount)
+        val threadCards = LinkedHashMap<Long, ThreadCard>()
+        snapshots.zip(entityLists).forEach { (snapshot, entities) ->
+            if (snapshot.text.isBlank()) return@forEach
+            val card = OnDeviceDetectionEngine.threadCard(snapshot.messageId, entities) ?: return@forEach
+            threadCards[snapshot.messageId] = card
+        }
+        val flatEntities = entityLists.flatten()
+        val agendaTime = OnDeviceDetectionEngine.agendaChipTime(emptyList(), flatEntities)
+        OnDeviceThreadBatchResult(
+            capsules = capsules,
+            threadCards = threadCards,
+            agendaTime = agendaTime,
+            entityCount = entityCount,
+            messageCount = snapshots.size,
+        )
+    }.getOrElse { error ->
+        Timber.w(error, "On-device thread batch failed")
+        OnDeviceThreadBatchResult(
+            capsules = ConversationMemoryExtractor.mergeWithMms(emptyList(), imageCount),
+            threadCards = emptyMap(),
+            agendaTime = null,
+            entityCount = 0,
+            messageCount = snapshots.size,
+        )
+    }
+
     fun invalidate(messageId: Long) {
         synchronized(cache) { cache.remove(messageId) }
     }

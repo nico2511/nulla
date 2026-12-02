@@ -29,6 +29,7 @@ object ThreadSessionEngine {
         val showOutgoingRule: Boolean,
         val showOutgoingShortDash: Boolean,
         val showIncomingGroupRule: Boolean,
+        val showAuthorLabel: Boolean,
         val isFirstInSession: Boolean,
         val isLastInSession: Boolean,
     )
@@ -122,6 +123,7 @@ object ThreadSessionEngine {
                         showOutgoingRule = authorGroupStart && slice.isMe,
                         showOutgoingShortDash = !authorGroupStart && slice.isMe,
                         showIncomingGroupRule = !authorGroupStart && !slice.isMe,
+                        showAuthorLabel = authorGroupStart,
                         isFirstInSession = index == 0,
                         isLastInSession = index == session.lastIndex,
                     ),

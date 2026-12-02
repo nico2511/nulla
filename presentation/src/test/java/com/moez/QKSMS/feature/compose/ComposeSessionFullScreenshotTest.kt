@@ -28,6 +28,7 @@ import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.AvatarView
 import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionAuthorLabelAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionReadabilityAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowFixtureAcceptance
@@ -43,6 +44,7 @@ import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
 import java.io.File
 import java.io.FileOutputStream
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -68,7 +70,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.69").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.71").apply { mkdirs() }
   }
 
   @Before
@@ -552,6 +554,7 @@ class ComposeSessionFullScreenshotTest {
     SessionRowCaptureAcceptance.assertVisibleSessionContentWithinScreen(messageList, SCREEN_W)
     SessionRowCaptureAcceptance.assertComposeDockVisibleInCapture(root, SCREEN_H)
     SessionRowCaptureAcceptance.assertSansReponseFullyAboveDock(messageList, send.top)
+    SessionAuthorLabelAcceptance.assertAuthorLabelVisibleInCapture(messageList, "Toi")
     val maxRight = SessionRowCaptureAcceptance.maxContentRightInScreenPx(SCREEN_W, root.resources)
     val dockMeasures = SessionRowCaptureAcceptance.formatDockAndLastLineMeasures(root, messageList)
     File(artifactDir, "camille_dock_measures.txt").writeText(dockMeasures)
@@ -635,5 +638,88 @@ class ComposeSessionFullScreenshotTest {
     scrollConversationToBottom(root, adapter)
     layoutFull(root)
     capture(activity, root, "camille_vs_maquette_graphite.png")
+  }
+
+  @Test
+  fun no_memory_strip_plain_thread() {
+    val (activity, root) = prepare()
+    applyRamsEmptyDock(root)
+    val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
+    ConversationMemoryBinder(activity).bind(strip, emptyList())
+    ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = false, showSendAsGroupBar = false)
+    val adapter = wireSessions(
+      root,
+      CamilleRouxSessionFixture.messagesNoMemoryStrip(),
+      CamilleRouxSessionFixture.captureNowMillisNoMemoryStrip(),
+      displayName = "Camille Roux",
+      initials = "CR",
+      toolbarSubtitle = "1 séance",
+    )
+    ComposeMemoryStripChrome.reconnectMessageListAboveDock(root)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val lm = messageList.layoutManager as LinearLayoutManager
+    val headerIdx = adapter.sessionRows.indexOfFirst {
+      it is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.SessionHeader
+    }
+    assertTrue(headerIdx >= 0)
+    lm.scrollToPositionWithOffset(headerIdx, (8 * root.resources.displayMetrics.density).toInt())
+    layoutFull(root)
+    syncMessageListDockPadding(root)
+    assertEquals(android.view.View.GONE, strip.root.visibility)
+    val toolbar = root.findViewById<View>(R.id.toolbar)
+    val gapPx = (16 * root.resources.displayMetrics.density).toInt()
+    assertTrue(
+      "messageList.top=${messageList.top} toolbar.bottom=${toolbar.bottom}",
+      messageList.top <= toolbar.bottom + gapPx,
+    )
+    SessionAuthorLabelAcceptance.assertAuthorLabelVisibleInCapture(messageList, "Toi")
+    val outgoingBody = findMessageListChild(messageList) { row ->
+      row.findViewById<TextView>(R.id.sessionRowBody)?.text?.contains("gîte demain matin") == true
+    }?.findViewById<TextView>(R.id.sessionRowBody)
+    assertNotNull(outgoingBody)
+    assertEquals(
+      android.view.Gravity.START or android.view.Gravity.TOP,
+      outgoingBody!!.gravity,
+    )
+    scrollConversationToBottom(root, adapter)
+    layoutFull(root)
+    syncMessageListDockPadding(root)
+    capture(activity, root, "no_memory.png")
+    assertTrue(adapter.itemCount > 3)
+  }
+
+  @Test
+  fun long_messages_left_aligned() {
+    val (activity, root) = prepare()
+    applyRamsEmptyDock(root)
+    val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
+    ConversationMemoryBinder(activity).bind(strip, emptyList())
+    ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = false, showSendAsGroupBar = false)
+    val adapter = wireSessions(
+      root,
+      CamilleRouxSessionFixture.messagesLongAlignment(),
+      CamilleRouxSessionFixture.captureNowMillisLongAlignment(),
+      displayName = "Camille Roux",
+      initials = "CR",
+      toolbarSubtitle = "1 séance",
+    )
+    scrollConversationToBottom(root, adapter)
+    ComposeMemoryStripChrome.reconnectMessageListAboveDock(root)
+    layoutFull(root)
+    syncMessageListDockPadding(root)
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val outgoing = findMessageListChild(messageList) { row ->
+      val body = row.findViewById<TextView>(R.id.sessionRowBody)
+      body != null &&
+        body.text.length > 80 &&
+        SessionRowLayoutMetrics.chromeFromRow(row.findViewById(R.id.sessionRowRoot))?.second == true
+    }
+    assertNotNull(outgoing)
+    val body = outgoing!!.findViewById<TextView>(R.id.sessionRowBody)
+    assertEquals(android.view.Gravity.START or android.view.Gravity.TOP, body.gravity)
+    SessionAuthorLabelAcceptance.assertAuthorLabelVisibleInCapture(messageList, "Toi")
+    SessionAuthorLabelAcceptance.assertAuthorLabelVisibleInCapture(messageList, "Camille")
+    capture(activity, root, "long_messages.png")
+    assertTrue(adapter.itemCount >= 4)
   }
 }

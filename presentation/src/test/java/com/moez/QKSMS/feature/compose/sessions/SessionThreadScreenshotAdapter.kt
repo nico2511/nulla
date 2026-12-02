@@ -22,6 +22,7 @@ class SessionThreadScreenshotAdapter(
     messages: List<SessionFakeMessage>,
     nowMillis: Long = System.currentTimeMillis(),
     toolbarSubtitleOverride: String? = null,
+    private val peerDisplayName: String = "Camille Roux",
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     data class SessionFakeMessage(
@@ -127,6 +128,12 @@ class SessionThreadScreenshotAdapter(
         purgeStrayContentColumnChildren(itemView)
         val isOutgoing = row.slice.isMe
         SessionMessageRowBinder.bindChromeShell(itemView, row.chrome, isOutgoing)
+        val authorLabel = if (isOutgoing) {
+            context.getString(R.string.thread_author_you)
+        } else {
+            peerDisplayName
+        }
+        SessionMessageRowBinder.bindAuthorLabel(itemView, authorLabel, row.chrome.showAuthorLabel)
         val body = itemView.findViewById<TextView>(R.id.sessionRowBody)
         SessionMessageRowBinder.styleBody(body, isOutgoing)
         if (fake.inlineCode != null) {
@@ -183,6 +190,7 @@ class SessionThreadScreenshotAdapter(
         val col = itemView.findViewById<android.widget.LinearLayout>(R.id.sessionContentColumn) ?: return
         val keep = setOf(
             R.id.sessionIncomingGroupRule,
+            R.id.sessionAuthorLabel,
             R.id.sessionQuote,
             R.id.sessionRowBody,
         )

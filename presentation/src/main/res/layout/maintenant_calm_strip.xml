@@ -57,7 +57,7 @@
                 android:fontFamily="@font/inter_medium"
                 android:maxLines="1"
                 android:textSize="13.5sp"
-                tools:text="Léa Martin" />
+                tools:text="Camille Roux" />
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/calmTile0Meta"
