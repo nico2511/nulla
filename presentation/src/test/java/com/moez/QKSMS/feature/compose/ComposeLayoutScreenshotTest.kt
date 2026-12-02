@@ -114,12 +114,23 @@ class ComposeLayoutScreenshotTest {
     toolbar.menu.findItem(R.id.call)?.isVisible = true
     toolbar.menu.findItem(R.id.info)?.isVisible = true
 
-    root.findViewById<TextView>(R.id.toolbarTitle).text = "HELLOBANK"
-    root.findViewById<TextView>(R.id.toolbarSubtitle).apply {
-      text = "Service client · SIM 1"
-      visibility = View.VISIBLE
+    if (ThreadChrome.SESSIONS_LAYOUT) {
+      dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionToolbar.applySessionsChrome(
+        avatar = root.findViewById(R.id.toolbarAvatar),
+        title = root.findViewById(R.id.toolbarTitle),
+        subtitle = root.findViewById(R.id.toolbarSubtitle),
+        displayName = "HELLOBANK",
+        sessionsSubtitle = "1 séance · aujourd'hui",
+        initials = "HB",
+      )
+    } else {
+      root.findViewById<TextView>(R.id.toolbarTitle).text = "HELLOBANK"
+      root.findViewById<TextView>(R.id.toolbarSubtitle).apply {
+        text = "Service client · SIM 1"
+        visibility = View.VISIBLE
+      }
+      root.findViewById<View>(R.id.toolbarAvatar).visibility = View.VISIBLE
     }
-    root.findViewById<View>(R.id.toolbarAvatar).visibility = View.VISIBLE
   }
 
   private fun layoutFull(root: ConstraintLayout) {
@@ -143,11 +154,22 @@ class ComposeLayoutScreenshotTest {
         )
       }
       messageList.addItemDecoration(ThreadSessionAxisLineDecoration(messageList.resources))
-      messageList.adapter = SessionThreadScreenshotAdapter(
+      val adapter = SessionThreadScreenshotAdapter(
         messageList.context,
         dev.octoshrimpy.quik.common.util.DateFormatter(messageList.context),
         sessionMessages,
       )
+      messageList.adapter = adapter
+      adapter.toolbarSubtitle?.let { sub ->
+        dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionToolbar.applySessionsChrome(
+          avatar = messageList.rootView.findViewById(R.id.toolbarAvatar),
+          title = messageList.rootView.findViewById(R.id.toolbarTitle),
+          subtitle = messageList.rootView.findViewById(R.id.toolbarSubtitle),
+          displayName = "HELLOBANK",
+          sessionsSubtitle = sub,
+          initials = "HB",
+        )
+      }
     } else {
       messageList.adapter = RamsMessageScreenshotAdapter(rows)
     }
