@@ -11,12 +11,17 @@ import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 
 object ThreadSessionAudioPreview {
 
-    fun bindSessionPlaceholders(view: View, duration: String = "0:42") {
+    fun bindSessionPlaceholders(view: View, duration: String = "0:42", partSeed: Long = 0L) {
         view.findViewById<android.widget.ImageView>(R.id.playPause)?.apply {
             setBackgroundResource(R.drawable.thread_session_audio_play_bg)
             setColorFilter(Color.WHITE)
         }
         view.findViewById<TextView>(R.id.duration)?.text = duration
+        view.findViewById<ThreadSessionWaveformView>(R.id.waveform)?.apply {
+            this.partSeed = partSeed
+            progressFraction = 0.38f
+            invalidate()
+        }
         applyCardTheme(view)
     }
 

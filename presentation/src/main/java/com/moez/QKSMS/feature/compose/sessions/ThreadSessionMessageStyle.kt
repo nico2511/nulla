@@ -34,8 +34,7 @@ object ThreadSessionMessageStyle {
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
             layoutParams = layoutParams.apply { width = android.view.ViewGroup.LayoutParams.MATCH_PARENT }
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
-            setTextColor(resolveBodyInk(context))
+            styleBodyText(this)
             alpha = 1f
             setPadding(0, 0, 0, 0)
             setVisible(true)
@@ -63,8 +62,7 @@ object ThreadSessionMessageStyle {
         hideDeliveryDots(binding.meter1, binding.meter2, binding.meter3, binding.status)
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
         binding.body.apply {
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
-            setTextColor(resolveBodyInk(context))
+            styleBodyText(this)
             gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             minHeight = 0
             alpha = 1f
@@ -80,9 +78,21 @@ object ThreadSessionMessageStyle {
 
     private fun styleMarginTime(view: TextView, label: String) {
         view.text = label
-        view.setVisible(true)
+        val visible = label.isNotBlank()
+        view.setVisible(visible)
+        if (!visible) return
         view.setTextSize(TypedValue.COMPLEX_UNIT_SP, MARGIN_TIME_SP)
         view.setTextColor(view.context.getColor(R.color.thread_session_label))
+    }
+
+    private fun styleBodyText(body: TextView) {
+        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, BODY_TEXT_SP)
+        body.setLineSpacing(0f, 1.35f)
+        val dark = isDarkTheme(body.context)
+        body.setTextColor(
+            if (dark) Color.parseColor("#E8E6E3")
+            else body.context.getColor(R.color.thread_session_body),
+        )
     }
 
     private fun applyAxisNode(node: View, isMe: Boolean) {

@@ -94,6 +94,7 @@ import dev.octoshrimpy.quik.feature.camerapill.CameraPillActivityDelegate
 import dev.octoshrimpy.quik.feature.compose.editing.ChipsAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionStickyHeaderDecoration
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionToolbar
 import dev.octoshrimpy.quik.feature.contacts.ContactsActivity
 import timber.log.Timber
 import dev.octoshrimpy.quik.model.Attachment
@@ -644,8 +645,22 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.toolbarTitle.setVisible(!state.editingMode)
         binding.chips.setVisible(state.editingMode)
         val showAvatar = recipient != null && !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
-        binding.toolbarAvatar.setVisible(showAvatar)
-        if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)
+        val sessionsToolbar =
+            ThreadChrome.SESSIONS_LAYOUT &&
+                showThreadMetaSubtitle &&
+                messageAdapter.sessionToolbarSubtitle != null
+        if (sessionsToolbar && recipient != null) {
+            ThreadSessionToolbar.applySessionsChrome(
+                avatar = binding.toolbarAvatar,
+                title = binding.toolbarTitle,
+                subtitle = binding.toolbarSubtitle,
+                displayName = binding.toolbarTitle.text?.toString().orEmpty(),
+                sessionsSubtitle = messageAdapter.sessionToolbarSubtitle.orEmpty(),
+            )
+        } else {
+            binding.toolbarAvatar.setVisible(showAvatar)
+            if (recipient != null && showAvatar) binding.toolbarAvatar.setRecipient(recipient)
+        }
         val messagesPair = state.messages?.second
         val messagesReady = messagesPair == null ||
             (messagesPair.isLoaded && messagesPair.isValid)

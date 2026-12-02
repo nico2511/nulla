@@ -7,7 +7,7 @@
     android:layout_marginTop="4dp"
     android:background="@drawable/thread_session_audio_card"
     android:gravity="center_vertical"
-    android:minHeight="44dp"
+    android:minHeight="48dp"
     android:orientation="horizontal"
     android:paddingStart="8dp"
     android:paddingTop="8dp"
@@ -24,14 +24,13 @@
         android:src="@drawable/exo_icon_play"
         android:importantForAccessibility="no" />
 
-    <View
-        android:id="@+id/waveBar"
+    <dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionWaveformView
+        android:id="@+id/waveform"
         android:layout_width="0dp"
-        android:layout_height="3dp"
+        android:layout_height="24dp"
         android:layout_marginStart="10dp"
         android:layout_marginEnd="10dp"
-        android:layout_weight="1"
-        android:background="@color/ramsBorder" />
+        android:layout_weight="1" />
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/duration"

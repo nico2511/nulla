@@ -149,7 +149,7 @@ class SessionThreadScreenshotAdapter(
                 if (fake.showImagePart) {
                     view.findViewById<ImageView?>(R.id.thumbnail)?.setBackgroundColor(0xFFE0DDD6.toInt())
                 } else {
-                    ThreadSessionAudioPreview.bindSessionPlaceholders(view, "0:42")
+                    ThreadSessionAudioPreview.bindSessionPlaceholders(view, "0:42", fake.id)
                 }
                 return object : RecyclerView.ViewHolder(view) {}
             }

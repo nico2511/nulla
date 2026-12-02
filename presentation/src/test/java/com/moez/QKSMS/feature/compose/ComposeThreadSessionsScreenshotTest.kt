@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 class ComposeThreadSessionsScreenshotTest {
 
   companion object {
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.58").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.59").apply { mkdirs() }
   }
 
   @Test

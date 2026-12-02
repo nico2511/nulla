@@ -102,8 +102,13 @@ object ThreadSessionEngine {
                 val marginLabel = when {
                     authorGroupStart -> formatTime(slice.dateMillis)
                     prev != null -> {
-                        val deltaMin = max(1, ((slice.dateMillis - prev.dateMillis) / 60_000.0).roundToInt())
-                        "+$deltaMin min"
+                        val deltaMs = slice.dateMillis - prev.dateMillis
+                        if (deltaMs >= 2 * 60_000) {
+                            val deltaMin = max(1, (deltaMs / 60_000.0).roundToInt())
+                            "+$deltaMin min"
+                        } else {
+                            ""
+                        }
                     }
                     else -> formatTime(slice.dateMillis)
                 }

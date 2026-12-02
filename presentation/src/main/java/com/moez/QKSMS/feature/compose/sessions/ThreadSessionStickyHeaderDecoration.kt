@@ -34,6 +34,7 @@ class ThreadSessionStickyHeaderDecoration(
             .also { stickyView = it }
 
         bindHeader(headerView, headerPos)
+        headerView.setBackgroundResource(R.drawable.thread_session_header_paper)
         headerView.findViewById<View>(R.id.sessionSquare)?.visibility = View.INVISIBLE
 
         val widthSpec = View.MeasureSpec.makeMeasureSpec(

@@ -89,6 +89,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
@@ -98,7 +99,6 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/space_mono"
                 android:gravity="end"
-                android:paddingTop="4dp"
                 android:paddingEnd="8dp"
                 android:textColor="@color/thread_session_label"
                 android:textSize="12sp"
@@ -125,8 +125,7 @@
                     android:id="@+id/sessionAxisNode"
                     android:layout_width="8dp"
                     android:layout_height="8dp"
-                    android:layout_gravity="center_horizontal|top"
-                    android:layout_marginTop="6dp"
+                    android:layout_gravity="center"
                     android:background="@drawable/thread_session_node_in"
                     android:importantForAccessibility="no"
                     android:visibility="gone"

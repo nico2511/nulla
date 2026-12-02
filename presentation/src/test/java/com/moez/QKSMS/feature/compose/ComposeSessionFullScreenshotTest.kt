@@ -19,9 +19,11 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
+import dev.octoshrimpy.quik.common.widget.AvatarView
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionToolbar
 import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
 import java.io.File
@@ -50,7 +52,7 @@ class ComposeSessionFullScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.58").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.59").apply { mkdirs() }
   }
 
   @Before
@@ -69,11 +71,18 @@ class ComposeSessionFullScreenshotTest {
     activity.setTheme(themeRes)
     activity.setContentView(R.layout.compose_activity)
     val root = activity.findViewById<ConstraintLayout>(R.id.contentView)
-    root.findViewById<TextView>(R.id.toolbarTitle).text = "HELLOBANK"
-    root.findViewById<TextView>(R.id.toolbarSubtitle).apply {
-      visibility = View.VISIBLE
-    }
     return activity to root
+  }
+
+  private fun wireSessionsToolbar(root: ConstraintLayout, sessionsSubtitle: String) {
+    ThreadSessionToolbar.applySessionsChrome(
+      avatar = root.findViewById(R.id.toolbarAvatar),
+      title = root.findViewById(R.id.toolbarTitle),
+      subtitle = root.findViewById(R.id.toolbarSubtitle),
+      displayName = "HELLOBANK",
+      sessionsSubtitle = sessionsSubtitle,
+      initials = "HB",
+    )
   }
 
   private fun applyRamsEmptyDock(root: ConstraintLayout) {
@@ -169,11 +178,15 @@ class ComposeSessionFullScreenshotTest {
     val outgoing = adapter.sessionRows.indexOfFirst {
       it is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.Message && it.slice.isMe
     }
+    val headerToday = adapter.sessionRows.indexOfFirst {
+      it is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.SessionHeader && it.isToday
+    }
     mapOf(
       "zoom_row_outgoing.png" to outgoing,
       "zoom_row_vocal.png" to vocalIndex,
       "zoom_silence_7j.png" to silence7,
       "zoom_sans_reponse.png" to sansRep,
+      "zoom_session_header.png" to headerToday,
     ).forEach { (file, position) ->
       if (position < 0) return@forEach
       scrollToRow(root, messageList, position)
@@ -182,11 +195,13 @@ class ComposeSessionFullScreenshotTest {
           "zoom_row_outgoing.png" -> v.findViewById<TextView>(R.id.body)?.text?.contains("Merci") == true
           "zoom_row_vocal.png" -> v.findViewById<View>(R.id.sessionAudioRoot) != null
           "zoom_silence_7j.png" -> v.findViewById<TextView>(R.id.silenceLabel)?.text?.contains("7 j") == true
+          "zoom_session_header.png" -> v.findViewById<TextView>(R.id.sessionTitle) != null
           else -> v.findViewById<TextView>(R.id.sansReponseWait) != null
         }
       } ?: return@forEach
       captureZoom2x(root, target, file)
     }
+    root.findViewById<View>(R.id.toolbar)?.let { captureZoom2x(root, it, "zoom_toolbar.png", padPx = 8) }
     lm.scrollToPositionWithOffset(last, 0)
     layoutFull(root)
   }
@@ -200,7 +215,7 @@ class ComposeSessionFullScreenshotTest {
       HellobankSessionFixture.messages(now),
       nowMillis = now,
     )
-    root.findViewById<TextView>(R.id.toolbarSubtitle).text = adapter.toolbarSubtitle ?: ""
+    wireSessionsToolbar(root, adapter.toolbarSubtitle ?: "")
     messageList.addItemDecoration(ThreadSessionAxisLineDecoration(root.resources))
     messageList.layoutManager = LinearLayoutManager(root.context).apply { stackFromEnd = true }
     messageList.adapter = adapter

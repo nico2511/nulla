@@ -119,6 +119,7 @@ class AudioBinder @Inject constructor(colors: Colors, private val context: Conte
             ThreadSessionAudioPreview.bindSessionPlaceholders(
                 holder.itemView,
                 duration = formatDurationLabel(part),
+                partSeed = part.id,
             )
             return
         }

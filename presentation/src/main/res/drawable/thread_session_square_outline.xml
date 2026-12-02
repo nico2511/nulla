@@ -3,6 +3,6 @@
     android:shape="rectangle">
     <stroke
         android:width="1.5dp"
-        android:color="@color/ramsBorder" />
+        android:color="#1A1A1A" />
     <solid android:color="@android:color/transparent" />
 </shape>
