@@ -82,6 +82,7 @@ object NullaCrashReporter {
         prefs(ctx).edit().putBoolean(KEY_BANNER, true).commit()
     }
 
+  /** Fermeture voulue ou repli Compose (journalisé en handled, pas un crash JVM). */
     fun recordComposeFinish(reason: String) {
         recordHandled("compose_finish", reason)
     }

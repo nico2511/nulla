@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <dimen name="thread_session_margin_width">56dp</dimen>
+    <dimen name="thread_session_margin_width">60dp</dimen>
     <dimen name="thread_session_axis_gutter">16dp</dimen>
     <dimen name="thread_session_content_gap">12dp</dimen>
-    <!-- Centre du gutter (56 + 8) -->
-    <dimen name="thread_session_axis_x">64dp</dimen>
+    <!-- Centre du gutter (60 + 8) -->
+    <dimen name="thread_session_axis_x">68dp</dimen>
 </resources>

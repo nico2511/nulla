@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -42,7 +43,7 @@ object ThreadSessionMessageStyle {
             setVisible(true)
         }
         binding.mmsAccentRail.setVisible(false)
-        binding.mmsPartsRow.orientation = LinearLayout.VERTICAL
+        widenSessionParts(binding.mmsPartsRow, binding.parts)
         binding.mmsCaption.updateLayoutParams<LinearLayout.LayoutParams> {
             marginStart = 0
             topMargin = (4 * binding.root.resources.displayMetrics.density).toInt()
@@ -60,6 +61,7 @@ object ThreadSessionMessageStyle {
         }
         binding.sessionOutgoingRow.setVisible(true)
         binding.sessionOutgoingRule.setVisible(chrome.showOutgoingRule)
+        binding.sessionOutgoingShortDash.setVisible(chrome.showOutgoingShortDash)
         binding.bodyBox.getChildAt(0)?.setVisible(false)
         hideDeliveryDots(binding.meter1, binding.meter2, binding.meter3, binding.status)
         binding.bubble.setBackgroundColor(Color.TRANSPARENT)
@@ -71,11 +73,36 @@ object ThreadSessionMessageStyle {
             setPadding(0, 0, 0, 0)
             setVisible(true)
         }
-        binding.mmsPartsRow.orientation = LinearLayout.VERTICAL
+        widenSessionParts(binding.mmsPartsRow, binding.parts)
         binding.mmsCaption.updateLayoutParams<LinearLayout.LayoutParams> {
             marginStart = 0
             topMargin = (4 * binding.root.resources.displayMetrics.density).toInt()
         }
+    }
+
+    private fun widenSessionParts(mmsPartsRow: LinearLayout, parts: View) {
+        mmsPartsRow.orientation = LinearLayout.VERTICAL
+        val rowLp = mmsPartsRow.layoutParams
+        if (rowLp is RelativeLayout.LayoutParams) {
+            rowLp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            rowLp.addRule(RelativeLayout.ALIGN_PARENT_END)
+            mmsPartsRow.layoutParams = rowLp
+        } else {
+            rowLp.width = android.view.ViewGroup.LayoutParams.MATCH_PARENT
+            mmsPartsRow.layoutParams = rowLp
+        }
+        parts.layoutParams = LinearLayout.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
+        val res = parts.resources
+        val dm = res.displayMetrics
+        val margin = res.getDimension(R.dimen.thread_session_margin_width)
+        val gutter = res.getDimension(R.dimen.thread_session_axis_gutter)
+        val gap = res.getDimension(R.dimen.thread_session_content_gap)
+        val rowPad = 28f * dm.density
+        val target = (dm.widthPixels - margin - gutter - gap - rowPad).toInt().coerceAtLeast(1)
+        parts.minimumWidth = target
     }
 
     private fun styleMarginTime(view: TextView, label: String) {

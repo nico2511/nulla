@@ -35,7 +35,7 @@ object SessionMessageRowLayoutRules {
         val gutter = rowRoot.findViewById<View>(R.id.sessionAxisGutter)
         val node = rowRoot.findViewById<View>(R.id.sessionAxisNode)
         if (!node.isVisible) return
-        val marginEndPx = (56 * density).toInt()
+        val marginEndPx = (60 * density).toInt()
         assertTrue(
             "gutter (${gutter.left}) commence après marge heure (~$marginEndPx)",
             gutter.left >= marginEndPx - 2,

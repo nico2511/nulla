@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.view.View
+import android.view.View.MeasureSpec
 import androidx.core.content.ContextCompat
 import dev.octoshrimpy.quik.R
 
@@ -28,6 +29,19 @@ class ThreadSessionWaveformView @JvmOverloads constructor(
     }
 
     private val targetBars = 40
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val density = resources.displayMetrics.density
+        val minW = (120 * density).toInt()
+        val w = MeasureSpec.getSize(widthMeasureSpec).coerceAtLeast(minW)
+        val defaultH = (24 * density).toInt()
+        val h = when (MeasureSpec.getMode(heightMeasureSpec)) {
+            MeasureSpec.EXACTLY -> MeasureSpec.getSize(heightMeasureSpec)
+            MeasureSpec.AT_MOST -> MeasureSpec.getSize(heightMeasureSpec).coerceAtMost(defaultH)
+            else -> defaultH
+        }
+        setMeasuredDimension(w, h)
+    }
 
     override fun onDraw(canvas: Canvas) {
         if (width <= 0 || height <= 0) return

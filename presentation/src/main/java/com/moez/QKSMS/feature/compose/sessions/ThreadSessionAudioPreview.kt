@@ -20,6 +20,7 @@ object ThreadSessionAudioPreview {
         view.findViewById<ThreadSessionWaveformView>(R.id.waveform)?.apply {
             this.partSeed = partSeed
             progressFraction = 0.38f
+            requestLayout()
             invalidate()
         }
         applyCardTheme(view)

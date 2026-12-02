@@ -660,11 +660,12 @@ class MessagesAdapter @Inject constructor(
             minHeight = if (quoted != null) 0 else 36.dpToPx(context)
             if (!emojiOnly) {
                 setTextColor(when {
+                    ThreadChrome.SESSIONS_LAYOUT && sessionChrome != null && isOutgoing ->
+                        ThreadSessionMessageStyle.resolveBodyInk(context)
                     isOutgoing && customOutgoingInk != null ->
                         customOutgoingInk
                     isOutgoing ->
                         context.resolveThemeColor(R.attr.nullaBubbleOutgoingText)
-                    // Body text stays the theme primary so it clears AA on the page.
                     else -> context.resolveThemeColor(android.R.attr.textColorPrimary)
                 })
             }

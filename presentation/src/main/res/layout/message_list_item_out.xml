@@ -91,12 +91,12 @@
 
             <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/timestamp"
-                style="@style/TextStamp"
                 android:layout_width="@dimen/thread_session_margin_width"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/space_mono"
                 android:gravity="end"
-                android:paddingEnd="8dp"
+                android:maxLines="1"
+                android:paddingEnd="4dp"
                 android:textColor="@color/thread_session_label"
                 android:textSize="12sp"
                 tools:text="17:01" />
@@ -120,8 +120,8 @@
 
                 <View
                     android:id="@+id/sessionAxisNode"
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
                     android:layout_gravity="center"
                     android:background="@drawable/thread_session_node_out"
                     android:importantForAccessibility="no"
@@ -243,6 +243,14 @@
                         android:background="@color/thread_session_rule"
                         android:visibility="gone"
                         tools:visibility="visible" />
+
+                    <View
+                        android:id="@+id/sessionOutgoingShortDash"
+                        android:layout_width="15dp"
+                        android:layout_height="1dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@color/thread_session_rule"
+                        android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"

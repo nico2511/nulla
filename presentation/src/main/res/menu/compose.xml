@@ -28,6 +28,13 @@
         app:showAsAction="always" />
 
     <item
+        android:id="@+id/search"
+        android:icon="@drawable/rams_toolbar_search"
+        android:title="@string/menu_search"
+        android:visible="false"
+        app:showAsAction="always" />
+
+    <item
         android:id="@+id/call"
         android:icon="@drawable/rams_toolbar_call"
         android:title="@string/menu_call"

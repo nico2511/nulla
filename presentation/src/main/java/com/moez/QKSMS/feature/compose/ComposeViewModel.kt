@@ -208,14 +208,26 @@ class ComposeViewModel @Inject constructor(
         // Merges two potential conversation sources (constructor threadId and contact selection)
         // into a single stream of conversations. If the conversation was deleted, notify the
         // activity to shut down
+        var composeConversationEverValid = false
         disposables += selectedConversation
             .mergeWith(initialConversation)
-            .filter { it.isLoaded }
-            .filter { conversation ->
-                if (conversation.isValid) return@filter true
-                val reason = "conversation_invalid id=${conversation.id} loaded=${conversation.isLoaded}"
-                NullaCrashReporter.recordComposeFinish(reason)
-                newState { copy(hasError = true, finishReason = reason) }
+            .filter { conv ->
+                if (conv.isValid) {
+                    composeConversationEverValid = true
+                    return@filter true
+                }
+                val lookupExists = tryOrNull {
+                    conversationRepo.getConversation(conv.id) != null
+                } ?: false
+                val decision = ComposeConversationGate.evaluate(
+                    conv,
+                    composeConversationEverValid,
+                    lookupExists,
+                )
+                if (decision.finish) {
+                    newState { copy(finishReason = decision.reason) }
+                    return@filter false
+                }
                 false
             }
             .subscribe(conversation::onNext)
@@ -446,9 +458,7 @@ class ComposeViewModel @Inject constructor(
                     // If there's no contacts already selected, and the user cancelled the contact
                     // selection, close the activity
                     if (hashmap.isEmpty() && chips.isEmpty()) {
-                        val reason = "compose_no_recipients"
-                        NullaCrashReporter.recordComposeFinish(reason)
-                        newState { copy(hasError = true, finishReason = reason) }
+                        newState { copy(finishReason = "compose_no_recipients") }
                     }
                     // Filter out any numbers that are already selected
                     hashmap.filter { (address) ->
@@ -1453,9 +1463,10 @@ class ComposeViewModel @Inject constructor(
                         state.selectedMessages > 0 -> view.clearSelection()
                         state.reply != null -> newState { copy(reply = null) }
                         else -> {
-                            val reason = "compose_navigate_up"
-                            NullaCrashReporter.recordComposeFinish(reason)
-                            newState { copy(hasError = true, finishReason = reason) }
+                            if (ComposeConversationGate.shouldDeferUserExit(state, threadId)) {
+                                return@withLatestFrom
+                            }
+                            newState { copy(finishReason = "compose_navigate_up") }
                         }
                     }
                 }

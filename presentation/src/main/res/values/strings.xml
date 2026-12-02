@@ -118,6 +118,7 @@
     <string name="setup_next">Continue</string>
 
     <string name="menu_add_person">Add person</string>
+    <string name="menu_search">Search</string>
     <string name="menu_call">Call</string>
     <string name="menu_info">Details</string>
 

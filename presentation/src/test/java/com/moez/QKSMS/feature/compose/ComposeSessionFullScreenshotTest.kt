@@ -17,7 +17,12 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import dev.octoshrimpy.quik.R
+import android.graphics.Color
 import dev.octoshrimpy.quik.common.util.DateFormatter
+import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
+import dev.octoshrimpy.quik.feature.compose.ComposeMemoryStripChrome
+import dev.octoshrimpy.quik.feature.compose.ConversationMemoryBinder
+import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.common.util.extensions.setTint
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.common.widget.AvatarView
@@ -25,6 +30,7 @@ import dev.octoshrimpy.quik.feature.compose.sessions.CamilleRouxSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionMessageStyle
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionToolbar
 import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
@@ -54,7 +60,7 @@ class ComposeSessionFullScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.60").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.61-compose-fix").apply { mkdirs() }
   }
 
   @Before
@@ -93,7 +99,8 @@ class ComposeSessionFullScreenshotTest {
     activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
     activity.supportActionBar?.setDisplayShowHomeEnabled(true)
     toolbar.inflateMenu(R.menu.compose)
-    toolbar.menu.findItem(R.id.call)?.isVisible = true
+    toolbar.menu.findItem(R.id.search)?.isVisible = true
+    toolbar.menu.findItem(R.id.call)?.isVisible = false
     toolbar.menu.findItem(R.id.info)?.isVisible = true
   }
 
@@ -130,7 +137,7 @@ class ComposeSessionFullScreenshotTest {
     send.isEnabled = true
     send.setBackgroundResource(R.drawable.rams_compose_send)
     send.setImageResource(R.drawable.rams_ic_mic_stroke)
-    send.setTint(root.context.getColor(R.color.tools_theme))
+    send.setTint(Color.WHITE)
   }
 
   private fun layoutFull(root: ConstraintLayout) {
@@ -242,12 +249,22 @@ class ComposeSessionFullScreenshotTest {
     layoutFull(root)
   }
 
+  private fun bindCamilleMemoryStrip(activity: AppCompatActivity, root: ConstraintLayout) {
+    val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
+    val capsules = ConversationMemoryExtractor.fromMessageTexts(
+      CamilleRouxSessionFixture.memoryCapsulesText(),
+    ).take(3)
+    ConversationMemoryBinder(activity).bind(strip, capsules)
+    ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = true, showSendAsGroupBar = false)
+  }
+
   private fun wireSessions(
     root: ConstraintLayout,
     messages: List<SessionThreadScreenshotAdapter.SessionFakeMessage>,
     now: Long,
     displayName: String,
     initials: String,
+    toolbarSubtitle: String? = null,
   ): SessionThreadScreenshotAdapter {
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     val adapter = SessionThreadScreenshotAdapter(
@@ -255,18 +272,56 @@ class ComposeSessionFullScreenshotTest {
       DateFormatter(root.context),
       messages,
       nowMillis = now,
+      toolbarSubtitleOverride = toolbarSubtitle,
     )
-    wireSessionsToolbar(root, adapter.toolbarSubtitle ?: "", displayName, initials)
+    wireSessionsToolbar(
+      root,
+      toolbarSubtitle ?: adapter.toolbarSubtitle ?: "",
+      displayName,
+      initials,
+    )
     messageList.addItemDecoration(ThreadSessionAxisLineDecoration(root.resources))
     messageList.layoutManager = LinearLayoutManager(root.context).apply { stackFromEnd = true }
     messageList.adapter = adapter
     val last = adapter.itemCount - 1
+  val lm = messageList.layoutManager as LinearLayoutManager
     if (last >= 0) {
       messageList.scrollToPosition(last)
-      (messageList.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(last, 0)
+      lm.scrollToPositionWithOffset(last, 0)
     }
     ShadowLooper.idleMainLooper()
     return adapter
+  }
+
+  private fun captureOutgoingInkZooms(root: ConstraintLayout, messageList: RecyclerView) {
+    val lm = messageList.layoutManager as LinearLayoutManager
+  val outgoingIndex = (0 until messageList.childCount).firstOrNull { i ->
+      messageList.getChildAt(i).findViewById<TextView>(R.id.body)?.let { body ->
+        body.text?.contains("Merci") == true && body.visibility == View.VISIBLE
+      } == true
+    } ?: return
+    val child = messageList.getChildAt(outgoingIndex)
+    captureZoom2x(root, child, "zoom_outgoing_ink_paper.png")
+    root.context.setTheme(R.style.AppTheme_Graphite)
+    val body = child.findViewById<TextView>(R.id.body)
+    body?.setTextColor(ThreadSessionMessageStyle.resolveBodyInk(root.context))
+    captureZoom2x(root, child, "zoom_outgoing_ink_graphite.png")
+    root.context.setTheme(R.style.AppTheme)
+    lm.scrollToPositionWithOffset(messageList.adapter!!.itemCount - 1, 0)
+    layoutFull(root)
+  }
+
+  private fun scrollCamilleForMaquetteCapture(root: ConstraintLayout, adapter: SessionThreadScreenshotAdapter) {
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val lm = messageList.layoutManager as LinearLayoutManager
+    val marHeader = adapter.sessionRows.indexOfFirst { row ->
+      row is dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine.Row.SessionHeader &&
+        row.sessionIndex == 1
+    }
+    if (marHeader >= 0) {
+      lm.scrollToPositionWithOffset(marHeader, (120 * root.resources.displayMetrics.density).toInt())
+      ShadowLooper.idleMainLooper()
+    }
   }
 
   @Test
@@ -286,6 +341,7 @@ class ComposeSessionFullScreenshotTest {
     assertAvatarDensityPx(root)
     capture(root, "sessions_multi.png")
     captureSessionDetailZooms(root, root.findViewById(R.id.messageList), adapter)
+    captureOutgoingInkZooms(root, root.findViewById(R.id.messageList))
     assertTrue(adapter.itemCount > 15)
   }
 
@@ -306,8 +362,9 @@ class ComposeSessionFullScreenshotTest {
 
   @Test
   fun camille_vs_maquette() {
-    val (_, root) = prepare()
+    val (activity, root) = prepare()
     applyRamsEmptyDock(root)
+    bindCamilleMemoryStrip(activity, root)
     val now = CamilleRouxSessionFixture.captureNowMillis()
     val adapter = wireSessions(
       root,
@@ -315,10 +372,31 @@ class ComposeSessionFullScreenshotTest {
       now,
       displayName = "Camille Roux",
       initials = "CR",
+      toolbarSubtitle = CamilleRouxSessionFixture.TOOLBAR_SUBTITLE,
     )
+    scrollCamilleForMaquetteCapture(root, adapter)
     layoutFull(root)
     assertAvatarDensityPx(root)
     capture(root, "camille_vs_maquette.png")
-    assertTrue(adapter.itemCount > 8)
+    assertTrue(adapter.itemCount > 18)
+  }
+
+  @Test
+  fun camille_vs_maquette_graphite() {
+    val (activity, root) = prepare(R.style.AppTheme_Graphite)
+    applyRamsEmptyDock(root)
+    bindCamilleMemoryStrip(activity, root)
+    val now = CamilleRouxSessionFixture.captureNowMillis()
+    val adapter = wireSessions(
+      root,
+      CamilleRouxSessionFixture.messages(),
+      now,
+      displayName = "Camille Roux",
+      initials = "CR",
+      toolbarSubtitle = CamilleRouxSessionFixture.TOOLBAR_SUBTITLE,
+    )
+    scrollCamilleForMaquetteCapture(root, adapter)
+    layoutFull(root)
+    capture(root, "camille_vs_maquette_graphite.png")
   }
 }
