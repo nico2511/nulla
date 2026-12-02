@@ -48,7 +48,7 @@ object CamilleRouxSessionFixture {
 
         return listOf(
             // Dim. 29 nov. — condensé : mosaïque + reprise
-            msg(1_05, dim29Start, true, "Je t'envoie la mosaïque."),
+            msg(1_05, dim29Start, true, "Je t'envoie la mosaïque.", imageCount = 6),
             msg(1_11, dim29Start + 20 * 60_000, true, "Magnifique. La cuisine surtout."),
 
             // Mar. 1 déc. — 9 messages (18:02 → 18:31)

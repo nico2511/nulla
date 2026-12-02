@@ -51,7 +51,7 @@ object SessionRowLayoutMetrics {
         val nodeAnchor = nodeAnchorText(child, isOutgoing, body)
         val firstLineCenterY = firstLineCenterYInChild(child, rowRoot, column, nodeAnchor)
         val ruleGap = resources.getDimensionPixelSize(R.dimen.thread_session_outgoing_rule_gap)
-        val ruleEnd = outgoingRuleEndInParent(child, rowRoot, column, body, ruleGap)
+        val ruleEnd = outgoingRuleEndInParent(child, rowRoot, column, body, ruleGap, isOutgoing)
 
         return RowMetrics(
             axisCenterXInParent = axisX,
@@ -101,7 +101,14 @@ object SessionRowLayoutMetrics {
         column: View,
         body: TextView,
         ruleGapPx: Int,
+        isOutgoing: Boolean,
     ): Int {
+        val quote = row.findViewById<View>(R.id.sessionQuote)
+        val bar = row.findViewById<View>(R.id.sessionQuoteBar)
+        if (isOutgoing && quote.isVisible && bar.isVisible) {
+            val barLeft = row.left + rowRoot.left + column.left + quote.left + bar.left
+            return barLeft - ruleGapPx
+        }
         val layout = body.layout ?: return row.left + rowRoot.left + column.left + body.left
         if (layout.lineCount == 0) return row.left + rowRoot.left + column.left + body.left
         val lineLeft = layout.getLineLeft(0)

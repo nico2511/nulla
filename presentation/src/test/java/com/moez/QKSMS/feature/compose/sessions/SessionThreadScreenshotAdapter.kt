@@ -120,6 +120,7 @@ class SessionThreadScreenshotAdapter(
     private fun bindMessage(holder: RecyclerView.ViewHolder, row: ThreadSessionEngine.Row.Message, position: Int) {
         val fake = bodies[row.slice.id] ?: return
         val itemView = holder.itemView
+        purgeStrayContentColumnChildren(itemView)
         itemView.layoutParams = RecyclerView.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -176,6 +177,19 @@ class SessionThreadScreenshotAdapter(
             context.resources.getDimensionPixelSize(R.dimen.thread_session_row_gap_between_authors)
         }
         itemView.setPadding(itemView.paddingLeft, itemView.paddingTop, itemView.paddingRight, padBottom)
+    }
+
+    private fun purgeStrayContentColumnChildren(itemView: View) {
+        val col = itemView.findViewById<android.widget.LinearLayout>(R.id.sessionContentColumn) ?: return
+        val keep = setOf(
+            R.id.sessionIncomingGroupRule,
+            R.id.sessionQuote,
+            R.id.sessionRowBody,
+        )
+        for (i in col.childCount - 1 downTo 0) {
+            val child = col.getChildAt(i)
+            if (child.id !in keep) col.removeViewAt(i)
+        }
     }
 
     private fun bindDetected(itemView: View, card: ThreadCard?) {

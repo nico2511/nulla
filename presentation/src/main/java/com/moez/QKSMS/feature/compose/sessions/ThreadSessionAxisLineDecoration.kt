@@ -78,11 +78,12 @@ class ThreadSessionAxisLineDecoration(private val resources: Resources) : Recycl
             }
 
             if (isOutgoing && chrome.showOutgoingRule) {
+                val startX = (metrics.nodeCenterXInParent + nodeHalf).toFloat()
                 val endX = metrics.outgoingRuleEndInParent.toFloat()
-                c.drawLine(metrics.nodeCenterXInParent.toFloat(), y, endX, y, rulePaint)
+                c.drawLine(startX, y, endX, y, rulePaint)
             } else if (isOutgoing && chrome.showOutgoingShortDash) {
                 c.drawLine(
-                    metrics.nodeCenterXInParent.toFloat(),
+                    (metrics.nodeCenterXInParent + nodeHalf).toFloat(),
                     y,
                     (metrics.nodeCenterXInParent + shortDashPx).toFloat(),
                     y,

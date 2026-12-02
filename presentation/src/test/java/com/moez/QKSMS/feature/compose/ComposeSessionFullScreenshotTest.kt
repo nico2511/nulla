@@ -31,6 +31,7 @@ import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionReadabilityAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowFixtureAcceptance
+import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowCaptureAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowStackingAcceptance
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionRowLayoutMetrics
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
@@ -66,7 +67,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.65").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.66").apply { mkdirs() }
   }
 
   @Before
@@ -149,12 +150,12 @@ class ComposeSessionFullScreenshotTest {
     send.isEnabled = true
     send.scaleType = ImageView.ScaleType.CENTER_INSIDE
     send.setPadding(12, 12, 12, 12)
-    send.setImageDrawable(null)
     send.background = null
+    root.findViewById<View>(R.id.scheduledSend)?.setVisible(false)
     send.setBackgroundResource(R.drawable.rams_compose_send)
-    val mic = androidx.core.content.ContextCompat.getDrawable(root.context, R.drawable.rams_ic_mic_stroke)?.mutate()
-    mic?.setTint(Color.WHITE)
-    send.setImageDrawable(mic)
+    send.setImageDrawable(null)
+    send.setImageResource(R.drawable.rams_ic_mic_stroke)
+    send.setTint(Color.WHITE)
   }
 
   private fun layoutFull(root: ConstraintLayout) {
@@ -166,7 +167,10 @@ class ComposeSessionFullScreenshotTest {
   }
 
   private fun renderFull(root: View, heightPx: Int = SCREEN_H): Bitmap {
+    root.layout(0, 0, SCREEN_W, heightPx)
+    ShadowLooper.idleMainLooper()
     val bmp = Bitmap.createBitmap(SCREEN_W, heightPx, Bitmap.Config.ARGB_8888)
+    bmp.eraseColor(root.context.getColor(R.color.backgroundLight))
     root.draw(Canvas(bmp))
     return bmp
   }
@@ -181,43 +185,25 @@ class ComposeSessionFullScreenshotTest {
     ShadowLooper.idleMainLooper()
   }
 
-  private fun measureFullThreadCaptureHeight(
-    root: ConstraintLayout,
-    adapter: SessionThreadScreenshotAdapter,
-  ): Int {
+  private fun enableTallMessageListLayout(root: ConstraintLayout) {
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     val lm = messageList.layoutManager as LinearLayoutManager
     lm.stackFromEnd = false
     lm.scrollToPositionWithOffset(0, 0)
     ShadowLooper.idleMainLooper()
     val lp = messageList.layoutParams as ConstraintLayout.LayoutParams
-    val savedHeight = lp.height
-    val savedBottom = lp.bottomToTop
-    lp.height = SCREEN_H_TALL
+    lp.height = ConstraintLayout.LayoutParams.WRAP_CONTENT
     lp.bottomToTop = ConstraintLayout.LayoutParams.UNSET
+    lp.matchConstraintMaxHeight = 0
     messageList.layoutParams = lp
-    layoutRootAtContentHeight(root, SCREEN_H_TALL)
-    for (p in 0 until adapter.itemCount) {
-      lm.scrollToPositionWithOffset(p, 0)
-      ShadowLooper.idleMainLooper()
-    }
-    lm.scrollToPositionWithOffset(0, 0)
-    ShadowLooper.idleMainLooper()
-    layoutRootAtContentHeight(root, SCREEN_H_TALL)
-    var listBottom = messageList.top
-    for (p in 0 until adapter.itemCount) {
-      val child = lm.findViewByPosition(p)
-      if (child != null) listBottom = maxOf(listBottom, child.bottom)
-    }
-    for (i in 0 until messageList.childCount) {
-      listBottom = maxOf(listBottom, messageList.getChildAt(i).bottom)
-    }
-    val dockTop = root.findViewById<View>(R.id.messageBackground)?.top ?: 0
-    val captureBottom = if (dockTop > listBottom) dockTop else (listBottom + messageList.top)
-    lp.height = savedHeight
-    lp.bottomToTop = savedBottom
-    messageList.layoutParams = lp
-  return captureBottom.coerceIn(600, SCREEN_H_TALL)
+  }
+
+  private fun measureFullThreadCaptureHeight(root: ConstraintLayout): Int {
+    enableTallMessageListLayout(root)
+    val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+    root.measure(wSpec, hSpec)
+    return root.measuredHeight.coerceIn(800, SCREEN_H_TALL)
   }
 
   private fun capture(root: View, name: String, heightPx: Int = SCREEN_H) {
@@ -475,6 +461,8 @@ class ComposeSessionFullScreenshotTest {
     assertAvatarDensityPx(root)
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     SessionRowStackingAcceptance.assertNoOverlappingRows(messageList)
+    val minCol = SessionRowLayoutMetrics.minContentColumnLeftPx(root.resources)
+    SessionRowCaptureAcceptance.assertVcardCoordonneesRowColumn(messageList, minCol)
     capture(root, "camille_vs_maquette.png")
     SessionRowFixtureAcceptance.assertCamilleRowsAtWidth(root.context, SCREEN_W)
     SessionReadabilityAcceptance.assertContrastMinimums(root.context, "papier")
@@ -485,11 +473,11 @@ class ComposeSessionFullScreenshotTest {
     File(artifactDir, "camille_axis_measures.txt").writeText(
       buildRowMeasureReport(messageList) + violations.joinToString("\n") { "\nVIOLATION pos${it.position}: ${it.message}" },
     )
-    scrollCamilleFullThread(root)
-    ShadowLooper.idleMainLooper()
-    val tallH = measureFullThreadCaptureHeight(root, adapter)
+    enableTallMessageListLayout(root)
+    val tallH = measureFullThreadCaptureHeight(root)
     layoutRootAtContentHeight(root, tallH)
     SessionRowStackingAcceptance.assertNoOverlappingRows(messageList)
+    SessionRowCaptureAcceptance.assertMosaicVisible(messageList)
     capture(root, "camille_vs_maquette_tall.png", tallH)
     val tallViolations = SessionRowAcceptance.checkMessageList(messageList)
     File(artifactDir, "camille_axis_measures_tall.txt").writeText(
