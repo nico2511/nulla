@@ -71,8 +71,9 @@ object ComposeMemoryStripChrome {
             contentRoot.post { applyMessageListDockPadding(messageList, contentRoot) }
             return
         }
+        val extra = contentRoot.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_extra_gap)
         val maxPad = contentRoot.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_max_pad)
-        val pad = (contentRoot.height - dockTop).coerceIn(0, maxPad)
+        val pad = (contentRoot.height - dockTop + extra).coerceIn(0, maxPad)
         if (messageList.paddingBottom != pad) {
             messageList.setPadding(
                 messageList.paddingLeft,

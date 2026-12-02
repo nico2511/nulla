@@ -27,6 +27,35 @@ object SessionRowCaptureAcceptance {
         return screenWidthPx - margin
     }
 
+    fun assertSansReponseFullyAboveDock(messageList: RecyclerView, dockTopPx: Int) {
+        val row = findSansReponseRow(messageList)
+        assertNotNull("rangée sans réponse absente en bas de liste", row)
+        val label = row!!.findViewById<TextView>(R.id.sansReponseWait)
+        assertNotNull("texte sans réponse absent", label)
+        val r = Rect()
+        assertTrue("sans réponse sans rect", label.getGlobalVisibleRect(r) && r.height() > 0)
+        assertTrue("sans réponse bottom=${r.bottom} ≥ dock top=$dockTopPx", r.bottom <= dockTopPx)
+        val layout = label.layout
+        assertNotNull("layout sans réponse absent", layout)
+        assertTrue("sans réponse ellipsé", layout!!.getEllipsisCount(0) == 0)
+    }
+
+    fun formatDockAndLastLineMeasures(contentRoot: ConstraintLayout, messageList: RecyclerView): String {
+        val send = contentRoot.findViewById<View>(R.id.send)
+        val tray = contentRoot.findViewById<View>(R.id.composeInputTray)
+        val dockTop = minOf(send.top, tray.top)
+        val row = findSansReponseRow(messageList)
+        val label = row?.findViewById<TextView>(R.id.sansReponseWait)
+        val lastBottom = Rect().also { label?.getGlobalVisibleRect(it) }.bottom
+        return buildString {
+            appendLine("dock_tray_top_px=$dockTop")
+            appendLine("send_top_px=${send.top}")
+            appendLine("message_list_padding_bottom_px=${messageList.paddingBottom}")
+            appendLine("last_sans_reponse_bottom_px=$lastBottom")
+            appendLine("frame_height_px=${contentRoot.height}")
+        }
+    }
+
     fun assertComposeDockVisibleInCapture(contentRoot: ConstraintLayout, screenHeightPx: Int) {
         val tray = contentRoot.findViewById<View>(R.id.composeInputTray)
         val send = contentRoot.findViewById<View>(R.id.send)
@@ -176,6 +205,14 @@ object SessionRowCaptureAcceptance {
                 collectViewsWithIds(root.getChildAt(i), ids, visit)
             }
         }
+    }
+
+    private fun findSansReponseRow(list: RecyclerView): View? {
+        for (i in 0 until list.childCount) {
+            val child = list.getChildAt(i)
+            if (child.findViewById<View>(R.id.sansReponseWait) != null) return child
+        }
+        return null
     }
 
     private fun findRowWithText(list: RecyclerView, text: String): View? {

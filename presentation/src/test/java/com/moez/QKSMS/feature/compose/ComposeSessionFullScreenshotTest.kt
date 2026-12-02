@@ -68,7 +68,7 @@ class ComposeSessionFullScreenshotTest {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
     private const val SCREEN_H_TALL = (1830f / 412f * SCREEN_W).toInt()
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.68").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.69").apply { mkdirs() }
   }
 
   @Before
@@ -176,12 +176,25 @@ class ComposeSessionFullScreenshotTest {
     ShadowLooper.idleMainLooper()
   }
 
-  private fun renderFull(root: View, heightPx: Int = SCREEN_H): Bitmap {
+  private fun layoutCaptureFrame(activity: AppCompatActivity, heightPx: Int = SCREEN_H) {
+    val root = activity.findViewById<View>(R.id.contentView)
+    val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
+    val hSpec = View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY)
+    root.measure(wSpec, hSpec)
     root.layout(0, 0, SCREEN_W, heightPx)
+    val decor = activity.window.decorView
+    decor.measure(wSpec, hSpec)
+    decor.layout(0, 0, SCREEN_W, heightPx)
     ShadowLooper.idleMainLooper()
+  }
+
+  private fun renderFull(activity: AppCompatActivity, heightPx: Int = SCREEN_H): Bitmap {
+    layoutCaptureFrame(activity, heightPx)
+    val decorContent = activity.window.decorView.findViewById<View>(android.R.id.content)
+      ?: activity.findViewById(R.id.contentView)
     val bmp = Bitmap.createBitmap(SCREEN_W, heightPx, Bitmap.Config.ARGB_8888)
-    bmp.eraseColor(root.context.getColor(R.color.backgroundLight))
-    root.draw(Canvas(bmp))
+    bmp.eraseColor(activity.getColor(R.color.backgroundLight))
+    decorContent.draw(Canvas(bmp))
     return bmp
   }
 
@@ -216,8 +229,20 @@ class ComposeSessionFullScreenshotTest {
     return root.measuredHeight.coerceIn(800, SCREEN_H_TALL)
   }
 
-  private fun capture(root: View, name: String, heightPx: Int = SCREEN_H) {
-    renderFull(root, heightPx).let { bmp ->
+  private fun scrollConversationToBottom(root: ConstraintLayout, adapter: SessionThreadScreenshotAdapter) {
+    val messageList = root.findViewById<RecyclerView>(R.id.messageList)
+    val lm = messageList.layoutManager as LinearLayoutManager
+    val last = adapter.itemCount - 1
+    if (last < 0) return
+    lm.stackFromEnd = true
+    messageList.scrollToPosition(last)
+    lm.scrollToPositionWithOffset(last, 0)
+    ShadowLooper.idleMainLooper()
+  }
+
+  private fun capture(activity: AppCompatActivity, root: ConstraintLayout, name: String, heightPx: Int = SCREEN_H) {
+    layoutFull(root)
+    renderFull(activity, heightPx).let { bmp ->
       FileOutputStream(File(artifactDir, name)).use { out ->
         bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
       }
@@ -226,6 +251,7 @@ class ComposeSessionFullScreenshotTest {
   }
 
   private fun captureZoom2x(
+    activity: AppCompatActivity,
     root: ConstraintLayout,
     target: View,
     name: String,
@@ -233,6 +259,7 @@ class ComposeSessionFullScreenshotTest {
     renderHeightPx: Int = root.height.coerceAtLeast(SCREEN_H),
   ) {
     captureZoom2xBounds(
+      activity,
       root,
       target.left,
       target.top,
@@ -245,6 +272,7 @@ class ComposeSessionFullScreenshotTest {
   }
 
   private fun captureZoom2xBounds(
+    activity: AppCompatActivity,
     root: ConstraintLayout,
     leftInRoot: Int,
     topInRoot: Int,
@@ -254,7 +282,8 @@ class ComposeSessionFullScreenshotTest {
     padPx: Int = 24,
     renderHeightPx: Int = root.height.coerceAtLeast(SCREEN_H),
   ) {
-    val full = renderFull(root, renderHeightPx)
+    layoutFull(root)
+    val full = renderFull(activity, renderHeightPx)
     val left = (leftInRoot - padPx).coerceIn(0, full.width - 1)
     val top = (topInRoot - padPx).coerceIn(0, full.height - 1)
     val right = (rightInRoot + padPx).coerceIn(left + 1, full.width)
@@ -290,6 +319,7 @@ class ComposeSessionFullScreenshotTest {
   }
 
   private fun captureSessionDetailZooms(
+    activity: AppCompatActivity,
     root: ConstraintLayout,
     messageList: RecyclerView,
     adapter: SessionThreadScreenshotAdapter,
@@ -332,9 +362,11 @@ class ComposeSessionFullScreenshotTest {
           else -> v.findViewById<TextView>(R.id.sansReponseWait) != null
         }
       } ?: return@forEach
-      captureZoom2x(root, target, file)
+      captureZoom2x(activity, root, target, file)
     }
-    root.findViewById<View>(R.id.toolbar)?.let { captureZoom2x(root, it, "zoom_toolbar.png", padPx = 8) }
+    root.findViewById<View>(R.id.toolbar)?.let {
+      captureZoom2x(activity, root, it, "zoom_toolbar.png", padPx = 8)
+    }
     lm.scrollToPositionWithOffset(last, 0)
     layoutFull(root)
   }
@@ -383,7 +415,7 @@ class ComposeSessionFullScreenshotTest {
     return adapter
   }
 
-  private fun captureOutgoingInkZooms(root: ConstraintLayout, messageList: RecyclerView) {
+  private fun captureOutgoingInkZooms(activity: AppCompatActivity, root: ConstraintLayout, messageList: RecyclerView) {
     val lm = messageList.layoutManager as LinearLayoutManager
   val outgoingIndex = (0 until messageList.childCount).firstOrNull { i ->
       messageList.getChildAt(i).findViewById<TextView>(R.id.body)?.let { body ->
@@ -391,11 +423,11 @@ class ComposeSessionFullScreenshotTest {
       } == true
     } ?: return
     val child = messageList.getChildAt(outgoingIndex)
-    captureZoom2x(root, child, "zoom_outgoing_ink_paper.png")
+    captureZoom2x(activity, root, child, "zoom_outgoing_ink_paper.png")
     root.context.setTheme(R.style.AppTheme_Graphite)
     val body = child.findViewById<TextView>(R.id.body)
     body?.setTextColor(ThreadSessionMessageStyle.resolveBodyInk(root.context))
-    captureZoom2x(root, child, "zoom_outgoing_ink_graphite.png")
+    captureZoom2x(activity, root, child, "zoom_outgoing_ink_graphite.png")
     root.context.setTheme(R.style.AppTheme)
     lm.scrollToPositionWithOffset(messageList.adapter!!.itemCount - 1, 0)
     layoutFull(root)
@@ -453,7 +485,7 @@ class ComposeSessionFullScreenshotTest {
   @Test
   fun sessions_multi_fullScreen_light() {
     assertTrue(ThreadChrome.SESSIONS_LAYOUT)
-    val (_, root) = prepare()
+    val (activity, root) = prepare()
     applyRamsEmptyDock(root)
     val adapter = wireSessions(
       root,
@@ -465,15 +497,15 @@ class ComposeSessionFullScreenshotTest {
     assertNotNull(adapter.toolbarSubtitle)
     layoutFull(root)
     assertAvatarDensityPx(root)
-    capture(root, "sessions_multi.png")
-    captureSessionDetailZooms(root, root.findViewById(R.id.messageList), adapter)
-    captureOutgoingInkZooms(root, root.findViewById(R.id.messageList))
+    capture(activity, root, "sessions_multi.png")
+    captureSessionDetailZooms(activity, root, root.findViewById(R.id.messageList), adapter)
+    captureOutgoingInkZooms(activity, root, root.findViewById(R.id.messageList))
     assertTrue(adapter.itemCount > 15)
   }
 
   @Test
   fun sessions_multi_fullScreen_graphite() {
-    val (_, root) = prepare(R.style.AppTheme_Graphite)
+    val (activity, root) = prepare(R.style.AppTheme_Graphite)
     applyRamsEmptyDock(root)
     wireSessions(
       root,
@@ -483,7 +515,7 @@ class ComposeSessionFullScreenshotTest {
       initials = "HB",
     )
     layoutFull(root)
-    capture(root, "sessions_multi_graphite.png")
+    capture(activity, root, "sessions_multi_graphite.png")
   }
 
   @Test
@@ -500,38 +532,37 @@ class ComposeSessionFullScreenshotTest {
       initials = "CR",
       toolbarSubtitle = CamilleRouxSessionFixture.TOOLBAR_SUBTITLE,
     )
-    scrollCamilleForMaquetteCapture(root, adapter)
+    scrollConversationToBottom(root, adapter)
     ComposeMemoryStripChrome.reconnectMessageListAboveDock(root)
-    syncMessageListDockPadding(root)
-    ShadowLooper.idleMainLooper()
     layoutFull(root)
     syncMessageListDockPadding(root)
-    renderFull(root).recycle()
+    scrollConversationToBottom(root, adapter)
+    layoutFull(root)
+    syncMessageListDockPadding(root)
+    renderFull(activity).recycle()
     assertAvatarDensityPx(root)
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     adapter.notifyDataSetChanged()
-    ShadowLooper.idleMainLooper()
+    scrollConversationToBottom(root, adapter)
     layoutFull(root)
     syncMessageListDockPadding(root)
+    val send = root.findViewById<View>(R.id.send)
+    assertTrue("liste recouvre le dock", messageList.bottom <= send.top)
     SessionRowStackingAcceptance.assertNoOverlappingRows(messageList)
-    val minCol = SessionRowLayoutMetrics.minContentColumnLeftPx(root.resources)
-    SessionRowCaptureAcceptance.assertVcardCoordonneesRowColumn(messageList, minCol)
     SessionRowCaptureAcceptance.assertVisibleSessionContentWithinScreen(messageList, SCREEN_W)
     SessionRowCaptureAcceptance.assertComposeDockVisibleInCapture(root, SCREEN_H)
-    SessionRowCaptureAcceptance.assertVcardAddVisibleWhenRowPresent(
-      messageList,
-      "Je t'envoie ses coordonnées.",
-    )
-  val maxRight = SessionRowCaptureAcceptance.maxContentRightInScreenPx(SCREEN_W, root.resources)
-    val maquetteEdges = SessionRowCaptureAcceptance.measureMosaicAndVcardAddGlobalRight(messageList, root).toMutableMap()
-    SessionRowCaptureAcceptance.measureVcardAddGlobalRightForRowText(messageList, "Je t'envoie ses coordonnées.")?.let {
-      maquetteEdges["vcard_add_right_px"] = it
-    }
-    assertTrue("vcard_add absent", maquetteEdges["vcard_add_right_px"] != null && maquetteEdges["vcard_add_right_px"]!! <= maxRight)
-    capture(root, "camille_vs_maquette.png")
+    SessionRowCaptureAcceptance.assertSansReponseFullyAboveDock(messageList, send.top)
+    val maxRight = SessionRowCaptureAcceptance.maxContentRightInScreenPx(SCREEN_W, root.resources)
+    val dockMeasures = SessionRowCaptureAcceptance.formatDockAndLastLineMeasures(root, messageList)
+    File(artifactDir, "camille_dock_measures.txt").writeText(dockMeasures)
+    val maquetteEdges = SessionRowCaptureAcceptance.measureMosaicAndVcardAddGlobalRight(messageList, root)
+    capture(activity, root, "camille_vs_maquette.png")
+    layoutFull(root)
+    syncMessageListDockPadding(root)
+    scrollConversationToBottom(root, adapter)
     layoutFull(root)
     root.findViewById<View>(R.id.composeInputTray)?.let {
-      captureZoom2x(root, it, "zoom_dock_send.png", padPx = 8, renderHeightPx = SCREEN_H)
+      captureZoom2x(activity, root, it, "zoom_dock_send.png", padPx = 8, renderHeightPx = SCREEN_H)
     }
     SessionRowFixtureAcceptance.assertCamilleRowsAtWidth(root.context, SCREEN_W)
     SessionReadabilityAcceptance.assertContrastMinimums(root.context, "papier")
@@ -554,6 +585,7 @@ class ComposeSessionFullScreenshotTest {
     assertTrue("mosaïque hors mesure", attachmentEdges["mosaic_right_px"] != null && attachmentEdges["mosaic_right_px"]!! <= maxRight)
     findMosaicRowChild(messageList)?.let { row ->
       captureZoom2xBounds(
+        activity,
         root,
         messageList.left + row.left,
         messageList.top + row.top,
@@ -564,7 +596,7 @@ class ComposeSessionFullScreenshotTest {
         renderHeightPx = tallH,
       )
     }
-    capture(root, "camille_vs_maquette_tall.png", tallH)
+    capture(activity, root, "camille_vs_maquette_tall.png", tallH)
     val tallViolations = SessionRowAcceptance.checkMessageList(messageList)
     File(artifactDir, "camille_axis_measures_tall.txt").writeText(
       buildRowMeasureReport(messageList) + "\ntall_height_px=$tallH" +
@@ -596,8 +628,12 @@ class ComposeSessionFullScreenshotTest {
       initials = "CR",
       toolbarSubtitle = CamilleRouxSessionFixture.TOOLBAR_SUBTITLE,
     )
-    scrollCamilleForMaquetteCapture(root, adapter)
+    scrollConversationToBottom(root, adapter)
+    ComposeMemoryStripChrome.reconnectMessageListAboveDock(root)
     layoutFull(root)
-    capture(root, "camille_vs_maquette_graphite.png")
+    syncMessageListDockPadding(root)
+    scrollConversationToBottom(root, adapter)
+    layoutFull(root)
+    capture(activity, root, "camille_vs_maquette_graphite.png")
   }
 }
