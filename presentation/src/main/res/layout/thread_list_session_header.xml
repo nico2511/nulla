@@ -11,22 +11,30 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="56dp"
-        android:layout_marginEnd="16dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <View
-            android:id="@+id/sessionSquare"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/thread_session_square_outline"
-            tools:background="@color/ramsBorder" />
+        <Space
+            android:layout_width="@dimen/thread_session_margin_width"
+            android:layout_height="1dp" />
+
+        <FrameLayout
+            android:layout_width="@dimen/thread_session_axis_gutter"
+            android:layout_height="wrap_content">
+
+            <View
+                android:id="@+id/sessionSquare"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_gravity="center"
+                android:background="@drawable/thread_session_square_outline"
+                tools:background="@color/ramsBorder" />
+        </FrameLayout>
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/thread_session_content_gap"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -36,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 tools:text="Aujourd'hui" />
 

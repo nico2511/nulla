@@ -294,4 +294,12 @@
         <item name="android:importantForAccessibility">no</item>
     </style>
 
+    <style name="AppTheme.Graphite" parent="AppTheme">
+        <item name="android:windowBackground">#1C1C1E</item>
+        <item name="android:colorBackground">#1C1C1E</item>
+        <item name="android:textColorPrimary">#E8E6E3</item>
+        <item name="android:textColorSecondary">#A8A6A2</item>
+        <item name="colorPrimary">#1C1C1E</item>
+    </style>
+
 </resources>

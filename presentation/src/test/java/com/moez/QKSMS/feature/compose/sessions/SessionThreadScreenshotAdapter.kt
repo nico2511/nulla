@@ -7,7 +7,8 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
+import android.widget.ImageView
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
@@ -78,9 +79,9 @@ class SessionThreadScreenshotAdapter(
         require(ThreadChrome.SESSIONS_LAYOUT) { "SESSIONS_LAYOUT must be enabled for session screenshots" }
     }
 
-    override fun getItemCount(): Int = sessionRows.size
+    override fun getItemCount() = sessionRows.size
 
-    override fun getItemViewType(position: Int): Int = when (val row = sessionRows[position]) {
+    override fun getItemViewType(position: Int) = when (val row = sessionRows[position]) {
         is ThreadSessionEngine.Row.SessionHeader -> VIEW_TYPE_SESSION_HEADER
         is ThreadSessionEngine.Row.Silence -> VIEW_TYPE_SESSION_SILENCE
         is ThreadSessionEngine.Row.SansReponse -> VIEW_TYPE_SANS_REPONSE
@@ -114,21 +115,44 @@ class SessionThreadScreenshotAdapter(
             val binding = MessageListItemOutBinding.bind(holder.itemView)
             binding.body.text = fake.text
             ThreadSessionMessageStyle.applyOutgoing(binding, row.chrome)
-            binding.parts.visibility = if (fake.showImagePart || fake.showAudioPart) View.VISIBLE else View.GONE
-            binding.mmsCaption.setVisible(fake.showImagePart)
-            if (fake.showImagePart) {
-                binding.mmsCaption.text = "MMS · 1 photo"
-            }
+            wireMms(binding.parts, binding.mmsCaption, fake)
         } else {
             val binding = MessageListItemInBinding.bind(holder.itemView)
             binding.body.text = fake.text
             ThreadSessionMessageStyle.applyIncoming(binding, row.chrome, accent)
-            binding.parts.visibility = if (fake.showImagePart || fake.showAudioPart) View.VISIBLE else View.GONE
-            binding.mmsCaption.setVisible(fake.showImagePart)
-            if (fake.showAudioPart) {
-                binding.mmsCaption.text = "MMS · vocal"
-            }
+            wireMms(binding.parts, binding.mmsCaption, fake)
         }
     }
 
+    private fun wireMms(parts: RecyclerView, caption: android.widget.TextView, fake: SessionFakeMessage) {
+        if (!fake.showImagePart && !fake.showAudioPart) {
+            parts.setVisible(false)
+            caption.setVisible(false)
+            return
+        }
+        parts.setVisible(true)
+        caption.setVisible(true)
+        caption.text = when {
+            fake.showImagePart -> "MMS · 1 photo"
+            fake.showAudioPart -> "MMS · vocal"
+            else -> ""
+        }
+        parts.layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+        parts.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+            override fun getItemCount() = 1
+            override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                val layout = when {
+                    fake.showImagePart -> R.layout.mms_image_preview_rams
+                    else -> R.layout.mms_audio_preview_list_item
+                }
+                val view = inflater.inflate(layout, parent, false)
+                val imageId = view.resources.getIdentifier("image", "id", view.context.packageName)
+                if (fake.showImagePart && imageId != 0) {
+                    view.findViewById<ImageView?>(imageId)?.setBackgroundColor(0xFFE0DDD6.toInt())
+                }
+                return object : RecyclerView.ViewHolder(view) {}
+            }
+            override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+        }
+    }
 }

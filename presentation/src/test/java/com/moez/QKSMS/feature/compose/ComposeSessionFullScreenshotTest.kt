@@ -6,6 +6,8 @@ package dev.octoshrimpy.quik.feature.compose
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import android.widget.EditText
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -14,8 +16,11 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
+import dev.octoshrimpy.quik.common.util.extensions.setTint
+import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
 import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
 import java.io.File
@@ -44,7 +49,7 @@ class ComposeSessionFullScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.56").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.57").apply { mkdirs() }
   }
 
   @Before
@@ -70,6 +75,18 @@ class ComposeSessionFullScreenshotTest {
     return activity to root
   }
 
+  private fun applyRamsEmptyDock(root: ConstraintLayout) {
+    val message = root.findViewById<EditText>(R.id.message)
+    message.setText("")
+    root.findViewById<TextView>(R.id.counter).text = "0/160"
+    val send = root.findViewById<ImageView>(R.id.send)
+    send.setVisible(true)
+    send.isEnabled = true
+    send.setBackgroundResource(R.drawable.rams_compose_send)
+    send.setImageResource(R.drawable.rams_ic_mic_stroke)
+    send.setTint(root.context.getColor(R.color.tools_theme))
+  }
+
   private fun layoutFull(root: ConstraintLayout) {
     val wSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_W, View.MeasureSpec.EXACTLY)
     val hSpec = View.MeasureSpec.makeMeasureSpec(SCREEN_H, View.MeasureSpec.EXACTLY)
@@ -87,7 +104,7 @@ class ComposeSessionFullScreenshotTest {
     }
   }
 
-  private fun wireSessions(root: ConstraintLayout, themeRes: Int): SessionThreadScreenshotAdapter {
+  private fun wireSessions(root: ConstraintLayout): SessionThreadScreenshotAdapter {
     val messageList = root.findViewById<RecyclerView>(R.id.messageList)
     val now = System.currentTimeMillis()
     val adapter = SessionThreadScreenshotAdapter(
@@ -97,9 +114,14 @@ class ComposeSessionFullScreenshotTest {
       nowMillis = now,
     )
     root.findViewById<TextView>(R.id.toolbarSubtitle).text = adapter.toolbarSubtitle ?: ""
-    messageList.layoutManager = LinearLayoutManager(root.context).apply { stackFromEnd = false }
+    messageList.addItemDecoration(ThreadSessionAxisLineDecoration(root.resources))
+    messageList.layoutManager = LinearLayoutManager(root.context).apply { stackFromEnd = true }
     messageList.adapter = adapter
-    messageList.scrollToPosition(0)
+    val last = adapter.itemCount - 1
+    if (last >= 0) {
+      messageList.scrollToPosition(last)
+      (messageList.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(last, 0)
+    }
     ShadowLooper.idleMainLooper()
     return adapter
   }
@@ -108,7 +130,8 @@ class ComposeSessionFullScreenshotTest {
   fun sessions_multi_fullScreen_light() {
     assertTrue(ThreadChrome.SESSIONS_LAYOUT)
     val (_, root) = prepare()
-    val adapter = wireSessions(root, R.style.AppTheme)
+    applyRamsEmptyDock(root)
+    val adapter = wireSessions(root)
     assertNotNull(adapter.toolbarSubtitle)
     layoutFull(root)
     capture(root, "sessions_multi.png")
@@ -116,10 +139,10 @@ class ComposeSessionFullScreenshotTest {
   }
 
   @Test
-  @Config(qualifiers = "fr-rFR-night")
   fun sessions_multi_fullScreen_graphite() {
-    val (_, root) = prepare(R.style.AppTheme_Black)
-    wireSessions(root, R.style.AppTheme_Black)
+    val (_, root) = prepare(R.style.AppTheme_Graphite)
+    applyRamsEmptyDock(root)
+    wireSessions(root)
     layoutFull(root)
     capture(root, "sessions_multi_graphite.png")
   }

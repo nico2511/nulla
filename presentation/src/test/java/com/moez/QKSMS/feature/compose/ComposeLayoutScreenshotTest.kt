@@ -28,8 +28,8 @@ import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.injection.AppComponentManager
 import dev.octoshrimpy.quik.injection.appComponent
 import dev.octoshrimpy.quik.databinding.ThreadDetectedCardRamsBinding
-import dev.octoshrimpy.quik.feature.compose.sessions.HellobankSessionFixture
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionThreadScreenshotAdapter
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
 import dev.octoshrimpy.quik.model.ondevice.DetectionEntity
 import dev.octoshrimpy.quik.model.ondevice.Kind
@@ -64,7 +64,7 @@ class ComposeLayoutScreenshotTest {
   companion object {
     private const val SCREEN_W = 1080
     private const val SCREEN_H = 2400
-    val artifactDir: File = File("/opt/cursor/artifacts/0.2.56").apply { mkdirs() }
+    val artifactDir: File = File("/opt/cursor/artifacts/0.2.57").apply { mkdirs() }
 
     private val sampleMessages: List<FakeMessageRow> = listOf(
       FakeMessageRow(incoming = true, "Bonjour, votre solde est disponible."),
@@ -142,6 +142,7 @@ class ComposeLayoutScreenshotTest {
           text = row.text,
         )
       }
+      messageList.addItemDecoration(ThreadSessionAxisLineDecoration(messageList.resources))
       messageList.adapter = SessionThreadScreenshotAdapter(
         messageList.context,
         dev.octoshrimpy.quik.common.util.DateFormatter(messageList.context),
@@ -151,8 +152,13 @@ class ComposeLayoutScreenshotTest {
       messageList.adapter = RamsMessageScreenshotAdapter(rows)
     }
     val lm = messageList.layoutManager as? LinearLayoutManager
-    if (lm != null) {
-      lm.stackFromEnd = !ThreadChrome.SESSIONS_LAYOUT
+    lm?.stackFromEnd = true
+    if (ThreadChrome.SESSIONS_LAYOUT && messageList.adapter != null) {
+      val last = messageList.adapter!!.itemCount - 1
+      if (last >= 0) {
+        messageList.scrollToPosition(last)
+        lm?.scrollToPositionWithOffset(last, 0)
+      }
     }
   }
 

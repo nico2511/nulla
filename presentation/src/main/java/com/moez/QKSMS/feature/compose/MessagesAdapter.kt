@@ -537,7 +537,7 @@ class MessagesAdapter @Inject constructor(
         }
 
         // Bind the message status
-        bindStatus(status, meters, isMsgTextTruncated, message, next, speaker)
+        bindStatus(status, meters, isMsgTextTruncated, message, next, speaker, sessionChrome != null)
 
         // Bind the timestamp
         val subscription = subs.find { it.subscriptionId == message.subId }
@@ -803,8 +803,15 @@ class MessagesAdapter @Inject constructor(
         bodyTextTruncated: Boolean,
         message: Message,
         next: Message?,
-        speaker: Int
+        speaker: Int,
+        sessionMode: Boolean = false,
     ) {
+        if (sessionMode) {
+            meters.forEach { it.setVisible(false) }
+            val show = message.isSending() || message.isFailedMessage()
+            statusView.setVisible(show)
+            if (!show) return
+        }
         val quiet = context.resolveThemeColor(android.R.attr.textColorTertiary)
         val ramsMeta = context.getColorCompat(R.color.ramsTextMeta)
         val failed = context.resolveThemeColor(R.attr.nullaStatusFailed)

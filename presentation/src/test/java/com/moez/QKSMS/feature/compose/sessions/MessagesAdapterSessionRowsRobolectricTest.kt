@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33], application = android.app.Application::class, manifest = Config.NONE)
@@ -51,9 +52,17 @@ class MessagesAdapterSessionRowsRobolectricTest {
             SessionThreadScreenshotAdapter.VIEW_TYPE_MESSAGE_IN,
         )
         adapter.onBindViewHolder(holder, firstIn)
-        val bubble = holder.itemView.findViewById<View>(R.id.bubble)
-        assertEquals(View.VISIBLE, bubble.visibility)
-        val body = holder.itemView.findViewById<android.widget.TextView>(R.id.body)
-        assertTrue(body.text.toString().contains("solde"))
+        SessionMessageRowLayoutRules.assertBodyReadable(holder.itemView, "solde")
+        SessionMessageRowLayoutRules.assertMetersHidden(holder.itemView)
+        holder.itemView.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        holder.itemView.layout(0, 0, holder.itemView.measuredWidth, holder.itemView.measuredHeight)
+        ShadowLooper.idleMainLooper()
+        SessionMessageRowLayoutRules.assertNodeNotOverTimestamp(
+            holder.itemView,
+            activity.resources.displayMetrics.density,
+        )
     }
 }

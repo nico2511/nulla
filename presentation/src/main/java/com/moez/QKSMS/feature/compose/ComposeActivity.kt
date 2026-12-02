@@ -92,6 +92,7 @@ import dev.octoshrimpy.quik.common.widget.MicInputCloudView
 import dev.octoshrimpy.quik.extensions.mapNotNull
 import dev.octoshrimpy.quik.feature.camerapill.CameraPillActivityDelegate
 import dev.octoshrimpy.quik.feature.compose.editing.ChipsAdapter
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAxisLineDecoration
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionStickyHeaderDecoration
 import dev.octoshrimpy.quik.feature.contacts.ContactsActivity
 import timber.log.Timber
@@ -367,6 +368,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         messageAdapter.emptyView = binding.messagesEmpty
 
         if (ThreadChrome.SESSIONS_LAYOUT) {
+            binding.messageList.addItemDecoration(ThreadSessionAxisLineDecoration(resources))
             binding.messageList.addItemDecoration(
                 ThreadSessionStickyHeaderDecoration(
                     headerLayoutRes = R.layout.thread_list_session_header,
