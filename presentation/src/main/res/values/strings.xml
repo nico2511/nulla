@@ -74,6 +74,8 @@
         <item quantity="other">%1$d sessions in %2$d wk.</item>
     </plurals>
     <string name="compose_memory_label">MEMORY</string>
+    <string name="compose_gallery_label">GALLERY</string>
+    <string name="compose_gallery_thumb_cd">Attachment thumbnail</string>
     <string name="compose_chip_later">Later</string>
     <string name="compose_chip_position">Location</string>
     <string name="compose_chip_agenda">%1$s → Calendar</string>

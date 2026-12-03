@@ -3,7 +3,6 @@
  */
 package dev.octoshrimpy.quik.model.ondevice
 
-import dev.octoshrimpy.quik.model.MaintenantPolicy
 import java.util.Calendar
 import java.util.Locale
 import java.util.regex.Pattern
@@ -128,7 +127,7 @@ object OnDeviceFrenchRules {
     }
 
     private fun extractDigicode(text: String): DetectionEntity? {
-        for (pattern in listOf(DIGICODE, DIGICODE_SHORT)) {
+        for (pattern in listOf(DIGICODE)) {
             val m = pattern.matcher(text)
             if (m.find()) {
                 val code = m.group(1)?.trim().orEmpty()
@@ -148,28 +147,19 @@ object OnDeviceFrenchRules {
     }
 
     private fun extractOtp(text: String): DetectionEntity? {
-        val keywordAlnum = Regex("(?i)(?:code|otp|vérification|verification|connexion|promo)\\s*[:\\-]?\\s*([A-Z0-9]{6,12})\\b")
-            .find(text)
-        if (keywordAlnum != null) {
-            val code = keywordAlnum.groupValues[1]
-            return entity(
-                kind = Kind.OTP,
-                key = "code",
-                display = code,
-                copy = code,
-                showInThread = true,
-                score = 86,
-            )
-        }
-        if (!MaintenantPolicy.containsOtpCode(text)) return null
-        val digits = Regex("\\d{4,8}").findAll(text).map { it.value }.firstOrNull() ?: return null
+        val keywordAlnum = Regex(
+            "(?i)(?:otp|code\\s+de\\s+v[ée]rification|code\\s+verification|" +
+                "code\\s+de\\s+connexion)\\s*[:\\-]?\\s*([A-Z0-9]{4,12})\\b",
+        ).find(text) ?: return null
+        val code = keywordAlnum.groupValues[1]
+        if (code.all { it.isDigit() } && (code.length == 4 && code.toInt() in 1900..2100)) return null
         return entity(
             kind = Kind.OTP,
             key = "code",
-            display = digits,
-            copy = digits,
+            display = code,
+            copy = code,
             showInThread = true,
-            score = 85,
+            score = 86,
         )
     }
 
@@ -201,7 +191,7 @@ object OnDeviceFrenchRules {
         STREET.matcher(text).let { m ->
             if (m.find()) {
                 val addr = m.group(1)?.trim().orEmpty()
-                if (addr.length >= 8) {
+                if (addr.length >= 8 && OnDevicePlaceGuards.hasNavigablePostalAddress(addr)) {
                     return entity(
                         kind = Kind.ADDRESS,
                         key = "adresse",
@@ -241,8 +231,8 @@ object OnDeviceFrenchRules {
             minute = 0
         }
 
-        val hasDateAnchor = hasRdv || hasRelativeDay || hasCalendarToken || (hasWeekday && hasTime)
-        if (!hasDateAnchor) return null
+        val hasDateAnchor = hasRdv || hasRelativeDay || hasCalendarToken
+        if (!hasDateAnchor || !hasTime) return null
 
         val place = extractPlaceForRdv(text)
             .takeUnless { it.isBlank() || OnDevicePlaceGuards.isColloquialPlace(it) }
@@ -341,13 +331,6 @@ object OnDeviceFrenchRules {
                 return linkEntity(m.group(1)?.trimEnd('.', ',', ';', ')').orEmpty())
             }
         }
-        BARE_DOMAIN_URL.matcher(text).let { m ->
-            if (m.find()) {
-                val raw = m.group(1)?.trimEnd('.', ',', ';', ')').orEmpty()
-                if (raw.contains('@')) return null
-                return linkEntity(raw, copyPrefixed = true)
-            }
-        }
         return null
     }
 
@@ -358,6 +341,7 @@ object OnDeviceFrenchRules {
         } else {
             rawUrl
         }
+        if (!OnDeviceLinkGuards.isUserFacingHttpUrl(url)) return null
         val host = runCatching {
             java.net.URI(url).host?.removePrefix("www.").orEmpty()
         }.getOrDefault(rawUrl.substringBefore('/'))
@@ -367,7 +351,7 @@ object OnDeviceFrenchRules {
             display = host.ifBlank { url },
             copy = url,
             link = url,
-            showInThread = false,
+            showInThread = true,
             score = 40,
         )
     }

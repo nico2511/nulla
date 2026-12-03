@@ -127,6 +127,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     @Inject lateinit var navigator: Navigator
     @Inject lateinit var cameraPillDelegate: CameraPillActivityDelegate
     @Inject lateinit var memoryBinder: ConversationMemoryBinder
+    @Inject lateinit var attachmentGalleryBinder: ConversationAttachmentGalleryBinder
     @Inject lateinit var onDeviceDetectionService: dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceDetectionService
     @Inject lateinit var subscriptionManager: SubscriptionManagerCompat
 
@@ -716,30 +717,31 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         val stripBind = ComposeMemoryStripRender.bind(
             strip = binding.conversationMemory,
-            memoryBinder = memoryBinder,
-            detectionService = onDeviceDetectionService,
+            galleryBinder = attachmentGalleryBinder,
             state = state,
+            onGalleryItemClick = { item ->
+                scrollToMessage(item.messageId)
+                item.partId?.let(messagePartClickIntent::onNext)
+            },
         )
-        latestMemoryCapsules = stripBind.capsules
-        val showMemoryStrip =
-            dev.octoshrimpy.quik.model.ConversationMemoryStripVisibility.shouldShowStrip(stripBind.capsules)
+        latestMemoryCapsules = emptyList()
         ComposeMemoryStripChrome.applyMessageListTop(
             content = binding.contentView,
-            showMemoryStrip = showMemoryStrip,
+            showMemoryStrip = stripBind.show,
             showSendAsGroupBar = binding.sendAsGroup.isVisible,
         )
         dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics.logBind(
             threadId = state.threadId,
-            capsuleCount = stripBind.capsules.size,
+            capsuleCount = stripBind.galleryItems.size,
             show = stripBind.show,
             bindFailed = stripBind.bindFailed,
         )
-        if (BuildConfig.DEBUG && stripBind.capsules.isNotEmpty() && !binding.conversationMemory.root.isVisible) {
+        if (BuildConfig.DEBUG && stripBind.galleryItems.isNotEmpty() && !binding.conversationMemory.root.isVisible) {
             Toast.makeText(
                 this,
                 getString(
                     R.string.compose_memory_debug_toast,
-                    stripBind.capsules.size,
+                    stripBind.galleryItems.size,
                     stripBind.bindFailed,
                 ),
                 Toast.LENGTH_SHORT,

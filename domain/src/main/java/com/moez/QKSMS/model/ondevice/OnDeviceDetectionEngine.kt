@@ -22,10 +22,10 @@ object OnDeviceDetectionEngine {
         referenceTimeMillis: Long = System.currentTimeMillis(),
         extraEntities: List<DetectionEntity> = emptyList(),
     ): List<DetectionEntity> {
-        val merged = (OnDeviceFrenchRules.detect(text, referenceTimeMillis) + extraEntities)
+        return (OnDeviceFrenchRules.detect(text, referenceTimeMillis) + extraEntities)
+            .filter { OnDeviceDetectionReliability.keepInMessage(it) }
             .distinctBy { it.kind to it.copyPayload }
             .sortedByDescending { it.score }
-        return merged
     }
 
     fun threadCard(messageId: Long, entities: List<DetectionEntity>): ThreadCard? = runCatching {

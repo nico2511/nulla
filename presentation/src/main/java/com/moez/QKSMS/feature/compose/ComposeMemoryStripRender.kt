@@ -3,24 +3,22 @@
  */
 package dev.octoshrimpy.quik.feature.compose
 
+import android.net.Uri
 import android.view.View
 import androidx.core.view.isVisible
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripDiagnostic
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
-import dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics
-import dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceDetectionService
-import dev.octoshrimpy.quik.feature.compose.ondevice.formatBindFailureStack
-import dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMessageSnapshotFactory
+import dev.octoshrimpy.quik.model.ConversationAttachmentGallery
 import dev.octoshrimpy.quik.model.ConversationMemoryExtractor
-import dev.octoshrimpy.quik.model.ConversationMemoryStripVisibility
-import io.realm.RealmResults
 import dev.octoshrimpy.quik.model.Message
+import io.realm.RealmResults
 
 object ComposeMemoryStripRender {
 
     data class BindResult(
-        val capsules: List<ConversationMemoryExtractor.Capsule>,
+        val capsules: List<ConversationMemoryExtractor.Capsule> = emptyList(),
+        val galleryItems: List<ConversationAttachmentGallery.Item> = emptyList(),
         val show: Boolean,
         val bindFailed: Boolean,
         val usedFallback: Boolean,
@@ -30,96 +28,52 @@ object ComposeMemoryStripRender {
 
     fun bind(
         strip: ConversationMemoryStripBinding,
-        memoryBinder: ConversationMemoryBinder,
-        detectionService: OnDeviceDetectionService,
+        galleryBinder: ConversationAttachmentGalleryBinder,
         state: ComposeState,
+        onGalleryItemClick: (ConversationAttachmentGallery.Item) -> Unit,
     ): BindResult {
-        if (!detectionService.enabled() || state.loading) {
-            memoryBinder.bind(strip, emptyList())
-            return BindResult(
-                capsules = emptyList(),
-                show = false,
-                bindFailed = false,
-                usedFallback = false,
-                messageCount = 0,
-                entityCount = 0,
-            )
+        if (state.loading) {
+            ComposeMemoryStripChrome.applyStripGone(strip)
+            return BindResult(show = false, bindFailed = false, usedFallback = false, messageCount = 0, entityCount = 0)
         }
 
         val realmMessages = state.messages?.second
         val loaded = realmMessages is RealmResults<*> && realmMessages.isLoaded && realmMessages.isValid
-        var capsules = state.memoryCapsules
-        var usedFallback = false
-        var entityCount = 0
-        var batchMessageCount = state.memoryCapsules.size
-
-        if (loaded && detectionService.enabled()) {
-            val batch = OnDeviceMessageSnapshotFactory.fromMessages(realmMessages!!)
-            batchMessageCount = batch.messageCount
-            if (capsules.isEmpty() &&
-                !state.editingMode && state.selectedMessages == 0 && state.query.isEmpty()
-            ) {
-                val fromView = detectionService.memoryCapsules(batch.snapshots, batch.imageCount)
-                if (fromView.isNotEmpty()) {
-                    capsules = fromView
-                    usedFallback = true
-                }
-            }
+        val messageList = if (loaded) {
+            (realmMessages as RealmResults<Message>).toList().sortedByDescending { it.date }
+        } else {
+            emptyList()
         }
-        entityCount = capsules.size
-
-        var bindError: Throwable? = null
-        val bindFailed = runCatching {
-            memoryBinder.bind(strip, capsules)
-        }.onFailure { error ->
-            bindError = error
-            if (ConversationMemoryStripVisibility.shouldShowStrip(capsules)) {
-                ComposeMemoryStripChrome.applyStripVisible(strip)
-            } else {
-                ComposeMemoryStripChrome.applyStripGone(strip)
-            }
-        }.isFailure
+        val gallery = ConversationAttachmentGallery.fromMessages(messageList)
+        var bindFailed = false
+        runCatching {
+            galleryBinder.bind(strip, gallery, onGalleryItemClick)
+        }.onFailure { bindFailed = true }
 
         val layout = measureStripLayout(strip)
-        if (bindError != null) {
-            OnDeviceMemoryDiagnostics.logBindFailure(
-                threadId = state.threadId,
-                capsuleCount = capsules.size,
-                throwable = bindError!!,
-                stripHeightPx = layout.heightPx,
-                stripTopPx = layout.topPx,
-                capsuleRowChildCount = layout.childCount,
-            )
-        }
-
-        val messageCount = if (loaded) batchMessageCount else state.memoryCapsules.size
-
         val diag = MemoryStripDiagnostic(
             threadId = state.threadId,
-            messageCount = messageCount,
-            entityCount = entityCount,
-            capsuleCount = capsules.size,
-            detectionEnabled = detectionService.enabled(),
+            messageCount = messageList.size,
+            entityCount = 0,
+            capsuleCount = gallery.size,
+            detectionEnabled = false,
             viewVisible = strip.root.isVisible,
             bindFailed = bindFailed,
-            usedRenderFallback = usedFallback,
+            usedRenderFallback = false,
             stripHeightPx = layout.heightPx,
             stripTopPx = layout.topPx,
             capsuleRowChildCount = layout.childCount,
-            bindExceptionType = bindError?.javaClass?.name,
-            bindExceptionMessage = bindError?.message,
-            bindExceptionStack = bindError?.let { formatBindFailureStack(it) },
         )
         MemoryStripLastDiagnostic.record(diag)
 
-        val show = strip.root.visibility == View.VISIBLE
+        val show = gallery.isNotEmpty() && strip.root.isVisible
         return BindResult(
-            capsules = capsules,
+            galleryItems = gallery,
             show = show,
             bindFailed = bindFailed,
-            usedFallback = usedFallback,
-            messageCount = messageCount,
-            entityCount = entityCount,
+            usedFallback = false,
+            messageCount = messageList.size,
+            entityCount = 0,
         )
     }
 

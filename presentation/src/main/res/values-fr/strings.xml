@@ -519,6 +519,8 @@
         <item quantity="other">%1$d séances en %2$d sem.</item>
     </plurals>
     <string name="compose_memory_label">MÉMOIRE</string>
+    <string name="compose_gallery_label">GALERIE</string>
+    <string name="compose_gallery_thumb_cd">Vignette pièce jointe</string>
     <string name="compose_chip_later">Plus tard</string>
     <string name="compose_chip_position">Position</string>
     <string name="compose_chip_agenda">%1$s → Agenda</string>
