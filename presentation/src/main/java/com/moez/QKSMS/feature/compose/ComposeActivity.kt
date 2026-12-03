@@ -133,8 +133,10 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
     private lateinit var binding: ComposeActivityBinding
     private lateinit var threadScrollCoordinator: ComposeThreadScrollCoordinator
+    private val galleryStripCoordinator = ConversationGalleryStripCoordinator()
+    private var renderState: ComposeState? = null
     private var pendingLocationInsert = false
-    private var latestMemoryCapsules: List<ConversationMemoryExtractor.Capsule> = emptyList()
+    private var rendezVousFromDetection: ConversationMemoryExtractor.Capsule? = null
 
     companion object {
         private const val REQUEST_LOCATION = 9107
@@ -354,6 +356,10 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.ramsVoiceRecordStrip,
             binding.composeContextChips.root,
         )
+        galleryStripCoordinator.onResultsChanged = results@{ results ->
+            val state = renderState ?: return@results
+            applyAttachmentGalleryStrip(state, results)
+        }
         voiceRecordTouch = ComposeVoiceRecordTouch(
             send = binding.send,
             cancelHint = binding.ramsVoiceRecordCancel,
@@ -583,6 +589,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     }
 
     override fun onDestroy() {
+        galleryStripCoordinator.detach()
         super.onDestroy()
 
         // stop any playing audio
@@ -715,39 +722,6 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
 
         binding.loading.setVisible(state.loading)
 
-        val stripBind = ComposeMemoryStripRender.bind(
-            strip = binding.conversationMemory,
-            galleryBinder = attachmentGalleryBinder,
-            state = state,
-            onGalleryItemClick = { item ->
-                scrollToMessage(item.messageId)
-                item.partId?.let(messagePartClickIntent::onNext)
-            },
-        )
-        latestMemoryCapsules = emptyList()
-        ComposeMemoryStripChrome.applyMessageListTop(
-            content = binding.contentView,
-            showMemoryStrip = stripBind.show,
-            showSendAsGroupBar = binding.sendAsGroup.isVisible,
-        )
-        dev.octoshrimpy.quik.feature.compose.ondevice.OnDeviceMemoryDiagnostics.logBind(
-            threadId = state.threadId,
-            capsuleCount = stripBind.galleryItems.size,
-            show = stripBind.show,
-            bindFailed = stripBind.bindFailed,
-        )
-        if (BuildConfig.DEBUG && stripBind.galleryItems.isNotEmpty() && !binding.conversationMemory.root.isVisible) {
-            Toast.makeText(
-                this,
-                getString(
-                    R.string.compose_memory_debug_toast,
-                    stripBind.galleryItems.size,
-                    stripBind.bindFailed,
-                ),
-                Toast.LENGTH_SHORT,
-            ).show()
-        }
-
         val showComposeShortcuts = !state.editingMode && state.validRecipientNumbers != 0 && state.selectedMessages == 0
         val composeChips = binding.composeContextChips
         composeChips.root.setVisible(showComposeShortcuts)
@@ -783,6 +757,12 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         val messagesLoaded = state.messages?.second?.isLoaded == true
         if (messagesLoaded) {
             messageAdapter.refreshSessionLayout()
+        }
+        renderState = state
+        galleryStripCoordinator.attach(state.messages?.second)
+        applyAttachmentGalleryStrip(state, state.messages?.second)
+        rendezVousFromDetection = state.memoryCapsules.firstOrNull {
+            it.kind == ConversationMemoryExtractor.Kind.RENDEZ_VOUS
         }
         if (::threadScrollCoordinator.isInitialized) {
             threadScrollCoordinator.onThreadMessages(
@@ -1265,10 +1245,29 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     }
 
     private fun openAgendaFromMemory() {
-        val rendezVous = latestMemoryCapsules.firstOrNull {
-            it.kind == ConversationMemoryExtractor.Kind.RENDEZ_VOUS
-        } ?: return
+        val rendezVous = rendezVousFromDetection ?: return
         memoryBinder.openCalendarFor(rendezVous)
+    }
+
+    private fun applyAttachmentGalleryStrip(
+        state: ComposeState,
+        results: io.realm.RealmResults<dev.octoshrimpy.quik.model.Message>?,
+    ) {
+        val stripBind = ConversationAttachmentGalleryStrip.bindFromResults(
+            strip = binding.conversationMemory,
+            galleryBinder = attachmentGalleryBinder,
+            threadId = state.threadId,
+            results = results,
+            loading = state.loading,
+        ) { item ->
+            scrollToMessage(item.messageId)
+            item.partId?.let(messagePartClickIntent::onNext)
+        }
+        ComposeMemoryStripChrome.applyMessageListTop(
+            content = binding.contentView,
+            showMemoryStrip = stripBind.show,
+            showSendAsGroupBar = binding.sendAsGroup.isVisible,
+        )
     }
 
     override fun onRequestPermissionsResult(

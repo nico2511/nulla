@@ -76,13 +76,12 @@ class ComposeThreadScrollCoordinator(
         }
         if (pendingOpenScroll && messagesLoaded && itemCount > 0) {
             pendingOpenScroll = false
-            ComposeThreadShortStackPolicy.apply(list, itemCount)
-            if (ComposeThreadShortStackPolicy.SHORT_THREAD_ITEM_THRESHOLD < itemCount) {
-                scrollToBottom(smooth = false)
-                list.post { scrollToBottom(smooth = false) }
-            } else {
-                list.post { ComposeThreadShortStackPolicy.apply(list, itemCount) }
+            val lm = list.layoutManager as? LinearLayoutManager
+            if (lm != null && !lm.stackFromEnd) {
+                lm.stackFromEnd = true
             }
+            scrollToBottom(smooth = false)
+            list.post { scrollToBottom(smooth = false) }
         }
     }
 

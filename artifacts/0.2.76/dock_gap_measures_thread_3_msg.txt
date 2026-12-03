@@ -1,0 +1,8 @@
+scenario=thread_3_msg
+itemCount=5
+stackFromEnd=true
+content_bottom=1152px list_bottom=2463px dock_top=2463px
+internal_gap_below_content=1311px
+last_content_bottom_to_dock_top=1311px
+expected_extra_gap≈21px
+messageList.paddingBottom=165px

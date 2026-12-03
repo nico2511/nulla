@@ -30,25 +30,23 @@ object OnDeviceMemoryDiagnostics {
         NullaCrashReporter.recordHandled("memory_strip", line, error)
     }
 
-    fun logBind(threadId: Long, capsuleCount: Int, show: Boolean, bindFailed: Boolean) {
-        val line = "bind thread=$threadId capsules=$capsuleCount show=$show bindFailed=$bindFailed"
+    fun logGalleryBind(threadId: Long, itemCount: Int, show: Boolean, bindFailed: Boolean) {
+        val line = "gallery_bind thread=$threadId items=$itemCount show=$show bindFailed=$bindFailed"
         Timber.tag(TAG).i(line)
     }
 
-    fun logBindFailure(
+    fun logGalleryBindFailure(
         threadId: Long,
-        capsuleCount: Int,
+        itemCount: Int,
         throwable: Throwable,
-        stripHeightPx: Int,
-        stripTopPx: Int,
         capsuleRowChildCount: Int,
     ) {
         val line = buildString {
-            append("bind_fail thread=$threadId capsules=$capsuleCount ")
-            append("height=$stripHeightPx y=$stripTopPx children=$capsuleRowChildCount ")
+            append("gallery_bind_fail thread=$threadId items=$itemCount ")
+            append("children=$capsuleRowChildCount ")
             append("${throwable.javaClass.name}: ${throwable.message}")
         }
         Timber.tag(TAG).w(throwable, line)
-        NullaCrashReporter.recordHandled("memory_strip_bind", line, throwable)
+        NullaCrashReporter.recordHandled("gallery_strip_bind", line, throwable)
     }
 }

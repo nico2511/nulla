@@ -79,7 +79,7 @@ class Compose075AcceptanceScreenshotTest {
             CamilleRouxSessionFixture.messagesNoMemoryStrip(),
             nowMillis = CamilleRouxSessionFixture.captureNowMillisNoMemoryStrip(),
         )
-        captureThread(root, shortAdapter, "compose_short_thread_top.png", "short_thread")
+        captureThread(root, shortAdapter, "compose_short_thread_top.png", "short_thread", stackFromEnd = true)
         val shortGap = gapStripToFirstHeader(root)
         assertTrue("fil court sans grand vide (${shortGap}px)", shortGap in 0..48)
 
@@ -137,15 +137,10 @@ class Compose075AcceptanceScreenshotTest {
     ) {
         val list = root.findViewById<RecyclerView>(R.id.messageList)
         val lm = LinearLayoutManager(root.context)
-        lm.stackFromEnd = stackFromEnd
+        lm.stackFromEnd = true
         list.layoutManager = lm
         list.adapter = adapter
-        ComposeThreadShortStackPolicy.apply(list, adapter.itemCount)
-        if (stackFromEnd) {
-            list.scrollToPosition(adapter.itemCount - 1)
-        } else {
-            lm.scrollToPositionWithOffset(0, 0)
-        }
+        lm.scrollToPositionWithOffset((adapter.itemCount - 1).coerceAtLeast(0), 0)
         layoutFull(root)
         val strip = root.findViewById<View>(R.id.conversationMemory)
         val gap = gapStripToFirstHeader(root)

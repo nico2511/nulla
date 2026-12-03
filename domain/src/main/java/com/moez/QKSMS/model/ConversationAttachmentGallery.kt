@@ -4,6 +4,7 @@
 package dev.octoshrimpy.quik.model
 
 import com.google.android.mms.ContentType
+import io.realm.RealmResults
 
 /**
  * Vignettes PJ du fil (bandeau galerie), plus récentes en premier (à gauche).
@@ -11,7 +12,7 @@ import com.google.android.mms.ContentType
 object ConversationAttachmentGallery {
 
     private val SMIL_TYPES = setOf("application/smil", "application/smil+xml")
-    private val TEXT_TYPES = setOf("text/plain", "text/html")
+    private val TEXT_TYPES = setOf(ContentType.TEXT_PLAIN.lowercase())
     private val IMAGE_EXT = Regex("(?i)\\.(jpe?g|png|gif|webp|heic|bmp)$")
 
     private fun isTextPart(part: MmsPart): Boolean =
@@ -20,20 +21,13 @@ object ConversationAttachmentGallery {
     private fun isSmilPart(part: MmsPart): Boolean =
         part.type.lowercase() in SMIL_TYPES
 
-    private fun isMediaPart(part: MmsPart, message: Message): Boolean {
-        val mime = part.type.lowercase()
-        if (isSmilPart(part) || isTextPart(part)) return false
-        if (mime.isNotBlank()) {
-            return ContentType.isImageType(mime) ||
-                ContentType.isVideoType(mime) ||
-                ContentType.isAudioType(mime) ||
-                mime == "text/vcard" || mime == "text/x-vcard"
-        }
-        val name = part.name.orEmpty()
-        if (IMAGE_EXT.containsMatchIn(name)) return true
-        return message.attachmentType == Message.AttachmentType.IMAGE ||
-            message.attachmentType == Message.AttachmentType.VIDEO
-    }
+    /**
+     * Même filtre que [dev.octoshrimpy.quik.feature.compose.part.PartsAdapter] :
+     * toutes les parts sauf SMIL et text/plain.
+     */
+    private fun isAttachablePart(part: MmsPart): Boolean =
+        !isSmilPart(part) && !isTextPart(part)
+
 
     enum class ThumbKind { IMAGE, VIDEO, AUDIO, VCARD, FILE }
 
@@ -47,17 +41,64 @@ object ConversationAttachmentGallery {
         val partName: String? = null,
     )
 
-    fun fromMessages(messagesNewestFirst: List<Message>): List<Item> {
+    /**
+     * Indexe depuis la même collection Realm que le fil (ordre croissant [date] du dépôt).
+     */
+    fun fromThreadRealmResults(results: RealmResults<Message>, threadId: Long = 0L): List<Item> {
+        if (!results.isValid) return emptyList()
+        val mmsMessages = ArrayList<Message>(results.size)
+        for (i in 0 until results.size) {
+            val message = results[i] ?: continue
+            if (!message.isValid || !message.isMms()) continue
+            mmsMessages.add(message)
+        }
+        return fromMessages(mmsMessages.sortedByDescending { it.date }, threadId = threadId)
+    }
+
+    fun fromMessages(messagesNewestFirst: List<Message>, threadId: Long = 0L): List<Item> {
         val out = mutableListOf<Item>()
+        var mmsCount = 0
+        var attachablePartCount = 0
         for (message in messagesNewestFirst) {
             if (!message.isMms()) continue
+            mmsCount++
             message.parts
-                .filter { part -> isMediaPart(part, message) }
+                .filter { part -> isAttachablePart(part) }
                 .forEach { part ->
+                    attachablePartCount++
                     out += partToItem(message, part)
                 }
         }
+        GalleryIndexLog.line(
+            messageCount = messagesNewestFirst.size,
+            mmsCount = mmsCount,
+            attachablePartCount = attachablePartCount,
+            itemCount = out.size,
+            threadId = threadId.takeIf { it > 0 },
+        )
         return out.sortedByDescending { it.dateMillis }.distinctBy { it.messageId to (it.partId ?: 0L) }
+    }
+
+    /** Comptage logcat (Timber) — pas d’UI. */
+    object GalleryIndexLog {
+        const val TAG = "NullaGallery"
+
+        fun line(
+            messageCount: Int,
+            mmsCount: Int,
+            attachablePartCount: Int,
+            itemCount: Int,
+            loaded: Boolean? = null,
+            threadId: Long? = null,
+        ) {
+            val extra = buildString {
+                threadId?.let { append(" thread=$it") }
+                loaded?.let { append(" loaded=$it") }
+            }
+            timber.log.Timber.tag(TAG).i(
+                "gallery_index messages=$messageCount mms=$mmsCount attachParts=$attachablePartCount items=$itemCount$extra",
+            )
+        }
     }
 
     private fun partToItem(message: Message, part: MmsPart): Item {

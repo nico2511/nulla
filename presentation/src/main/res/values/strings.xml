@@ -280,7 +280,6 @@
     <string name="compose_sim_cd">%s selected, change SIM card</string>
     <string name="compose_send_cd">Send message</string>
     <string name="compose_jump_bottom_cd">Scroll to latest message</string>
-    <string name="compose_memory_debug_toast">Memory: %1$d capsules, bindFailed=%2$s</string>
     <string name="about_memory_diagnostic_title">Memory diagnostic</string>
     <string name="about_memory_diagnostic_summary">Last opened thread (debug)</string>
     <string name="about_memory_diagnostic_empty">Open a conversation first.</string>
