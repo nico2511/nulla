@@ -1,0 +1,4 @@
+density=2.621359
+vignette_attendue=272x193px (104x74dp Rams)
+sortant_part_enfant=273x194px
+entrant_part_enfant=273x194

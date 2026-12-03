@@ -21,6 +21,8 @@ package dev.octoshrimpy.quik.feature.compose.part
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
+import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.base.QkViewHolder
 import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.common.widget.QkContextMenuRecyclerView
@@ -71,12 +73,7 @@ class PartsAdapter @Inject constructor(
         this.message = message
         this.previous = previous
         this.next = next
-        // Get body visibility from appropriate binding based on message type
-        this.bodyVisible = if (message.isMe()) {
-            MessageListItemOutBinding.bind(holder.itemView).body.visibility == View.VISIBLE
-        } else {
-            MessageListItemInBinding.bind(holder.itemView).body.visibility == View.VISIBLE
-        }
+        this.bodyVisible = sessionRowBodyVisible(holder, message)
         this.data = message.parts.filter { !it.isSmil() && !it.isText() }
         this.audioState = audioState
     }
@@ -117,6 +114,18 @@ class PartsAdapter @Inject constructor(
     override fun getItemViewType(position: Int): Int {
         val idx = partBinders.indexOfFirst { it.canBindPart(data[position]) }
         return if (idx >= 0) idx else partBinders.lastIndex
+    }
+
+    private fun sessionRowBodyVisible(holder: QkViewHolder, message: Message): Boolean {
+        if (holder.itemView.findViewById<View>(R.id.sessionRowRoot) == null) {
+            return if (message.isMe()) {
+                MessageListItemOutBinding.bind(holder.itemView).body.visibility == View.VISIBLE
+            } else {
+                MessageListItemInBinding.bind(holder.itemView).body.visibility == View.VISIBLE
+            }
+        }
+        val body = holder.itemView.findViewById<TextView>(R.id.sessionRowBody)
+        return body?.visibility == View.VISIBLE
     }
 
 }
