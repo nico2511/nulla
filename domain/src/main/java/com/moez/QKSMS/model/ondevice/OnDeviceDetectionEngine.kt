@@ -38,6 +38,7 @@ object OnDeviceDetectionEngine {
             Kind.APPOINTMENT -> pick.threadTimeLabel ?: pick.displayValue.substringBefore(" ·").trim()
             Kind.DIGICODE, Kind.OTP -> pick.displayValue
             Kind.ADDRESS -> pick.displayValue.lineSequence().first().take(24)
+            Kind.LINK -> pick.displayValue.take(40)
             else -> pick.displayValue.substringBefore(" ·").trim()
         }
         val title = pick.threadSubtitle ?: pick.displayValue
@@ -49,6 +50,7 @@ object OnDeviceDetectionEngine {
         Kind.ADDRESS,
         Kind.DIGICODE,
         Kind.OTP,
+        Kind.LINK,
     )
 
     fun memoryCapsules(

@@ -1,0 +1,7 @@
+scenario=mid_session
+strip.bottom=362px
+bandTop=362px bandBottom=676px
+header_or_sticky.top=676px
+gap_strip_to_header=314px
+body_lines_between=1
+messageList.paddingTop=105px

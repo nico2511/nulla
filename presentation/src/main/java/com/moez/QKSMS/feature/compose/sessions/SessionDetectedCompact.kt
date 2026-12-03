@@ -10,9 +10,11 @@ import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 
 object SessionDetectedCompact {
 
-    fun bind(host: View, card: ThreadCard, subtitleRes: Int = R.string.thread_detected_on_device) {
+    fun bind(host: View, card: ThreadCard) {
         host.findViewById<TextView>(R.id.sessionDetectedTitle).text = card.timeLabel
-        host.findViewById<TextView>(R.id.sessionDetectedSubtitle).text =
-            host.context.getString(subtitleRes)
+        val subtitle = host.findViewById<TextView>(R.id.sessionDetectedSubtitle)
+        subtitle.text = card.title
+        subtitle.visibility =
+            if (card.title.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
     }
 }

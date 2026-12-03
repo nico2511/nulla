@@ -1,0 +1,9 @@
+rdv_height_avant_avec_label_px=373
+rdv_height_apres_sans_label_px=312
+delta_px=61
+appointment=312px
+address=312px
+digicode=226px
+otp=226px
+link=226px
+legacy_string_absent_sur_carte=true

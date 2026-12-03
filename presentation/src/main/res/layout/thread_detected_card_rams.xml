@@ -16,20 +16,10 @@
     tools:visibility="visible">
 
     <dev.octoshrimpy.quik.common.widget.QkTextView
-        android:id="@+id/detectedLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="@font/space_mono_regular"
-        android:text="@string/thread_detected_on_device"
-        android:textAllCaps="false"
-        android:textColor="@color/ramsTextMeta"
-        android:textSize="10.5sp" />
-
-    <dev.octoshrimpy.quik.common.widget.QkTextView
         android:id="@+id/detectedTime"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="0dp"
         android:fontFamily="@font/space_mono_bold"
         android:textColor="@color/textPrimary"
         android:textSize="22sp"

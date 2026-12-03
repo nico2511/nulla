@@ -29,6 +29,11 @@ class ThreadSessionStickyHeaderDecoration(
         }
         if (headerPos < 0) return
 
+        val anchor = parent.findViewHolderForAdapterPosition(headerPos)?.itemView ?: return
+        val padTop = parent.paddingTop
+
+        if (anchor.top >= padTop) return
+
         val headerView = stickyView ?: LayoutInflater.from(parent.context)
             .inflate(headerLayoutRes, parent, false)
             .also { stickyView = it }
@@ -45,18 +50,19 @@ class ThreadSessionStickyHeaderDecoration(
         headerView.measure(widthSpec, heightSpec)
         headerView.layout(0, 0, headerView.measuredWidth, headerView.measuredHeight)
 
-        val padTop = parent.paddingTop
-        val anchor = parent.findViewHolderForAdapterPosition(headerPos)?.itemView
         var top = padTop
-        if (anchor != null) {
-            top = when {
-                anchor.top > padTop -> anchor.top
-                anchor.bottom < padTop + headerView.measuredHeight ->
-                    (anchor.bottom - headerView.measuredHeight).coerceAtLeast(0)
-                else -> 0
+        var nextHeaderPos = headerPos + 1
+        while (nextHeaderPos < state.itemCount && !isHeaderPosition(nextHeaderPos)) {
+            nextHeaderPos++
+        }
+        if (nextHeaderPos < state.itemCount) {
+            val nextView = parent.findViewHolderForAdapterPosition(nextHeaderPos)?.itemView
+            if (nextView != null) {
+                val pushTop = nextView.top - headerView.measuredHeight
+                if (pushTop < top) {
+                    top = pushTop.coerceAtLeast(0)
+                }
             }
-        } else {
-            top = 0
         }
 
         c.save()

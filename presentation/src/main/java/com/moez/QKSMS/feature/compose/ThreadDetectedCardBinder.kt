@@ -50,7 +50,6 @@ class ThreadDetectedCardBinder @Inject constructor(
         val copyTap = View.OnClickListener { copy(card.entity.copyPayload) }
         slot.detectedTime.setOnClickListener(copyTap)
         slot.detectedSubtitle.setOnClickListener(copyTap)
-        slot.detectedLabel.setOnClickListener(copyTap)
         val actions = OnDeviceDetectionEngine.cardActions(card.entity)
         slot.detectedActions.removeAllViews()
         val inflater = LayoutInflater.from(context)
