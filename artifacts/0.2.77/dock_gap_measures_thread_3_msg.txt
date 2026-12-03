@@ -1,0 +1,21 @@
+scenario=thread_3_msg
+itemCount=5
+stackFromEnd=true
+list_top=168px list_bottom=2463px dock_top=2463px
+content_bottom=2274px
+last_content_bottom_to_dock_top=189px
+messageList.paddingTop=1191px paddingBottom=21px (expected≈21)
+visible_children=5
+adapter_positions:
+  pos=0 type=SESSION_HEADER(2) height_px=105
+  pos=1 type=MSG_IN(5) height_px=244
+  pos=2 type=MSG_OUT(6) height_px=284
+  pos=3 type=MSG_IN(5) height_px=244
+  pos=4 type=MSG_OUT(6) height_px=206
+visible_layout:
+  childIndex=0 adapterPos=0 type=SESSION_HEADER top=1191px bottom=1296px h=105px
+  childIndex=1 adapterPos=1 type=MSG_IN top=1296px bottom=1540px h=244px
+  childIndex=2 adapterPos=2 type=MSG_OUT top=1540px bottom=1824px h=284px
+  childIndex=3 adapterPos=3 type=MSG_IN top=1824px bottom=2068px h=244px
+  childIndex=4 adapterPos=4 type=MSG_OUT top=2068px bottom=2274px h=206px
+relative_bottom_gap=-177px

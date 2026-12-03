@@ -1,0 +1,44 @@
+scenario=thread_20_msg
+itemCount=21
+stackFromEnd=true
+list_top=168px list_bottom=2463px dock_top=2463px
+content_bottom=2274px
+last_content_bottom_to_dock_top=189px
+messageList.paddingTop=0px paddingBottom=21px (expected≈21)
+visible_children=12
+adapter_positions:
+  pos=0 type=SESSION_HEADER(2) height_px=-1
+  pos=1 type=MSG_OUT(6) height_px=-1
+  pos=2 type=MSG_OUT(6) height_px=-1
+  pos=3 type=MSG_IN(5) height_px=-1
+  pos=4 type=MSG_OUT(6) height_px=-1
+  pos=5 type=MSG_OUT(6) height_px=-1
+  pos=6 type=MSG_IN(5) height_px=-1
+  pos=7 type=MSG_OUT(6) height_px=-1
+  pos=8 type=MSG_OUT(6) height_px=-1
+  pos=9 type=MSG_IN(5) height_px=166
+  pos=10 type=MSG_OUT(6) height_px=190
+  pos=11 type=MSG_OUT(6) height_px=147
+  pos=12 type=MSG_IN(5) height_px=166
+  pos=13 type=MSG_OUT(6) height_px=190
+  pos=14 type=MSG_OUT(6) height_px=147
+  pos=15 type=MSG_IN(5) height_px=166
+  pos=16 type=MSG_OUT(6) height_px=190
+  pos=17 type=MSG_OUT(6) height_px=147
+  pos=18 type=MSG_IN(5) height_px=166
+  pos=19 type=MSG_OUT(6) height_px=190
+  pos=20 type=MSG_OUT(6) height_px=415
+visible_layout:
+  childIndex=0 adapterPos=9 type=MSG_IN top=-6px bottom=160px h=166px
+  childIndex=1 adapterPos=10 type=MSG_OUT top=160px bottom=350px h=190px
+  childIndex=2 adapterPos=11 type=MSG_OUT top=350px bottom=497px h=147px
+  childIndex=3 adapterPos=12 type=MSG_IN top=497px bottom=663px h=166px
+  childIndex=4 adapterPos=13 type=MSG_OUT top=663px bottom=853px h=190px
+  childIndex=5 adapterPos=14 type=MSG_OUT top=853px bottom=1000px h=147px
+  childIndex=6 adapterPos=15 type=MSG_IN top=1000px bottom=1166px h=166px
+  childIndex=7 adapterPos=16 type=MSG_OUT top=1166px bottom=1356px h=190px
+  childIndex=8 adapterPos=17 type=MSG_OUT top=1356px bottom=1503px h=147px
+  childIndex=9 adapterPos=18 type=MSG_IN top=1503px bottom=1669px h=166px
+  childIndex=10 adapterPos=19 type=MSG_OUT top=1669px bottom=1859px h=190px
+  childIndex=11 adapterPos=20 type=MSG_OUT top=1859px bottom=2274px h=415px
+relative_bottom_gap=-177px

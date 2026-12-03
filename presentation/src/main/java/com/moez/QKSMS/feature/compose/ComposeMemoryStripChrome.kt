@@ -91,11 +91,12 @@ object ComposeMemoryStripChrome {
         } else {
             content.resources.getDimensionPixelSize(R.dimen.compose_message_list_pad_top)
         }
+        val baseBottom = messageList.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_extra_gap)
         messageList.setPadding(
             messageList.paddingLeft,
             listPadTop,
             messageList.paddingRight,
-            messageList.paddingBottom,
+            baseBottom,
         )
         val memoryStrip = content.findViewById<View>(R.id.conversationMemory)
         if (showMemoryStrip && memoryStrip != null) {
@@ -124,30 +125,21 @@ object ComposeMemoryStripChrome {
         content.findViewById<View>(R.id.conversationMemoryHost)?.visibility = visibility
     }
 
-    /** Scroll interne : réserve la bande du dock sans agrandir le tray (mesure ligne message + envoi). */
+    /**
+     * Écart visuel minimal entre le dernier message et le haut du dock.
+     * La liste est déjà contrainte au-dessus de [R.id.composeInputTray] : pas de grand padding interne.
+     */
     fun applyMessageListDockPadding(messageList: RecyclerView, contentRoot: View) {
-        messageList.clipToPadding = false
-        val send = contentRoot.findViewById<View>(R.id.send) ?: return
-        val message = contentRoot.findViewById<View>(R.id.message)
-        val dockTop = minOf(
-            send.top,
-            message?.top ?: send.top,
-            contentRoot.findViewById<View>(R.id.attach)?.top ?: send.top,
-        )
-        if (dockTop <= 0 || contentRoot.height <= dockTop) {
-            contentRoot.post { applyMessageListDockPadding(messageList, contentRoot) }
-            return
-        }
         val extra = contentRoot.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_extra_gap)
-        val maxPad = contentRoot.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_max_pad)
-        val pad = (contentRoot.height - dockTop + extra).coerceIn(0, maxPad)
-        if (messageList.paddingBottom != pad) {
+        messageList.clipToPadding = true
+        if (messageList.paddingBottom != extra) {
             messageList.setPadding(
                 messageList.paddingLeft,
                 messageList.paddingTop,
                 messageList.paddingRight,
-                pad,
+                extra,
             )
         }
+        ComposeThreadDockSnap.snapToBottom(messageList)
     }
 }

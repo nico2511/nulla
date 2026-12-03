@@ -93,8 +93,7 @@ class ComposeThreadScrollCoordinator(
         if (smooth) {
             list.smoothScrollToPosition(position)
         } else {
-            val lm = list.layoutManager as? LinearLayoutManager ?: return
-            lm.scrollToPositionWithOffset(position, 0)
+            ComposeThreadDockSnap.snapNow(list)
         }
         userPinnedToBottom = true
         showNewWhileAway = false

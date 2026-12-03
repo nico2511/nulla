@@ -835,8 +835,8 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.send.visibility = View.VISIBLE
             binding.send.isEnabled = showSend || micSlot
             binding.send.alpha = if (showSend || micSlot) 1f else 0.42f
-            binding.recordAudioMsg.isVisible = false
-            updateSendSlotIcon(micSlot)
+            binding.recordAudioMsg.visibility = View.GONE
+            updateSendSlotIcon(micSlot, animate = false)
             voiceRecordTouch.setMicMode(micSlot)
             binding.send.contentDescription = getString(
                 if (micSlot) R.string.compose_vocal_hold_cd else R.string.compose_send_cd,
@@ -854,7 +854,11 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 if (state.canSend && !state.loading) View.INVISIBLE else View.VISIBLE
         }
         binding.scheduledSend.visibility =
-            if (state.canSend && (state.scheduled != 0L) && !state.loading) View.VISIBLE else View.INVISIBLE
+            if (state.canSend && (state.scheduled != 0L) && !state.loading && !ramsReplyDock) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
 
         val reply = state.reply
         binding.quoteBar.setVisible(reply != null && !state.loading && state.validRecipientNumbers != 0)
@@ -934,22 +938,25 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         }
     }
 
-    private fun updateSendSlotIcon(mic: Boolean) {
+    private fun updateSendSlotIcon(mic: Boolean, animate: Boolean = true) {
         if (lastSendSlotMic == mic) return
         val icon = if (mic) R.drawable.rams_ic_mic_stroke else R.drawable.ic_send_black_24dp
         val ink = resolveThemeColor(R.attr.nullaBubbleOutgoingText)
-        if (lastSendSlotMic == null) {
+        val apply = {
             binding.send.setImageResource(icon)
             binding.send.setTint(ink)
+            binding.send.alpha = 1f
             lastSendSlotMic = mic
+        }
+        if (lastSendSlotMic == null || !animate) {
+            apply()
             return
         }
+        binding.send.animate().cancel()
         binding.send.animate().alpha(0f).setDuration(90).withEndAction {
-            binding.send.setImageResource(icon)
-            binding.send.setTint(ink)
+            apply()
             binding.send.animate().alpha(1f).setDuration(90).start()
         }.start()
-        lastSendSlotMic = mic
     }
 
     override fun clearSelection() = messageAdapter.clearSelection()

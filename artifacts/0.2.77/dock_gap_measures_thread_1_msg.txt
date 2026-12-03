@@ -1,0 +1,15 @@
+scenario=thread_1_msg
+itemCount=2
+stackFromEnd=true
+list_top=168px list_bottom=2463px dock_top=2463px
+content_bottom=2274px
+last_content_bottom_to_dock_top=189px
+messageList.paddingTop=1765px paddingBottom=21px (expected≈21)
+visible_children=2
+adapter_positions:
+  pos=0 type=SESSION_HEADER(2) height_px=105
+  pos=1 type=MSG_OUT(6) height_px=404
+visible_layout:
+  childIndex=0 adapterPos=0 type=SESSION_HEADER top=1765px bottom=1870px h=105px
+  childIndex=1 adapterPos=1 type=MSG_OUT top=1870px bottom=2274px h=404px
+relative_bottom_gap=-177px
