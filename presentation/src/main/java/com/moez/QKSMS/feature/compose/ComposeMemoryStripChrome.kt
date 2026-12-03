@@ -131,15 +131,18 @@ object ComposeMemoryStripChrome {
      */
     fun applyMessageListDockPadding(messageList: RecyclerView, contentRoot: View) {
         val extra = contentRoot.resources.getDimensionPixelSize(R.dimen.compose_dock_scroll_extra_gap)
-        messageList.clipToPadding = true
-        if (messageList.paddingBottom != extra) {
-            messageList.setPadding(
-                messageList.paddingLeft,
-                messageList.paddingTop,
-                messageList.paddingRight,
-                extra,
-            )
+        val baseTop = if (ThreadChrome.SESSIONS_LAYOUT) {
+            contentRoot.resources.getDimensionPixelSize(R.dimen.thread_session_sticky_inset)
+        } else {
+            contentRoot.resources.getDimensionPixelSize(R.dimen.compose_message_list_pad_top)
         }
+        messageList.clipToPadding = true
+        messageList.setPadding(
+            messageList.paddingLeft,
+            baseTop,
+            messageList.paddingRight,
+            extra,
+        )
         ComposeThreadDockSnap.snapToBottom(messageList)
     }
 }

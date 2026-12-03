@@ -1,0 +1,31 @@
+scenario=thread_20_msg
+itemCount=21
+stackFromEnd=true
+list_top=168px list_bottom=2118px dock_top=2118px list_height=1950px
+content_bottom_rel=1929px content_bottom_abs=2097px
+last_content_bottom_to_dock_top=21px
+inner_gap_above_paddingBottom=0px
+messageList.paddingTop=0px paddingBottom=21px (baseTop=0 expectedBottom≈21)
+positions_visibility:
+  pos=0 type=SESSION_HEADER visible=false top=-1px bottom=-1px
+  pos=1 type=MSG_OUT visible=false top=-1px bottom=-1px
+  pos=2 type=MSG_OUT visible=false top=-1px bottom=-1px
+  pos=3 type=MSG_IN visible=false top=-1px bottom=-1px
+  pos=4 type=MSG_OUT visible=false top=-1px bottom=-1px
+  pos=5 type=MSG_OUT visible=false top=-1px bottom=-1px
+  pos=6 type=MSG_IN visible=false top=-1px bottom=-1px
+  pos=7 type=MSG_OUT visible=false top=-1px bottom=-1px
+  pos=8 type=MSG_OUT visible=false top=-1px bottom=-1px
+  pos=9 type=MSG_IN visible=false top=-1px bottom=-1px
+  pos=10 type=MSG_OUT visible=true top=-185px bottom=5px
+  pos=11 type=MSG_OUT visible=true top=5px bottom=152px
+  pos=12 type=MSG_IN visible=true top=152px bottom=318px
+  pos=13 type=MSG_OUT visible=true top=318px bottom=508px
+  pos=14 type=MSG_OUT visible=true top=508px bottom=655px
+  pos=15 type=MSG_IN visible=true top=655px bottom=821px
+  pos=16 type=MSG_OUT visible=true top=821px bottom=1011px
+  pos=17 type=MSG_OUT visible=true top=1011px bottom=1158px
+  pos=18 type=MSG_IN visible=true top=1158px bottom=1324px
+  pos=19 type=MSG_OUT visible=true top=1324px bottom=1514px
+  pos=20 type=MSG_OUT visible=true top=1514px bottom=1929px
+
