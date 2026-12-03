@@ -375,10 +375,21 @@ class ComposeSessionFullScreenshotTest {
 
   private fun bindCamilleMemoryStrip(activity: AppCompatActivity, root: ConstraintLayout) {
     val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
-    val capsules = ConversationMemoryExtractor.fromMessageTexts(
-      CamilleRouxSessionFixture.memoryCapsulesText(),
-    ).take(3)
-    ConversationMemoryBinder(activity).bind(strip, capsules)
+    val items = listOf(
+      dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+        1L, 10L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+        "photo", System.currentTimeMillis(), null,
+      ),
+      dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+        2L, 11L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+        "photo", System.currentTimeMillis() - 60_000, null,
+      ),
+      dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+        3L, 12L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.VCARD,
+        "carte", System.currentTimeMillis() - 120_000, null,
+      ),
+    )
+    ConversationAttachmentGalleryBinder(activity).bind(strip, items) { }
     ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = true, showSendAsGroupBar = false)
   }
 

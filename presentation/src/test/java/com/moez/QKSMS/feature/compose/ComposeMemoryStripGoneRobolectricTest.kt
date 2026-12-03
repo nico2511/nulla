@@ -42,12 +42,12 @@ class ComposeMemoryStripGoneRobolectricTest {
     }
 
     @Test
-    fun emptyCapsules_stripGone_messageListBelowToolbar() {
+    fun emptyGallery_stripGone_messageListBelowToolbar() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.setTheme(R.style.AppTheme)
         val root = LayoutInflater.from(activity).inflate(R.layout.compose_activity, null, false) as ConstraintLayout
         val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
-        ConversationMemoryBinder(activity).bind(strip, emptyList())
+        ConversationAttachmentGalleryBinder(activity).bind(strip, emptyList()) { }
         assertEquals(View.GONE, strip.root.visibility)
         assertEquals(0, strip.memoryCapsuleRow.childCount)
         assertEquals(View.GONE, strip.memoryRule.visibility)
@@ -72,29 +72,39 @@ class ComposeMemoryStripGoneRobolectricTest {
     }
 
     @Test
-    fun withCapsules_stripVisible_hasHeight() {
+    fun withGalleryItems_stripVisible_hasHeight() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.setTheme(R.style.AppTheme)
         val root = LayoutInflater.from(activity).inflate(R.layout.compose_activity, null, false) as ConstraintLayout
         val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
-        val capsules = dev.octoshrimpy.quik.model.ConversationMemoryExtractor.fromMessageTexts(
-            listOf("digicode 4829B", "rdv demain 10h"),
+        val items = listOf(
+            dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+                1L, 10L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+                "photo", System.currentTimeMillis(), null,
+            ),
+            dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+                2L, 20L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.VCARD,
+                "carte", System.currentTimeMillis() - 1, null,
+            ),
         )
-        ConversationMemoryBinder(activity).bind(strip, capsules)
+        ConversationAttachmentGalleryBinder(activity).bind(strip, items) { }
         assertEquals(View.VISIBLE, strip.root.visibility)
         assertTrue(strip.memoryCapsuleRow.childCount > 0)
     }
 
     @Test
-    fun withCapsules_messageListTopAtOrBelowStripBottom() {
+    fun withGalleryItems_messageListTopAtOrBelowStripBottom() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         activity.setTheme(R.style.AppTheme)
         val root = LayoutInflater.from(activity).inflate(R.layout.compose_activity, null, false) as ConstraintLayout
         val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
-        val capsules = dev.octoshrimpy.quik.model.ConversationMemoryExtractor.fromMessageTexts(
-            listOf("digicode 4829B", "rdv demain 10h"),
+        val items = listOf(
+            dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+                1L, 10L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+                "photo", System.currentTimeMillis(), null,
+            ),
         )
-        ConversationMemoryBinder(activity).bind(strip, capsules)
+        ConversationAttachmentGalleryBinder(activity).bind(strip, items) { }
         ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = true, showSendAsGroupBar = false)
         val messageList = root.findViewById<RecyclerView>(R.id.messageList)
         messageList.layoutManager = LinearLayoutManager(activity).apply { stackFromEnd = true }

@@ -1,0 +1,4 @@
+strip.top=173px strip.bottom=362px height=189px
+gallery_child_count=3
+thumb_attendu=136x136px (52dp)
+first_thumb=0x0px cell=136x136px

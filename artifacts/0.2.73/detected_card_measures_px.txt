@@ -1,0 +1,1 @@
+card.measured=960x361px

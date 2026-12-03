@@ -1,0 +1,3 @@
+strip.visibility=8 (GONE=8)
+strip.height=189px measured=189px
+messageList.top=173px toolbar.bottom=173px gap=0px

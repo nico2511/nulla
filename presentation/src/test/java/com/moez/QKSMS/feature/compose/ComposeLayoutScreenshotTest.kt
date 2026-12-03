@@ -262,14 +262,21 @@ class ComposeLayoutScreenshotTest {
 
   private fun bindMemoryStrip(activity: AppCompatActivity, root: ConstraintLayout) {
     val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
-    val capsules = ConversationMemoryExtractor.fromMessageTexts(
-      listOf(
-        "digicode 4829B livraison demain",
-        "code AB12CD34 jusqu'au 30/11 exemple boutique.test",
-        "rdv mardi 14h chez le médecin",
+    val items = listOf(
+      dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+        1L, 10L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+        "photo", System.currentTimeMillis(), null,
       ),
-    ).take(3)
-    ConversationMemoryBinder(activity).bind(strip, capsules)
+      dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+        2L, 11L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.VIDEO,
+        "vidéo", System.currentTimeMillis() - 1, null,
+      ),
+      dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+        3L, 12L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.VCARD,
+        "carte", System.currentTimeMillis() - 2, null,
+      ),
+    )
+    ConversationAttachmentGalleryBinder(activity).bind(strip, items) { }
     strip.root.visibility = View.VISIBLE
     assertEquals(3, strip.memoryCapsuleRow.childCount)
   }

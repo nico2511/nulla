@@ -163,10 +163,21 @@ class ComposeScrollTopOverlapScreenshotTest {
         ComposeMemoryStripChrome.reconnectMessageListAboveDock(root)
 
         val strip = ConversationMemoryStripBinding.bind(root.findViewById(R.id.conversationMemory))
-        val capsules = ConversationMemoryExtractor.fromMessageTexts(
-            CamilleRouxSessionFixture.memoryCapsulesText(),
-        ).take(3)
-        ConversationMemoryBinder(activity).bind(strip, capsules)
+        val galleryItems = listOf(
+            dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+                1L, 10L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+                "photo", System.currentTimeMillis(), null,
+            ),
+            dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+                2L, 11L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.IMAGE,
+                "photo", System.currentTimeMillis() - 1, null,
+            ),
+            dev.octoshrimpy.quik.model.ConversationAttachmentGallery.Item(
+                3L, 12L, dev.octoshrimpy.quik.model.ConversationAttachmentGallery.ThumbKind.VCARD,
+                "carte", System.currentTimeMillis() - 2, null,
+            ),
+        )
+        ConversationAttachmentGalleryBinder(activity).bind(strip, galleryItems) { }
         ComposeMemoryStripChrome.applyMessageListTop(root, showMemoryStrip = true, showSendAsGroupBar = false)
 
         val messageList = root.findViewById<RecyclerView>(R.id.messageList)
