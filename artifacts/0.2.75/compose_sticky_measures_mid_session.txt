@@ -1,0 +1,9 @@
+scenario=mid_session
+strip.bottom=362px
+header_text.top=676px
+gap_strip_to_header=314px
+header_titles_in_band=0
+body_lines_between=2
+messageList.paddingTop=0px
+crop_h=1447px crop_w=1080px
+dark_pixels_sticky_zone=6165

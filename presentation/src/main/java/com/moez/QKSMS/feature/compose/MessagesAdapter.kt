@@ -656,10 +656,19 @@ class MessagesAdapter @Inject constructor(
 
         val spanString = SpannableStringBuilder(displayText)
 
-        when (prefs.messageLinkHandling.get()) {
+        val askBeforeOpen = prefs.messageLinkHandling.get() == Preferences.MESSAGE_LINK_HANDLING_ASK
+        if (ThreadChrome.SESSIONS_LAYOUT) {
+            body.autoLinkMask = 0
+            MessageBodyLinkBinder.bind(
+                body,
+                message.id,
+                spanString,
+                accent,
+                if (askBeforeOpen) ({ uri -> messageLinkClicks.onNext(uri) }) else null,
+            )
+        } else when (prefs.messageLinkHandling.get()) {
             Preferences.MESSAGE_LINK_HANDLING_BLOCK -> body.autoLinkMask = 0
             Preferences.MESSAGE_LINK_HANDLING_ASK -> {
-                //  manually handle link clicks if user has set to ask before opening links
                 body.apply {
                     isClickable = false
                     linksClickable = false
@@ -674,7 +683,6 @@ class MessagesAdapter @Inject constructor(
                             val start = getSpanStart(span)
                             val end = getSpanEnd(span)
                             if (start < 0 || end > length || start >= end) continue
-                            // set handler for when user touches a link into new span
                             setSpan(
                                 object : ClickableSpan() {
                                     override fun onClick(widget: View) {
@@ -694,7 +702,9 @@ class MessagesAdapter @Inject constructor(
         }
 
         body.apply {
-            text = spanString
+            if (!ThreadChrome.SESSIONS_LAYOUT) {
+                text = spanString
+            }
             setVisible(if (quoted != null) spanString.isNotBlank() else message.isSms() || spanString.isNotBlank())
             minHeight = if (quoted != null) 0 else 36.dpToPx(context)
             if (!emojiOnly) {
@@ -1073,7 +1083,6 @@ class MessagesAdapter @Inject constructor(
             null
         }
 
-        SessionMessageRowBinder.bindChromeShell(itemView, sessionChrome, isOutgoing)
         val authorLabel = if (message.isMe()) {
             context.getString(R.string.thread_author_you)
         } else {
@@ -1081,8 +1090,6 @@ class MessagesAdapter @Inject constructor(
                 ?: conversation?.getTitle()
                 ?: message.address
         }
-        SessionMessageRowBinder.bindAuthorLabel(itemView, authorLabel, sessionChrome.showAuthorLabel)
-
         val subject = message.getCleansedSubject()
         val rawBody = message.getText(false)
         val quoted = QuoteText.parse(rawBody)
@@ -1105,9 +1112,28 @@ class MessagesAdapter @Inject constructor(
             }
         }
 
+        val hasVisibleBody =
+            if (quoted != null) displayText.isNotBlank() else message.isSms() || displayText.isNotBlank()
+        val hasMmsPartsEarly = message.parts.any { !it.isSmil() && !it.isText() }
+        val attachmentOnlyOutgoing = isOutgoing && !hasVisibleBody && hasMmsPartsEarly && quoted == null
+        SessionMessageRowBinder.bindChromeShell(
+            itemView,
+            sessionChrome,
+            isOutgoing,
+            outgoingPaper = !attachmentOnlyOutgoing,
+        )
+        SessionMessageRowBinder.bindAuthorLabel(itemView, authorLabel, sessionChrome.showAuthorLabel)
+
         val body = itemView.findViewById<TextView>(R.id.sessionRowBody)
         SessionMessageRowBinder.styleBody(body, isOutgoing)
-        body.text = displayText
+        val askBeforeOpenLinks = prefs.messageLinkHandling.get() == Preferences.MESSAGE_LINK_HANDLING_ASK
+        MessageBodyLinkBinder.bind(
+            body,
+            message.id,
+            displayText,
+            accent,
+            if (askBeforeOpenLinks) ({ uri -> messageLinkClicks.onNext(uri) }) else null,
+        )
         body.setVisible(
             if (quoted != null) displayText.isNotBlank() else message.isSms() || displayText.isNotBlank(),
         )

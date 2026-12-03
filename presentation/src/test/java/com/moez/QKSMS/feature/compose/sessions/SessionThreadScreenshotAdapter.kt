@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
+import dev.octoshrimpy.quik.feature.compose.MessageBodyLinkBinder
 import dev.octoshrimpy.quik.feature.compose.ThreadChrome
 import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 
@@ -139,7 +140,8 @@ class SessionThreadScreenshotAdapter(
         if (fake.inlineCode != null) {
             ThreadSessionMessageStyle.applyInlineCodeToken(body, fake.text, fake.inlineCode)
         } else {
-            body.text = fake.text
+            val accent = context.getColor(R.color.tools_theme)
+            MessageBodyLinkBinder.bind(body, fake.id, fake.text, accent, null)
         }
         body.setVisible(fake.text.isNotBlank() || fake.inlineCode != null)
 

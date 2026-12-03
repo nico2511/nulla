@@ -1,0 +1,5 @@
+scenario=short_thread
+stackFromEnd=false itemCount=5
+strip.bottom=357px
+gap_strip_to_first_header=17px
+messageList.paddingTop=0px

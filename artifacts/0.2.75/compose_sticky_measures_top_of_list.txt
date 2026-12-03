@@ -1,0 +1,8 @@
+scenario=top_of_list
+strip.bottom=362px
+header_text.top=379px
+gap_strip_to_header=17px
+header_titles_in_band=1
+body_lines_between=0
+messageList.paddingTop=0px
+crop_h=1447px crop_w=1080px

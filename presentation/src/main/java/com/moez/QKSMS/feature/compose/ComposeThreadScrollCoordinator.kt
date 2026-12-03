@@ -76,8 +76,13 @@ class ComposeThreadScrollCoordinator(
         }
         if (pendingOpenScroll && messagesLoaded && itemCount > 0) {
             pendingOpenScroll = false
-            scrollToBottom(smooth = false)
-            list.post { scrollToBottom(smooth = false) }
+            ComposeThreadShortStackPolicy.apply(list, itemCount)
+            if (ComposeThreadShortStackPolicy.SHORT_THREAD_ITEM_THRESHOLD < itemCount) {
+                scrollToBottom(smooth = false)
+                list.post { scrollToBottom(smooth = false) }
+            } else {
+                list.post { ComposeThreadShortStackPolicy.apply(list, itemCount) }
+            }
         }
     }
 

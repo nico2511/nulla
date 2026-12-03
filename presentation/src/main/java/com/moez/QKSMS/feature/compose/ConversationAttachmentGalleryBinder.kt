@@ -12,6 +12,7 @@ import androidx.core.view.isVisible
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
+import com.moez.QKSMS.contentproviders.MmsPartProvider
 import dev.octoshrimpy.quik.model.ConversationAttachmentGallery
 import android.net.Uri
 import dev.octoshrimpy.quik.util.GlideApp
@@ -35,6 +36,8 @@ class ConversationAttachmentGalleryBinder @Inject constructor(
         strip.memoryRule.setVisible(true)
         strip.memoryCapsuleRow.removeAllViews()
         val inflater = LayoutInflater.from(context)
+        val partUriResolver = MmsPartProvider()
+        var added = 0
         for (item in items) {
             val cell = inflater.inflate(R.layout.conversation_attachment_gallery_item, strip.memoryCapsuleRow, false)
             val thumb = cell.findViewById<ImageView>(R.id.galleryThumb)
@@ -47,8 +50,15 @@ class ConversationAttachmentGalleryBinder @Inject constructor(
                     fileLabel.isVisible = false
                     thumb.isVisible = true
                     icon.isVisible = item.kind == ConversationAttachmentGallery.ThumbKind.VIDEO
-                    item.thumbUri?.let { raw ->
-                        GlideApp.with(context).load(Uri.parse(raw)).centerCrop().into(thumb)
+                    val loadUri = item.partId?.takeIf { it > 0L }?.let { partId ->
+                        partUriResolver.getUriForMmsPartId(
+                            context,
+                            partId,
+                            item.partName ?: "maquette.jpg",
+                        )
+                    } ?: item.thumbUri?.let(Uri::parse)
+                    if (loadUri != null) {
+                        GlideApp.with(context).load(loadUri).centerCrop().into(thumb)
                     }
                 }
                 else -> {
@@ -60,6 +70,10 @@ class ConversationAttachmentGalleryBinder @Inject constructor(
             }
             cell.setOnClickListener { onItemClick(item) }
             strip.memoryCapsuleRow.addView(cell)
+            added++
+        }
+        if (added == 0) {
+            ComposeMemoryStripChrome.applyStripGone(strip)
         }
     }
 }

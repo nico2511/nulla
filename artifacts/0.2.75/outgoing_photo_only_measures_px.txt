@@ -1,0 +1,1 @@
+content_column_h=59px attach_top=75px col_bg_absent=true

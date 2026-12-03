@@ -40,7 +40,11 @@ object ComposeMemoryStripRender {
         val realmMessages = state.messages?.second
         val loaded = realmMessages is RealmResults<*> && realmMessages.isLoaded && realmMessages.isValid
         val messageList = if (loaded) {
-            (realmMessages as RealmResults<Message>).toList().sortedByDescending { it.date }
+            buildList {
+                for (message in realmMessages as RealmResults<Message>) {
+                    if (message.isValid) add(message)
+                }
+            }.sortedByDescending { it.date }
         } else {
             emptyList()
         }
@@ -66,7 +70,9 @@ object ComposeMemoryStripRender {
         )
         MemoryStripLastDiagnostic.record(diag)
 
-        val show = gallery.isNotEmpty() && strip.root.isVisible
+        val show = gallery.isNotEmpty() &&
+            strip.root.isVisible &&
+            strip.memoryCapsuleRow.childCount > 0
         return BindResult(
             galleryItems = gallery,
             show = show,

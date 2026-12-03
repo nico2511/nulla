@@ -29,10 +29,9 @@ class ThreadSessionStickyHeaderDecoration(
         }
         if (headerPos < 0) return
 
-        val anchor = parent.findViewHolderForAdapterPosition(headerPos)?.itemView ?: return
         val padTop = parent.paddingTop
-
-        if (anchor.top >= padTop) return
+        val anchor = parent.findViewHolderForAdapterPosition(headerPos)?.itemView
+        if (anchor != null && anchor.top >= padTop && anchor.bottom > padTop) return
 
         val headerView = stickyView ?: LayoutInflater.from(parent.context)
             .inflate(headerLayoutRes, parent, false)
