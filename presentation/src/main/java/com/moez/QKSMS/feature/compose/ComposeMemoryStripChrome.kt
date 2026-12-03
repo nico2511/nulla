@@ -9,9 +9,14 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
 
 object ComposeMemoryStripChrome {
+
+    /** Désactivé uniquement dans les captures « avant » Robolectric. */
+    @JvmField
+    var threadTopStackFixEnabled: Boolean = true
 
     fun applyStripGone(strip: ConversationMemoryStripBinding) {
         strip.memoryCapsuleRow.removeAllViews()
@@ -71,6 +76,37 @@ object ComposeMemoryStripChrome {
             connect(R.id.sprocket, ConstraintSet.TOP, R.id.messageList, ConstraintSet.TOP, 0)
             applyTo(content)
         }
+        applyThreadTopStack(content, showMemoryStrip)
+    }
+
+    fun applyThreadTopStack(content: ConstraintLayout, showMemoryStrip: Boolean) {
+        val messageList = content.findViewById<RecyclerView>(R.id.messageList) ?: return
+        if (!threadTopStackFixEnabled) {
+            messageList.clipToPadding = false
+            return
+        }
+        messageList.clipToPadding = true
+        val listPadTop = if (ThreadChrome.SESSIONS_LAYOUT) {
+            content.resources.getDimensionPixelSize(R.dimen.thread_session_sticky_inset)
+        } else {
+            content.resources.getDimensionPixelSize(R.dimen.compose_message_list_pad_top)
+        }
+        messageList.setPadding(
+            messageList.paddingLeft,
+            listPadTop,
+            messageList.paddingRight,
+            messageList.paddingBottom,
+        )
+        val memoryStrip = content.findViewById<View>(R.id.conversationMemory)
+        if (showMemoryStrip && memoryStrip != null) {
+            memoryStrip.setBackgroundColor(
+                memoryStrip.context.resolveThemeColor(R.attr.nullaComposePaper),
+            )
+            memoryStrip.elevation =
+                content.resources.getDimension(R.dimen.compose_memory_strip_elevation)
+            content.bringChildToFront(memoryStrip)
+        }
+        content.findViewById<View>(R.id.toolbar)?.let { content.bringChildToFront(it) }
     }
 
     fun syncMemoryStripVisibility(content: View, showMemoryStrip: Boolean) {

@@ -88,7 +88,15 @@ Le caractère **aléatoire** perçu peut venir : (1) RDV relatifs à `System.cur
 
 ## 4. Faux positifs / faux négatifs probables (maquettes)
 
-### Faux positifs (détection ou bandeau)
+### Faux positifs observés (terrain / maquette, avant durcissement option A)
+
+| Observation | Mécanisme probable | Bandeau / fil |
+|---|---|---|
+| **« 2022 »** classé **code** | `extractOtp` : regex mot-clé + alphanum, ou fallback `\d{4,8}` si `MaintenantPolicy.containsOtpCode` — une année seule ne devrait pas matcher ; avec « code » dans le même message, `2022` peut gagner (score 85). | Capsule **code** |
+| **`media.discordapp.net`** (URL PJ) en **lien** | `extractLink` → `BARE_DOMAIN_URL` sans exclure les CDN de pièces jointes. | Capsule **lien** |
+| **« Mardi · 4:30 »** en **rendez-vous** | `extractAppointment` : jour de semaine + heure (`HOUR_COLON`) suffisent sans « rdv » explicite. | Carte fil et bandeau **rendez-vous** ; souvent une simple mention d’heure. |
+
+### Faux positifs probables (maquettes)
 
 | Exemple maquette | Risque |
 |------------------|--------|

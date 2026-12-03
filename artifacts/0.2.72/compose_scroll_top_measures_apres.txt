@@ -1,0 +1,4 @@
+strip.top=173px strip.bottom=341px
+messageList.top=341px gapStripToList=0px
+messageList.paddingTop(sticky)=105px
+lowestBodyTopOnScreen=365px

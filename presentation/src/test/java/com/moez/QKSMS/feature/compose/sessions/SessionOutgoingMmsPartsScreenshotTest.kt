@@ -8,6 +8,10 @@ import android.graphics.Bitmap
 import com.f2prateek.rx.preferences2.RxSharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import dev.octoshrimpy.quik.common.widget.BubbleImageView
 import android.provider.Telephony
 import android.view.LayoutInflater
 import android.view.View
@@ -112,6 +116,9 @@ class SessionOutgoingMmsPartsScreenshotTest {
             caption = "",
         )
 
+        paintMmsThumbnail(incoming, startColor = Color.parseColor("#2E7D6B"), endColor = Color.parseColor("#8FD6C3"))
+        paintMmsThumbnail(outgoing, startColor = Color.parseColor("#C45C26"), endColor = Color.parseColor("#F2B56B"))
+
         stack.addView(incoming)
         stack.addView(outgoing)
 
@@ -144,10 +151,27 @@ class SessionOutgoingMmsPartsScreenshotTest {
 
         val bmp = Bitmap.createBitmap(stack.measuredWidth, stack.measuredHeight, Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { stack.draw(this) }
-        FileOutputStream(File(artifactDir, "conversation_mms_outgoing_incoming.png")).use { out ->
-            bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
+        val png = File(artifactDir, "conversation_mms_outgoing_incoming.png")
+        FileOutputStream(png).use { out -> bmp.compress(Bitmap.CompressFormat.PNG, 100, out) }
+        val repoArtifact = File("/agent/repos/nulla/artifacts/0.2.72/conversation_mms_outgoing_incoming.png")
+        repoArtifact.parentFile?.mkdirs()
+        png.copyTo(repoArtifact, overwrite = true)
         bmp.recycle()
+    }
+
+    private fun paintMmsThumbnail(row: View, startColor: Int, endColor: Int) {
+        val partsRv = row.findViewById<RecyclerView>(R.id.sessionParts)
+        val child = partsRv.getChildAt(0) ?: return
+        val thumb = child.findViewById<BubbleImageView>(R.id.thumbnail) ?: return
+        val w = thumb.measuredWidth.coerceAtLeast((104 * row.resources.displayMetrics.density).toInt())
+        val h = thumb.measuredHeight.coerceAtLeast((74 * row.resources.displayMetrics.density).toInt())
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), startColor, endColor, Shader.TileMode.CLAMP)
+        }
+        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        thumb.setImageBitmap(bmp)
     }
 
     private fun bindMmsRow(

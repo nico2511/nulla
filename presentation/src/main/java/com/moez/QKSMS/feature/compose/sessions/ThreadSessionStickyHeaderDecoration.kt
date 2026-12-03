@@ -45,13 +45,18 @@ class ThreadSessionStickyHeaderDecoration(
         headerView.measure(widthSpec, heightSpec)
         headerView.layout(0, 0, headerView.measuredWidth, headerView.measuredHeight)
 
+        val padTop = parent.paddingTop
         val anchor = parent.findViewHolderForAdapterPosition(headerPos)?.itemView
-        var top = parent.paddingTop
-        if (anchor != null && anchor.top > parent.paddingTop) {
-            top = anchor.top.coerceAtLeast(parent.paddingTop - headerView.measuredHeight)
-        }
-        if (anchor != null && anchor.bottom < parent.paddingTop + headerView.measuredHeight) {
-            top = anchor.bottom - headerView.measuredHeight
+        var top = padTop
+        if (anchor != null) {
+            top = when {
+                anchor.top > padTop -> anchor.top
+                anchor.bottom < padTop + headerView.measuredHeight ->
+                    (anchor.bottom - headerView.measuredHeight).coerceAtLeast(0)
+                else -> 0
+            }
+        } else {
+            top = 0
         }
 
         c.save()
