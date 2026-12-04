@@ -51,6 +51,11 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
 
     override fun onViewCreated() {
         binding.version.summary = BuildConfig.VERSION_NAME
+        binding.version.setOnLongClickListener {
+            val ctx = activity ?: binding.root.context
+            dev.octoshrimpy.quik.feature.camerapill.CameraCutoutDiagnostics.copyFromAbout(ctx)
+            true
+        }
         refreshCrashReportSummary()
         binding.memoryDiagnostic.isVisible = BuildConfig.DEBUG
         val diag = dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.last

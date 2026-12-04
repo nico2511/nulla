@@ -31,6 +31,8 @@ data class CameraCutoutPlacement(
     val contentPaddingHorizontal: Int = 0,
     /** Faux si pas de trou rond unique en haut (encoche, plusieurs rects, absent). */
     val showRing: Boolean = cutout != null,
+    /** Origine des rects cutout (diagnostic). */
+    val cutoutSource: String = "",
 )
 
 object CameraCutoutPlacementCalculator {
@@ -51,6 +53,7 @@ object CameraCutoutPlacementCalculator {
         overlayWidthPx: Int,
         ringMarginPx: Int = RING_MARGIN_PX,
         minTouchPx: Int = PILL_MIN_TOUCH_PX_FALLBACK,
+        cutoutSource: String = "",
     ): CameraCutoutPlacement {
         val cutout = selectPunchHoleCameraCutout(cutoutRects, overlayWidthPx)
 
@@ -62,6 +65,7 @@ object CameraCutoutPlacementCalculator {
                 cutout = null,
                 contentPaddingHorizontal = 0,
                 showRing = false,
+                cutoutSource = cutoutSource,
             )
         }
 
@@ -73,6 +77,7 @@ object CameraCutoutPlacementCalculator {
             cutout = cutout,
             contentPaddingHorizontal = 0,
             showRing = true,
+            cutoutSource = cutoutSource,
         )
     }
 

@@ -71,26 +71,28 @@ class Main090CameraRingScreenshotTest {
         activity.setTheme(R.style.AppTheme)
         EdgeToEdge.enable(activity)
 
-        val content = FrameLayout(activity)
-        activity.setContentView(content)
+        activity.setContentView(FrameLayout(activity))
 
+        val decor = activity.window.decorView as android.view.ViewGroup
         val overlay = CameraPillOverlay(activity).apply {
             layoutParams = FrameLayout.LayoutParams(W, H)
         }
-        content.addView(overlay)
+        decor.addView(overlay)
 
         val cutout = DisplayCutoutCompat(Rect(0, hole.bottom, 0, 0), listOf(hole))
         val insets = WindowInsetsCompat.Builder()
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, hole.bottom, 0, 0))
             .setDisplayCutout(cutout)
             .build()
+        ViewCompat.dispatchApplyWindowInsets(decor, insets)
         ViewCompat.dispatchApplyWindowInsets(overlay, insets)
 
-        overlay.measure(
+        decor.measure(
             View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY),
         )
-        overlay.layout(0, 0, W, H)
+        decor.layout(0, 0, W, H)
+        overlay.requestPlacementUpdate()
 
         val placement = CameraCutoutPlacementCalculator.compute(
             cutoutRects = listOf(CutoutRect(hole.left, hole.top, hole.right, hole.bottom)),

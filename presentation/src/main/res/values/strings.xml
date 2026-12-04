@@ -41,6 +41,7 @@
     <string name="nulla_dock_cd_unread">%1$s, %2$d unread</string>
 
     <string name="camera_pill_rest_cd">Camera area indicator</string>
+    <string name="camera_cutout_diag_copied">Camera info copied</string>
     <string name="camera_pill_incoming_cd">New message from %1$s</string>
     <string name="camera_pill_otp_cd">Verification code %1$s</string>
     <string name="camera_pill_copy_cd">Copy code</string>

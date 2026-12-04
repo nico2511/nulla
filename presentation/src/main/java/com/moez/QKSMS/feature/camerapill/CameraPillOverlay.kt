@@ -49,17 +49,19 @@ class CameraPillOverlay @JvmOverloads constructor(
     private var snackbarAnchor: View? = null
 
     private val layoutChangeListener =
-        View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            ViewCompat.requestApplyInsets(this)
-        }
+        View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> refreshPlacement() }
 
     private val placementListener =
-        androidx.core.view.OnApplyWindowInsetsListener { v, insets ->
-        applyInsetsPlacement(v, insets)
-        insets
-    }
+        androidx.core.view.OnApplyWindowInsetsListener { _, insets ->
+            refreshPlacement(insets)
+            insets
+        }
 
     init {
+        binding.root.layoutParams = LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
         isClickable = false
         isFocusable = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -105,33 +107,89 @@ class CameraPillOverlay @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         snackbarAnchor = (parent as? View)?.rootView?.findViewById(android.R.id.content)
-        addOnLayoutChangeListener(layoutChangeListener)
-        ViewCompat.requestApplyInsets(this)
+        rootView.addOnLayoutChangeListener(layoutChangeListener)
+        ViewCompat.requestApplyInsets(rootView)
     }
 
     override fun onDetachedFromWindow() {
-        removeOnLayoutChangeListener(layoutChangeListener)
+        rootView.removeOnLayoutChangeListener(layoutChangeListener)
         ViewCompat.setOnApplyWindowInsetsListener(this, null)
         super.onDetachedFromWindow()
     }
 
     fun requestPlacementUpdate() {
-        ViewCompat.requestApplyInsets(this)
+        refreshPlacement(ViewCompat.getRootWindowInsets(this))
+        ViewCompat.requestApplyInsets(rootView)
     }
 
-    private fun applyInsetsPlacement(v: View, insets: WindowInsetsCompat) {
-        val rects = DisplayCutoutSource.boundingRects(v, insets)
+    /** Robolectric n'expose pas toujours [ViewCompat.getRootWindowInsets] après dispatch. */
+    internal fun applyWindowInsetsForPlacement(insets: WindowInsetsCompat) {
+        refreshPlacement(insets)
+    }
+
+    fun currentPlacement(): CameraCutoutPlacement? = latestPlacement
+
+    internal fun diagnosticText(): String {
+        val decor = rootView
+        val decorInsets = ViewCompat.getRootWindowInsets(decor)
+        val overlayInsets = ViewCompat.getRootWindowInsets(this)
+        val snap = DisplayCutoutSource.snapshot(decor, decorInsets, overlayInsets)
+        val placement = latestPlacement
+        val touch = binding.cameraPillTouch
+        val onScreen = IntArray(2)
+        val inWindow = IntArray(2)
+        touch.getLocationOnScreen(onScreen)
+        touch.getLocationInWindow(inWindow)
+        val ringCx = onScreen[0] + touch.width / 2f
+        val ringCy = onScreen[1] + touch.height / 2f
+        val overlayLoc = IntArray(2)
+        getLocationOnScreen(overlayLoc)
+        val overlayWin = IntArray(2)
+        getLocationInWindow(overlayWin)
+        return CameraCutoutDiagnostics.diagnosticHeader(decor, snap) +
+            buildString {
+                appendLine("overlayOnScreen=(${overlayLoc[0]},${overlayLoc[1]}) size=${width}x${height}")
+                appendLine("overlayInWindow=(${overlayWin[0]},${overlayWin[1]})")
+                appendLine("touchOnScreen=($onScreen[0],$onScreen[1]) size=${touch.width}x${touch.height}")
+                appendLine("touchInWindow=($inWindow[0],$inWindow[1])")
+                appendLine("ringCenterOnScreen=($ringCx,$ringCy)")
+                if (placement != null) {
+                    appendLine("computedOverlayCenter=(${placement.centerXInOverlay},${placement.centerYInOverlay})")
+                    appendLine("ringDiameterPx=${placement.ringDiameterPx} showRing=${placement.showRing}")
+                    appendLine("cutoutUsed=${placement.cutout}")
+                    appendLine("placementSource=${placement.cutoutSource}")
+                } else {
+                    appendLine("computedPlacement=null")
+                }
+            }
+    }
+
+    private fun refreshPlacement(overlayInsets: WindowInsetsCompat? = null) {
+        if (!isAttachedToWindow) return
+        val decor = rootView
+        val decorInsets = ViewCompat.getRootWindowInsets(decor)
+        val ownInsets = ViewCompat.getRootWindowInsets(this)
+        val snapshot = DisplayCutoutSource.snapshot(
+            decor,
+            decorInsets,
+            overlayInsets ?: ownInsets,
+        )
         val location = IntArray(2)
-        v.getLocationOnScreen(location)
-        val width = if (v.width > 0) v.width else resources.displayMetrics.widthPixels
+        getLocationOnScreen(location)
+        val width = when {
+            decor.width > 0 -> decor.width
+            width > 0 -> width
+            else -> resources.displayMetrics.widthPixels
+        }
         val placement = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = rects,
+            cutoutRects = snapshot.rectsUsed,
             overlayOriginScreenX = location[0],
             overlayOriginScreenY = location[1],
             overlayWidthPx = width,
+            cutoutSource = snapshot.source,
         )
         DisplayCutoutSource.logCutoutAndPlacement(
-            rects,
+            snapshot,
             location[0],
             location[1],
             width,
@@ -194,6 +252,10 @@ class CameraPillOverlay @JvmOverloads constructor(
         }
 
         binding.cameraPillTouch.setOnLongClickListener {
+            if (latest.phase == CameraPillController.Phase.REST) {
+                CameraCutoutDiagnostics.copyFromOverlay(context, this@CameraPillOverlay)
+                return@setOnLongClickListener true
+            }
             if (latest.threadId == 0L || latest.preview.isBlank()) return@setOnLongClickListener false
             bridge.dispatch(
                 CameraPillEvent.LongPress(
