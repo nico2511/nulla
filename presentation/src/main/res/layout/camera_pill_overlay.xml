@@ -40,24 +40,24 @@
             android:layout_gravity="center"
             android:background="@drawable/camera_pill_rest_ring" />
 
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/cameraPillIslandColumn"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:orientation="vertical"
             android:visibility="gone"
             tools:visibility="visible">
 
             <Space
                 android:id="@+id/cameraPillHoleWell"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_gravity="top" />
+                android:layout_height="0dp" />
 
             <FrameLayout
                 android:id="@+id/cameraPillContentSlot"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="bottom|center_horizontal">
+                android:layout_gravity="center_horizontal">
 
                 <FrameLayout
                     android:id="@+id/cameraPillSurface"
@@ -138,11 +138,13 @@
                         <dev.octoshrimpy.quik.common.widget.QkTextView
                             android:id="@+id/cameraPillExpandPreview"
                             style="@style/TextSecondary"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:ellipsize="none"
-                            android:maxLines="2"
+                            android:ellipsize="end"
+                            android:gravity="start"
+                            android:maxLines="3"
+                            android:textAlignment="viewStart"
                             android:textColor="@color/nulla_camera_pill_paper"
                             android:textSize="14sp"
                             tools:text="Terrasse demain au café de la gare ?" />
@@ -280,18 +282,37 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@android:color/transparent"
+                    android:gravity="start"
                     android:orientation="vertical"
                     android:padding="14dp"
                     android:visibility="gone"
                     tools:visibility="gone">
 
                     <dev.octoshrimpy.quik.common.widget.QkTextView
+                        android:id="@+id/cameraPillCardName"
+                        style="@style/TextPrimary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="none"
+                        android:gravity="start"
+                        android:maxLines="1"
+                        android:textAlignment="viewStart"
+                        android:textColor="@color/nulla_camera_pill_paper"
+                        android:textSize="14sp"
+                        android:visibility="gone"
+                        tools:text="Camille"
+                        tools:visibility="visible" />
+
+                    <dev.octoshrimpy.quik.common.widget.QkTextView
                         android:id="@+id/cameraPillPreview"
                         style="@style/TextSecondary"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:ellipsize="none"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:gravity="start"
                         android:maxLines="3"
+                        android:textAlignment="viewStart"
                         android:textColor="@color/nulla_camera_pill_paper"
                         android:textSize="14sp"
                         tools:text="Aperçu du message…" />
@@ -301,17 +322,20 @@
                         style="@style/TextPrimary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_gravity="start"
                         android:layout_marginTop="12dp"
                         android:background="?attr/selectableItemBackground"
                         android:contentDescription="@string/camera_pill_reply_cd"
                         android:ellipsize="none"
+                        android:gravity="start"
                         android:maxLines="1"
                         android:padding="8dp"
                         android:text="@string/camera_pill_reply"
+                        android:textAlignment="viewStart"
                         android:textColor="@color/nulla_camera_pill_accent"
                         android:textSize="14sp" />
                 </LinearLayout>
             </FrameLayout>
-        </FrameLayout>
+        </LinearLayout>
     </FrameLayout>
 </FrameLayout>

@@ -20,6 +20,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.View.MeasureSpec
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -41,6 +42,7 @@ import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import java.util.concurrent.TimeUnit
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 class CameraPillOverlay @JvmOverloads constructor(
@@ -552,9 +554,10 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
         }
         val wellH = if (phase == CameraPillController.Phase.REST) 0 else holeWellHeightPx(placement)
-        binding.cameraPillHoleWell.updateLayoutParams<LayoutParams> {
+        binding.cameraPillHoleWell.updateLayoutParams<LinearLayout.LayoutParams> {
             height = wellH
         }
+        applyContentSlotLayout(phase)
         updateIslandChrome(phase, placement)
         binding.cameraPillTouch.requestLayout()
     }
@@ -595,18 +598,47 @@ class CameraPillOverlay @JvmOverloads constructor(
         return max(holeW + 24.dp, placement.ringDiameterPx)
     }
 
+    private fun applyContentSlotLayout(phase: CameraPillController.Phase) {
+        val wideCard = phase == CameraPillController.Phase.EXPANDED_CARD
+        val expandRowW = min(maxContentWidth(), INCOMING_EXPAND_MAX_WIDTH_DP.dp)
+        binding.cameraPillContentSlot.updateLayoutParams<LinearLayout.LayoutParams> {
+            width = if (wideCard) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT
+            gravity = if (wideCard) Gravity.FILL_HORIZONTAL else Gravity.CENTER_HORIZONTAL
+        }
+        binding.cameraPillCard.updateLayoutParams<FrameLayout.LayoutParams> {
+            width = if (wideCard) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT
+            gravity = if (wideCard) Gravity.FILL_HORIZONTAL else Gravity.START
+        }
+        binding.cameraPillIncomingExpand.updateLayoutParams<FrameLayout.LayoutParams> {
+            width = if (phase == CameraPillController.Phase.INCOMING_EXPAND) expandRowW else LayoutParams.WRAP_CONTENT
+        }
+    }
+
     private fun measureContentSize(
         model: CameraPillController.UiModel,
         maxWidth: Int,
     ): Pair<Int, Int> {
         applyPhaseContent(model)
         applyPhaseIconVisibility(model)
+        applyContentSlotLayout(model.phase)
         if (model.phase == CameraPillController.Phase.EXPANDED_CARD) {
+            binding.cameraPillContentSlot.measure(
+                MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+            )
             binding.cameraPillCard.measure(
                 MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
             )
-            return binding.cameraPillCard.measuredWidth to binding.cameraPillCard.measuredHeight
+            return maxWidth to binding.cameraPillContentSlot.measuredHeight
+        }
+        if (model.phase == CameraPillController.Phase.INCOMING_EXPAND) {
+            val rowW = min(maxWidth, INCOMING_EXPAND_MAX_WIDTH_DP.dp)
+            binding.cameraPillIncomingExpand.measure(
+                MeasureSpec.makeMeasureSpec(rowW, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+            )
+            return rowW to binding.cameraPillIncomingExpand.measuredHeight
         }
         val widthSpec = MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST)
         val heightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
@@ -745,8 +777,13 @@ class CameraPillOverlay @JvmOverloads constructor(
             CameraPillController.Phase.EXPANDED_CARD -> {
                 binding.cameraPillTouch.isVisible = true
                 binding.cameraPillCard.isVisible = true
+                binding.cameraPillSurface.isVisible = false
+                val showName = model.firstName.isNotBlank()
+                binding.cameraPillCardName.isVisible = showName
+                binding.cameraPillCardName.text = model.firstName
                 binding.cameraPillPreview.text = model.preview
                 binding.cameraPillReply.text = model.replyLabel
+                applyContentSlotLayout(model.phase)
             }
         }
         if (model.phase != CameraPillController.Phase.REST) {
@@ -792,6 +829,7 @@ class CameraPillOverlay @JvmOverloads constructor(
     companion object {
         private const val MORPH_MS = 300L
         private const val SIDE_MARGIN_DP = 12
+        private const val INCOMING_EXPAND_MAX_WIDTH_DP = 320
         /** Marge sous le trou physique : contenu (îlot) commence en dessous. */
         const val HOLE_CLEARANCE_DP = 6
     }

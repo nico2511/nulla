@@ -145,16 +145,80 @@ object CameraPillCaptureProbes {
         return (0 until root.childCount).flatMap { collectPillTextViews(root.getChildAt(it)) }
     }
 
+    fun layoutDisplayedText(textView: TextView): String {
+        val layout = textView.layout ?: return textView.text.toString().trim()
+        val text = textView.text
+        return buildString {
+            for (line in 0 until layout.lineCount) {
+                if (line > 0) append(' ')
+                val start = layout.getLineStart(line)
+                var end = layout.getLineEnd(line)
+                val ellipsis = layout.getEllipsisCount(line)
+                if (ellipsis > 0) end -= ellipsis
+                append(text.subSequence(start, end.coerceAtMost(text.length)).toString().trim())
+                if (ellipsis > 0) append('…')
+            }
+        }.trim()
+    }
+
+    /**
+     * @param maxLinesWhenEllipsisAllowed when set, [expected] may be truncated with a trailing … on the last line.
+     */
+    fun assertRenderedText(
+        textView: TextView,
+        expected: String,
+        maxLinesWhenEllipsisAllowed: Int? = null,
+    ) {
+        val displayed = layoutDisplayedText(textView)
+        val layout = textView.layout ?: error("no layout for '${textView.text}'")
+        if (maxLinesWhenEllipsisAllowed == null) {
+            check(displayed == expected) {
+                "displayed '$displayed' != expected '$expected' (text='${textView.text}')"
+            }
+            for (line in 0 until layout.lineCount) {
+                check(layout.getEllipsisCount(line) == 0) {
+                    "unexpected ellipsis on line $line for '$expected'"
+                }
+            }
+            return
+        }
+        if (displayed == expected) {
+            for (line in 0 until layout.lineCount) {
+                check(layout.getEllipsisCount(line) == 0) {
+                    "unexpected ellipsis for full text '$expected'"
+                }
+            }
+            return
+        }
+        check(displayed.endsWith('…')) {
+            "displayed '$displayed' is neither full '$expected' nor an ellipsis prefix"
+        }
+        val prefix = displayed.removeSuffix("…").trimEnd()
+        check(expected.startsWith(prefix) && prefix.isNotEmpty()) {
+            "ellipsis prefix '$prefix' not a prefix of '$expected' (displayed='$displayed')"
+        }
+        check(layout.lineCount <= maxLinesWhenEllipsisAllowed) {
+            "lineCount ${layout.lineCount} > $maxLinesWhenEllipsisAllowed"
+        }
+        val last = layout.lineCount - 1
+        check(layout.getEllipsisCount(last) > 0) {
+            "truncated display but no ellipsis on last line for '${textView.text}'"
+        }
+    }
+
     fun assertTextFullyLaidOut(
         textView: TextView,
         overlay: CameraPillOverlay,
         bitmap: Bitmap,
         innerRightPx: Int,
+        allowEllipsis: Boolean = false,
     ) {
         val layout = textView.layout ?: error("no layout for ${textView.text}")
         for (line in 0 until layout.lineCount) {
-            check(layout.getEllipsisCount(line) == 0) {
-                "ellipsis on line $line for '${textView.text}'"
+            if (!allowEllipsis || line < layout.lineCount - 1) {
+                check(layout.getEllipsisCount(line) == 0) {
+                    "ellipsis on line $line for '${textView.text}'"
+                }
             }
             val lineWidth = layout.getLineWidth(line)
             val available = textView.width - textView.paddingLeft - textView.paddingRight
