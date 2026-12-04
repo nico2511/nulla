@@ -86,6 +86,7 @@ class CameraPillOverlay @JvmOverloads constructor(
     private fun ensureSpringMorph() {
         if (::springMorph.isInitialized) return
         springMorph = CameraPillSpringMorph(
+        hostView = binding.cameraPillTouch,
         onUpdate = { frame, contentAlpha, scaleY ->
             val placement = latestPlacement ?: return@CameraPillSpringMorph
             committedCornerRadiusPx = frame.cornerRadiusPx
@@ -572,7 +573,13 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun sideMarginPx(): Int = SIDE_MARGIN_DP.dp
 
-    private fun systemAnimatorScale(): Float = Settings.Global.getFloat(
+    private var animatorScaleOverrideForTest: Float? = null
+
+    internal fun setAnimatorScaleOverrideForTest(scale: Float?) {
+        animatorScaleOverrideForTest = scale
+    }
+
+    private fun systemAnimatorScale(): Float = animatorScaleOverrideForTest ?: Settings.Global.getFloat(
         context.contentResolver,
         Settings.Global.ANIMATOR_DURATION_SCALE,
         1f,
@@ -767,7 +774,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         } else {
             if (compact) rect.height / 2f else EXPANDED_CORNER_DP.dp.toFloat()
         }
-        val ink = islandInkDrawable(radius)
+        val ink = islandInkDrawable(radius, min(rect.width, rect.height))
         binding.cameraPillTouch.background = ink
         binding.cameraPillIslandInk.background = ink.constantState?.newDrawable()?.mutate() ?: ink
         binding.cameraPillIslandInk.isVisible = true
@@ -776,11 +783,14 @@ class CameraPillOverlay @JvmOverloads constructor(
         binding.cameraPillRing.isVisible = false
     }
 
-    private fun islandInkDrawable(cornerRadiusPx: Float): GradientDrawable =
-        GradientDrawable().apply {
+    private fun islandInkDrawable(cornerRadiusPx: Float, maxSidePx: Int): GradientDrawable {
+        val cap = maxSidePx / 2f
+        val r = min(cornerRadiusPx, cap)
+        return GradientDrawable().apply {
             setColor(CameraPillIslandGeometry.INK_COLOR)
-            cornerRadius = cornerRadiusPx
+            cornerRadius = r
         }
+    }
 
     private fun expandedHoleReservePx(placement: CameraCutoutPlacement, islandTop: Int): Int {
         val hole = placement.holeRectInOverlay ?: return 0
@@ -820,7 +830,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         val gap = placement.holeRectInOverlay?.let { hole ->
             hole.width + clearancePx * 2
         } ?: CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
-        val pad = COMPACT_SIDE_PAD_DP.dp * 2
+        val pad = compactLeadingPadPx() + compactTrailingPadPx()
         val leadW = binding.cameraPillLeading.measuredWidth
         val trailW = binding.cameraPillTrailing.measuredWidth
         var w = pad + leadW + gap + trailW
@@ -884,7 +894,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             CameraPillController.Phase.INCOMING_HOLD -> {
                 binding.cameraPillInitials.text = model.initials
                 binding.cameraPillFirstName.text = model.firstName
-                attachCompact(binding.cameraPillInitials, binding.cameraPillFirstName)
+                attachCompact(binding.cameraPillCompactAvatar, binding.cameraPillFirstName)
             }
             CameraPillController.Phase.OTP_COPIED ->
                 attachCompact(binding.cameraPillOtpCopiedIcon, binding.cameraPillOtpCopiedLabel)
@@ -903,9 +913,12 @@ class CameraPillOverlay @JvmOverloads constructor(
         trailing.isVisible = true
     }
 
+    private fun compactLeadingPadPx(): Int = COMPACT_LEADING_PAD_DP.dp
+
+    private fun compactTrailingPadPx(): Int = COMPACT_TRAILING_PAD_DP.dp
+
     private fun layoutCompactChildren(rect: HostRect, placement: CameraCutoutPlacement) {
         val clearance = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
-        val pad = COMPACT_SIDE_PAD_DP.dp
         val rowPadL = binding.cameraPillCompactRow.paddingLeft
         val innerW = rect.width - rowPadL - binding.cameraPillCompactRow.paddingRight
         val widthSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
@@ -924,10 +937,13 @@ class CameraPillOverlay @JvmOverloads constructor(
             gapW = hole.width + clearance * 2
         } else {
             gapW = CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
-            gapLeft = ((innerW - gapW) / 2f).roundToInt().coerceAtLeast(pad)
+            gapLeft = ((innerW - gapW) / 2f).roundToInt().coerceAtLeast(compactLeadingPadPx())
         }
-        val leadLeft = (gapLeft - leadW).coerceAtLeast(0)
-        val trailLeft = gapLeft + gapW
+        val leadLeft = compactLeadingPadPx()
+        val trailLeft = max(
+            gapLeft + gapW,
+            rect.width - compactTrailingPadPx() - trailW,
+        )
         val yLead = ((rect.height - leadH) / 2f).roundToInt()
         val yTrail = ((rect.height - trailH) / 2f).roundToInt()
         if (binding.cameraPillCompactRow.width != rect.width || binding.cameraPillCompactRow.height != rect.height) {
@@ -1041,6 +1057,51 @@ class CameraPillOverlay @JvmOverloads constructor(
         else -> null
     }
 
+    private fun expandContactTitle(model: CameraPillController.UiModel): String =
+        model.firstName.ifBlank { model.initials }
+
+    internal fun advanceSpringFrameForTest(frameTimeNanos: Long) {
+        ensureSpringMorph()
+        if (springMorph.isRunning()) {
+            springMorph.doAnimationFrame(frameTimeNanos)
+        }
+        binding.cameraPillTouch.scaleY = 1f
+        val w = if (width > 0) width else resources.displayMetrics.widthPixels
+        val h = if (height > 0) height else resources.displayMetrics.heightPixels
+        measure(
+            MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
+        )
+        layout(0, 0, w, h)
+    }
+
+    internal fun springsRunningForTest(): Boolean {
+        ensureSpringMorph()
+        return springMorph.isRunning()
+    }
+
+    internal fun renderModelAnimatedForTest(model: CameraPillController.UiModel) {
+        render(model, animate = true)
+        val w = if (width > 0) width else resources.displayMetrics.widthPixels
+        val h = if (height > 0) height else resources.displayMetrics.heightPixels
+        measure(
+            MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
+        )
+        layout(0, 0, w, h)
+    }
+
+    internal fun avatarViewForPhase(phase: CameraPillController.Phase): View? = when (phase) {
+        CameraPillController.Phase.INCOMING_HOLD -> binding.cameraPillCompactAvatar
+        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillExpandAvatar
+        CameraPillController.Phase.EXPANDED_CARD -> binding.cameraPillCardAvatar
+        else -> null
+    }
+
+    internal fun replyButtonView(): View = binding.cameraPillReply
+
+    internal fun otpTapHintView(): TextView = binding.cameraPillOtpTapHint
+
     private fun render(model: CameraPillController.UiModel, animate: Boolean) {
         binding.cameraPillDismissScrim.isVisible =
             model.phase == CameraPillController.Phase.EXPANDED_CARD
@@ -1081,7 +1142,8 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillTouch.isVisible = true
                 showSurfaceContent()
                 binding.cameraPillIncomingExpand.isVisible = true
-                binding.cameraPillExpandName.text = model.firstName
+                binding.cameraPillExpandAvatarInitials.text = model.initials
+                binding.cameraPillExpandName.text = expandContactTitle(model)
                 binding.cameraPillExpandPreview.text = model.preview
                 binding.cameraPillTouch.contentDescription =
                     context.getString(R.string.camera_pill_incoming_cd, model.firstName)
@@ -1091,7 +1153,8 @@ class CameraPillOverlay @JvmOverloads constructor(
                 showSurfaceContent()
                 binding.cameraPillOtpRow.isVisible = true
                 binding.cameraPillOtpCode.text = model.otpCode
-                binding.cameraPillCopyIcon.isVisible = true
+                binding.cameraPillOtpTapHint.isVisible = true
+                binding.cameraPillCopyIcon.isVisible = false
                 binding.cameraPillTouch.contentDescription =
                     context.getString(R.string.camera_pill_otp_cd, model.otpCode)
             }
@@ -1133,9 +1196,11 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillTouch.isVisible = true
                 binding.cameraPillCard.isVisible = true
                 binding.cameraPillSurface.isVisible = false
-                val showName = model.firstName.isNotBlank()
+                val title = expandContactTitle(model)
+                val showName = title.isNotBlank()
                 binding.cameraPillCardName.isVisible = showName
-                binding.cameraPillCardName.text = model.firstName
+                binding.cameraPillCardName.text = title
+                binding.cameraPillCardAvatarInitials.text = model.initials
                 binding.cameraPillPreview.text = model.preview
                 binding.cameraPillReply.text = model.replyLabel
                 applyContentSlotLayout(model.phase)
@@ -1189,7 +1254,8 @@ class CameraPillOverlay @JvmOverloads constructor(
         private const val PHASE_MORPH_MS = 300L
         private const val OPEN_CONTENT_FADE_DELAY_MS = 120L
         private const val SIDE_MARGIN_DP = 12
-        private const val COMPACT_SIDE_PAD_DP = 12
+        private const val COMPACT_LEADING_PAD_DP = 12
+        private const val COMPACT_TRAILING_PAD_DP = 14
         private const val INCOMING_EXPAND_MAX_WIDTH_DP = 320
         val INK_COLOR_LIGHT: Int = CameraPillIslandGeometry.INK_COLOR
         val PAPER_COLOR_LIGHT: Int = Color.parseColor("#FFF7F6F2")

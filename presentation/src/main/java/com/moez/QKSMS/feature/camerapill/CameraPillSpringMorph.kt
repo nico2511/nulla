@@ -11,6 +11,7 @@ import androidx.dynamicanimation.animation.SpringForce
 import kotlin.math.roundToInt
 
 internal class CameraPillSpringMorph(
+    private val hostView: View,
     private val onUpdate: (IslandFrame, Float, Float) -> Unit,
     private val onEnd: (IslandFrame) -> Unit,
 ) {
@@ -78,6 +79,10 @@ internal class CameraPillSpringMorph(
         hostView.pivotY = hostView.height / 2f
     }
 
+    internal fun doAnimationFrame(frameTimeNanos: Long) {
+        springs.forEach { it.doAnimationFrame(frameTimeNanos) }
+    }
+
     private val endListener = DynamicAnimation.OnAnimationEndListener { animation, canceled, _, _ ->
         if (canceled) return@OnAnimationEndListener
         if (springs.any { it !== animation && it.isRunning }) return@OnAnimationEndListener
@@ -141,8 +146,8 @@ internal class CameraPillSpringMorph(
         name: String,
         setter: (Float) -> Unit,
     ): SpringAnimation {
-        return SpringAnimation(null, object : FloatPropertyCompat<Any>(name) {
-            override fun getValue(obj: Any?): Float = when (name) {
+        return SpringAnimation(hostView, object : FloatPropertyCompat<View>(name) {
+            override fun getValue(obj: View?): Float = when (name) {
                 "width" -> width
                 "height" -> height
                 "left" -> left
@@ -153,7 +158,7 @@ internal class CameraPillSpringMorph(
                 else -> 0f
             }
 
-            override fun setValue(obj: Any?, value: Float) {
+            override fun setValue(obj: View?, value: Float) {
                 setter(value)
             }
         }).apply {

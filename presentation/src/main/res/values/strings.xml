@@ -53,6 +53,7 @@
     <string name="camera_pill_sent_label">Sent</string>
     <string name="camera_pill_send_failed_label">Send failed</string>
     <string name="camera_pill_otp_label">Code</string>
+    <string name="camera_pill_otp_tap_to_copy">Tap to copy</string>
     <string name="camera_pill_code_copied_label">Code copied</string>
     <string name="camera_pill_reply">Reply</string>
     <string name="camera_pill_reply_cd">Reply to conversation</string>

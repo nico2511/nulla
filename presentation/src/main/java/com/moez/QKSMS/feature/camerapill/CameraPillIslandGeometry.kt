@@ -23,7 +23,7 @@ internal object CameraPillIslandGeometry {
     const val COMPACT_VERTICAL_PAD_DP = 8
     const val COMPACT_SIDE_PAD_DP = 12
     const val HOLE_SIDE_CLEARANCE_DP = 6
-    const val EXPANDED_TOP_ABOVE_HOLE_DP = 8
+    const val EXPANDED_TOP_ABOVE_HOLE_DP = 4
     const val EXPANDED_CONTENT_BELOW_HOLE_DP = 8
     const val EXPANDED_CORNER_DP = 30
     const val EXPANDED_SIDE_MARGIN_DP = 10

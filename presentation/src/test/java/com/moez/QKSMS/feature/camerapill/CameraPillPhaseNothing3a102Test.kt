@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
+import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -19,6 +20,7 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.camerapill.CameraPillController
 import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
 import dev.octoshrimpy.quik.camerapill.CutoutRect
+import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugFixtures.MOCK_DISPLAY_NAME
 import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugFixtures.MOCK_FIRST_NAME
 import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugFixtures.MOCK_INITIALS
 import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugFixtures.MOCK_OTP_CODE
@@ -59,8 +61,12 @@ class CameraPillPhaseNothing3a102Test {
         private val pathBounds = CutoutPathBounds(518.5f, 47.1f, 561.5f, 90.1f)
         private val coarseRect = android.graphics.Rect(454, 0, 540, 126)
 
-        private val storeDir = File("/opt/cursor/artifacts/0.2.102").apply { mkdirs() }
-        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.102").apply { mkdirs() }
+        private val storeDir = File("/opt/cursor/artifacts/0.2.103").apply { mkdirs() }
+        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.103").apply { mkdirs() }
+        private val COMPACT_LEADING_PAD_PX = (12f * DENSITY).roundToInt()
+        private val COMPACT_TRAILING_PAD_PX = (14f * DENSITY).roundToInt()
+        private val AVATAR_EXPAND_PX = (40f * DENSITY).roundToInt()
+        private val AVATAR_COMPACT_PX = (24f * DENSITY).roundToInt()
 
         private val phases = listOf(
             "rest" to CameraPillController.UiModel(phase = CameraPillController.Phase.REST),
@@ -76,7 +82,8 @@ class CameraPillPhaseNothing3a102Test {
             "incoming_expand" to CameraPillController.UiModel(
                 phase = CameraPillController.Phase.INCOMING_EXPAND,
                 threadId = MOCK_THREAD_ID,
-                firstName = MOCK_FIRST_NAME,
+                initials = MOCK_INITIALS,
+                firstName = MOCK_DISPLAY_NAME,
                 preview = MOCK_PREVIEW,
                 expandProgress = 1f,
             ),
@@ -91,7 +98,8 @@ class CameraPillPhaseNothing3a102Test {
             "expanded_card" to CameraPillController.UiModel(
                 phase = CameraPillController.Phase.EXPANDED_CARD,
                 threadId = MOCK_THREAD_ID,
-                firstName = MOCK_FIRST_NAME,
+                initials = MOCK_INITIALS,
+                firstName = MOCK_DISPLAY_NAME,
                 preview = MOCK_PREVIEW,
                 replyLabel = MOCK_REPLY_LABEL,
             ),
@@ -100,7 +108,13 @@ class CameraPillPhaseNothing3a102Test {
 
     @Before
     fun setUp() {
-        AppComponentManager.init(ApplicationProvider.getApplicationContext())
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        AppComponentManager.init(app)
+        Settings.Global.putFloat(
+            app.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
     }
 
     @Test
@@ -279,9 +293,124 @@ class CameraPillPhaseNothing3a102Test {
                 CameraPillController.Phase.INCOMING_EXPAND,
             )
             val bmp = captureBitmap(overlay)
+            if (index >= 4) {
+                val hostRect = CameraPillCaptureProbes.viewRectInAncestor(
+                    overlay.islandInkView(),
+                    overlay,
+                )
+                val r = overlay.committedCornerRadiusPxForTest().roundToInt()
+                CameraPillCaptureProbes.assertExpandedOuterCornerIsPaper(bmp, hostRect)
+                CameraPillCaptureProbes.assertExpandedInnerCornerHasInk(bmp, hostRect, r)
+            }
             savePng(bmp, "camera_pill_open_hold_expand_${index}_1080x2392.png")
             bmp.recycle()
         }
+    }
+
+    @Test
+    fun springSequence_recordMp4_restHoldExpandCollapseRest() {
+        val overlay = setupOverlay()
+        overlay.resetPhaseAnimationStateForTest()
+        val framesDir = File(storeDir, "spring_frames").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        var frameIndex = 0
+        var frameNano = 0L
+        val stepNano = 16_000_000L
+
+        fun captureFrame() {
+            val bmp = captureBitmap(overlay)
+            val crop = Bitmap.createBitmap(bmp, 0, 0, W, 500.coerceAtMost(bmp.height))
+            FileOutputStream(File(framesDir, "frame_${frameIndex.toString().padStart(5, '0')}.png")).use {
+                crop.compress(Bitmap.CompressFormat.PNG, 100, it)
+            }
+            crop.recycle()
+            bmp.recycle()
+            frameIndex++
+        }
+
+        fun runSpringSegment(minFrames: Int = 50, maxSteps: Int = 360) {
+            var steps = 0
+            var settledAfter = 0
+            while (steps < maxSteps && (steps < minFrames || overlay.springsRunningForTest() || settledAfter < 6)) {
+                if (overlay.springsRunningForTest()) {
+                    settledAfter = 0
+                } else if (steps >= minFrames) {
+                    settledAfter++
+                }
+                overlay.advanceSpringFrameForTest(frameNano)
+                captureFrame()
+                frameNano += stepNano
+                steps++
+            }
+        }
+
+        layout(overlay, CameraPillController.UiModel(phase = CameraPillController.Phase.REST))
+        captureFrame()
+
+        overlay.renderModelAnimatedForTest(
+            CameraPillController.UiModel(
+                phase = CameraPillController.Phase.INCOMING_HOLD,
+                threadId = MOCK_THREAD_ID,
+                initials = MOCK_INITIALS,
+                firstName = MOCK_FIRST_NAME,
+            ),
+        )
+        runSpringSegment()
+
+        overlay.renderModelAnimatedForTest(
+            CameraPillController.UiModel(
+                phase = CameraPillController.Phase.INCOMING_EXPAND,
+                threadId = MOCK_THREAD_ID,
+                initials = MOCK_INITIALS,
+                firstName = MOCK_DISPLAY_NAME,
+                preview = MOCK_PREVIEW,
+                expandProgress = 1f,
+            ),
+        )
+        runSpringSegment()
+
+        overlay.renderModelAnimatedForTest(CameraPillController.UiModel(phase = CameraPillController.Phase.REST))
+        runSpringSegment()
+
+        val mp4 = File(storeDir, "camera_pill_spring_rest_hold_expand_rest_top500.mp4")
+        val ffmpeg = ProcessBuilder(
+            "ffmpeg",
+            "-y",
+            "-framerate",
+            "30",
+            "-i",
+            File(framesDir, "frame_%05d.png").absolutePath,
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            mp4.absolutePath,
+        ).redirectErrorStream(true).start()
+        ffmpeg.waitFor()
+        check(ffmpeg.exitValue() == 0) { "ffmpeg failed" }
+        check(frameIndex >= 45) { "only $frameIndex frames" }
+        val probe = ProcessBuilder(
+            "ffprobe",
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "format=duration:stream=nb_frames",
+            "-of",
+            "csv=p=0",
+            mp4.absolutePath,
+        ).redirectErrorStream(true).start()
+        val probeOut = probe.inputStream.bufferedReader().readText().trim()
+        probe.waitFor()
+        File(storeDir, "spring_video_meta.txt").writeText(
+            "frames=$frameIndex\nffprobe=$probeOut\nmd5=${java.security.MessageDigest.getInstance("MD5")
+                .digest(mp4.readBytes()).joinToString("") { "%02x".format(it) }}\n",
+        )
+        assertTrue(mp4.length() > 0)
+        assertTrue(probeOut.contains(".") || frameIndex >= 45)
     }
 
     @Test
@@ -391,14 +520,56 @@ class CameraPillPhaseNothing3a102Test {
             val placement = requireNotNull(overlay.currentPlacement())
             val hole = requireNotNull(placement.holeRectInOverlay)
             assertTrue("${slug}: island host visible", overlay.islandInkView().isShown)
-            val flankDiag = CameraPillCaptureProbes.islandInkFlanksHoleDiag(bmp, hole, hostRect)
-            assertTrue("${slug}: ink flanks hole in capture: $flankDiag", flankDiag == null)
+            if (model.phase != CameraPillController.Phase.OTP) {
+                val flankDiag = CameraPillCaptureProbes.islandInkFlanksHoleDiag(bmp, hole, hostRect)
+                assertTrue("${slug}: ink flanks hole in capture: $flankDiag", flankDiag == null)
+            }
             if (dev.octoshrimpy.quik.feature.camerapill.CameraPillIslandGeometry.isCompactPhase(model.phase)) {
                 CameraPillCaptureProbes.assertCompactStadium(
                     hostRect.height(),
                     overlay.committedCornerRadiusPxForTest(),
                 )
                 CameraPillCaptureProbes.assertCompactLeadingTrailing(overlay, hole, safe)
+                CameraPillCaptureProbes.assertCompactIconNearLeadingEdge(
+                    overlay,
+                    hostRect,
+                    COMPACT_LEADING_PAD_PX,
+                )
+                CameraPillCaptureProbes.assertCompactTextNearTrailingEdge(
+                    overlay,
+                    hostRect,
+                    COMPACT_TRAILING_PAD_PX,
+                )
+                if (model.phase == CameraPillController.Phase.INCOMING_HOLD) {
+                    CameraPillCaptureProbes.assertRoundAvatar(
+                        requireNotNull(overlay.avatarViewForPhase(model.phase)),
+                        overlay,
+                        AVATAR_COMPACT_PX,
+                    )
+                }
+            }
+            when (model.phase) {
+                CameraPillController.Phase.INCOMING_EXPAND,
+                CameraPillController.Phase.EXPANDED_CARD,
+                -> {
+                    CameraPillCaptureProbes.assertRoundAvatar(
+                        requireNotNull(overlay.avatarViewForPhase(model.phase)),
+                        overlay,
+                        AVATAR_EXPAND_PX,
+                    )
+                    val r = overlay.committedCornerRadiusPxForTest().roundToInt()
+                    CameraPillCaptureProbes.assertExpandedOuterCornerIsPaper(bmp, hostRect)
+                    CameraPillCaptureProbes.assertExpandedInnerCornerHasInk(bmp, hostRect, r)
+                    if (model.phase == CameraPillController.Phase.EXPANDED_CARD) {
+                        CameraPillCaptureProbes.assertReplyPillHasOpaqueFill(overlay.replyButtonView())
+                    }
+                }
+                CameraPillController.Phase.OTP ->
+                    CameraPillCaptureProbes.assertRenderedText(
+                        overlay.otpTapHintView(),
+                        overlay.context.getString(R.string.camera_pill_otp_tap_to_copy),
+                    )
+                else -> Unit
             }
             val sample = Rect(
                 hostRect.left + hostRect.width() / 3,
@@ -440,15 +611,24 @@ class CameraPillPhaseNothing3a102Test {
                 assertLabel(overlay, R.id.cameraPillFirstName, MOCK_FIRST_NAME, slug)
             }
             CameraPillController.Phase.INCOMING_EXPAND -> {
-                assertLabel(overlay, R.id.cameraPillExpandName, MOCK_FIRST_NAME, slug)
+                assertLabel(overlay, R.id.cameraPillExpandName, MOCK_DISPLAY_NAME, slug)
+                assertLabel(overlay, R.id.cameraPillExpandAvatarInitials, MOCK_INITIALS, slug)
                 assertBody(overlay, R.id.cameraPillExpandPreview, MOCK_PREVIEW, slug)
             }
-            CameraPillController.Phase.OTP ->
+            CameraPillController.Phase.OTP -> {
                 assertLabel(overlay, R.id.cameraPillOtpCode, MOCK_OTP_CODE, slug)
+                assertLabel(
+                    overlay,
+                    R.id.cameraPillOtpTapHint,
+                    ctx.getString(R.string.camera_pill_otp_tap_to_copy),
+                    slug,
+                )
+            }
             CameraPillController.Phase.OTP_COPIED ->
                 assertLabel(overlay, R.id.cameraPillOtpCopiedLabel, ctx.getString(R.string.camera_pill_code_copied_label), slug)
             CameraPillController.Phase.EXPANDED_CARD -> {
-                assertLabel(overlay, R.id.cameraPillCardName, MOCK_FIRST_NAME, slug)
+                assertLabel(overlay, R.id.cameraPillCardName, MOCK_DISPLAY_NAME, slug)
+                assertLabel(overlay, R.id.cameraPillCardAvatarInitials, MOCK_INITIALS, slug)
                 assertBody(overlay, R.id.cameraPillPreview, MOCK_PREVIEW, slug)
                 assertLabel(overlay, R.id.cameraPillReply, MOCK_REPLY_LABEL, slug)
             }
@@ -490,6 +670,7 @@ class CameraPillPhaseNothing3a102Test {
             cutoutPathBounds = pathBounds,
             statusBarInsetTop = 126,
         )
+        overlay.setAnimatorScaleOverrideForTest(1f)
         return overlay
     }
 

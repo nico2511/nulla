@@ -254,6 +254,88 @@ object CameraPillCaptureProbes {
         }
     }
 
+    fun assertRoundAvatar(
+        avatar: View,
+        overlay: View,
+        expectedPx: Int,
+        tolerancePx: Int = 3,
+    ) {
+        check(avatar.isShown && avatar.width > 0 && avatar.height > 0)
+        check(kotlin.math.abs(avatar.width - expectedPx) <= tolerancePx) {
+            "avatar width ${avatar.width} != $expectedPx"
+        }
+        check(kotlin.math.abs(avatar.height - expectedPx) <= tolerancePx) {
+            "avatar height ${avatar.height} != $expectedPx"
+        }
+        check(avatar.background != null) { "avatar has no background" }
+        val bounds = viewRectInAncestor(avatar, overlay)
+        check(bounds.width() > 0 && bounds.height() > 0)
+    }
+
+    fun assertCompactIconNearLeadingEdge(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        hostRect: Rect,
+        leadingPadPx: Int,
+        tolerancePx: Int = 3,
+    ) {
+        val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
+        val leadL = viewRectInAncestor(leading, overlay).left
+        val expected = hostRect.left + leadingPadPx
+        check(kotlin.math.abs(leadL - expected) <= tolerancePx) {
+            "leading left $leadL not near host+pad $expected"
+        }
+    }
+
+    fun assertCompactTextNearTrailingEdge(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        hostRect: Rect,
+        trailingPadPx: Int,
+        tolerancePx: Int = 4,
+    ) {
+        val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
+        val trailR = viewRectInAncestor(trailing, overlay).right
+        check(trailR >= hostRect.right - trailingPadPx - tolerancePx) {
+            "trailing right $trailR < host-pad ${hostRect.right - trailingPadPx}"
+        }
+    }
+
+    fun assertReplyPillHasOpaqueFill(reply: View) {
+        val bg = reply.background ?: error("reply has no background")
+        check(bg is android.graphics.drawable.GradientDrawable) { "reply bg not gradient" }
+        val minPx = (36f * reply.resources.displayMetrics.density).roundToInt()
+        check(reply.height >= minPx - 2) {
+            "reply height ${reply.height} < ${minPx}px (~36dp)"
+        }
+    }
+
+    fun assertExpandedOuterCornerIsPaper(
+        bitmap: Bitmap,
+        host: Rect,
+        paperRgb: Int = PAPER,
+    ) {
+        val x = host.left.coerceIn(0, bitmap.width - 1)
+        val y = host.top.coerceIn(0, bitmap.height - 1)
+        val c = bitmap.getPixel(x, y)
+        check(colorNear(c, paperRgb, 36) || colorNear(c, PAPER, 36)) {
+            "outer corner not paper ${Integer.toHexString(c)} at ($x,$y)"
+        }
+    }
+
+    fun assertExpandedInnerCornerHasInk(
+        bitmap: Bitmap,
+        host: Rect,
+        cornerRadiusPx: Int,
+        inkRgb: Int = INK,
+    ) {
+        val inset = (cornerRadiusPx * 0.35f).roundToInt().coerceAtLeast(6)
+        val x = (host.left + inset).coerceIn(0, bitmap.width - 1)
+        val y = (host.top + inset).coerceIn(0, bitmap.height - 1)
+        val c = bitmap.getPixel(x, y)
+        check(inkPixel(c) || colorNear(c, inkRgb, 28)) {
+            "inner corner not ink ${Integer.toHexString(c)} at ($x,$y)"
+        }
+    }
+
     fun assertCompactLeadingTrailing(
         overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
         hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
