@@ -36,6 +36,10 @@ object SessionMessageRowBinder {
         body.minHeight = 0
         body.setPadding(0, 0, 0, 0)
         body.autoLinkMask = 0
+        body.maxLines = Integer.MAX_VALUE
+        body.isSingleLine = false
+        body.setHorizontallyScrolling(false)
+        body.ellipsize = null
         val dark = isDarkTheme(body.context)
         val color = when {
             isOutgoing -> ThreadSessionMessageStyle.resolveBodyInk(body.context)

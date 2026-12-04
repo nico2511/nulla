@@ -38,9 +38,14 @@ class TightTextView @JvmOverloads constructor(
 
         val maxLineWidth = (0 until layout.lineCount).maxOfOrNull(layout::getLineWidth) ?: 0f
 
-        val width = ceil(maxLineWidth.toDouble()).toInt() + compoundPaddingLeft + compoundPaddingRight
+        var width = ceil(maxLineWidth.toDouble()).toInt() + compoundPaddingLeft + compoundPaddingRight
+        val mode = MeasureSpec.getMode(widthMeasureSpec)
+        val specLimit = MeasureSpec.getSize(widthMeasureSpec)
+        if (mode != MeasureSpec.UNSPECIFIED && width > specLimit) {
+            width = specLimit
+        }
         if (width < measuredWidth) {
-            val widthSpec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.getMode(widthMeasureSpec))
+            val widthSpec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
             super.onMeasure(widthSpec, heightMeasureSpec)
         }
     }

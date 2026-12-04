@@ -1088,7 +1088,7 @@ class MessagesAdapter @Inject constructor(
         val rowSelected = isSelected(message.id) || highlight == message.id
         itemView.isActivated = rowSelected
         val ramsAccent = colors.threadRamsAccent(message.threadId)
-        val linkAccent = colors.accentColor()
+        val linkAccent = ramsAccent
         itemView.foreground = if (rowSelected) {
             AccentStartRuleDrawable(ramsAccent, 3.dpToPx(context))
         } else {

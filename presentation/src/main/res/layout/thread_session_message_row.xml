@@ -113,7 +113,6 @@
                 android:autoLink="none"
                 android:gravity="start|top"
                 android:lineSpacingMultiplier="1.35"
-                android:maxEms="34"
                 android:minHeight="0dp"
                 android:textIsSelectable="true"
                 android:textSize="16sp"
