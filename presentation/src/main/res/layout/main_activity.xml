@@ -118,19 +118,40 @@
             android:id="@+id/nullaDockChrome"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@drawable/nulla_dock_background"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent">
 
-            <dev.octoshrimpy.quik.common.widget.NullaDockView
-                android:id="@+id/nullaDock"
+            <FrameLayout
+                android:id="@+id/nullaDockBar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@android:color/transparent"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/nulla_dock_bar_top"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:paddingStart="4dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="4dp"
+                android:paddingBottom="6dp">
+
+                <dev.octoshrimpy.quik.common.widget.NullaDockView
+                    android:id="@+id/nullaDock"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent" />
+
+            </FrameLayout>
+
+            <View
+                android:id="@+id/nullaDockNavFill"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:background="@color/surfaceMuted" />
 
         </LinearLayout>
 

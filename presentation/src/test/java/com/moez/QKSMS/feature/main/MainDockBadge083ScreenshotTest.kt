@@ -78,9 +78,9 @@ class MainDockBadge083ScreenshotTest {
         assertEquals(View.VISIBLE, badge.visibility)
         assertEquals("1", badge.text.toString())
 
-        val wrap = dock.findViewById<View>(R.id.dockPersonnesIconWrap)
-        val bmp = Bitmap.createBitmap(wrap.width, wrap.height, Bitmap.Config.ARGB_8888)
-        wrap.draw(Canvas(bmp))
+        val segment = dock.findViewById<View>(R.id.dockPersonnes)
+        val bmp = Bitmap.createBitmap(segment.width, segment.height, Bitmap.Config.ARGB_8888)
+        segment.draw(Canvas(bmp))
         val md5 = md5Hex(bmp)
         assertNotEquals("ne doit pas être la capture vide 0.2.80", OLD_DOCK_MD5, md5.take(8))
 

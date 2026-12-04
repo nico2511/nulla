@@ -46,8 +46,9 @@ object EdgeToEdge {
         applyToolbarInsets(activity, R.id.toolbar)
         val dockChrome = activity.findViewById<View>(R.id.nullaDockChrome)
         val dock = activity.findViewById<View>(R.id.nullaDock)
+        val navFill = activity.findViewById<View>(R.id.nullaDockNavFill)
         if (dockChrome != null && dock != null) {
-            applyMainDockChromeInsets(dockChrome, dock)
+            applyMainDockChromeInsets(dockChrome, dock, navFill)
             applyMainNavigationBarColor(activity)
         } else {
             dock?.let { d ->
@@ -95,17 +96,16 @@ object EdgeToEdge {
         ViewCompat.requestApplyInsets(toolbar)
     }
 
-    fun applyMainDockChromeInsets(chrome: View, dock: View) {
-        val density = chrome.resources.displayMetrics.density
-        val innerPad = (8 * density).toInt()
+    fun applyMainDockChromeInsets(chrome: View, dock: View, navFill: View?) {
         ViewCompat.setOnApplyWindowInsetsListener(chrome) { _, insets ->
             val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            dock.updatePadding(
-                left = dock.paddingLeft,
-                top = innerPad,
-                right = dock.paddingRight,
-                bottom = innerPad + nav,
-            )
+            navFill?.let { fill ->
+                val lp = fill.layoutParams
+                if (lp.height != nav) {
+                    lp.height = nav
+                    fill.layoutParams = lp
+                }
+            }
             insets
         }
         ViewCompat.requestApplyInsets(chrome)
