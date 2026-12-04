@@ -32,7 +32,7 @@
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="2dp"
         android:layout_marginBottom="2dp"
-        android:contentDescription="@string/compose_reply_swipe_pro_cd"
+        android:contentDescription="@string/compose_menu_reply"
         android:src="@android:drawable/ic_secure"
         android:visibility="gone"
         app:tint="@color/white"

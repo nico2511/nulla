@@ -2,5 +2,5 @@
 <resources>
     <string name="settings_pro_price">Included</string>
     <string name="settings_pro_summary">Custom accents, per-conversation colours, and reply quotes are included.</string>
-    <string name="theme_pro_note">This build includes every Pro feature.</string>
+    <string name="theme_pro_note">Custom accents, per-conversation colours, and reply quotes are included.</string>
 </resources>

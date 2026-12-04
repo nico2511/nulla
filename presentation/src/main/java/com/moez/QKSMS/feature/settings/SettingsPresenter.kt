@@ -174,10 +174,6 @@ class SettingsPresenter @Inject constructor(
     override fun bindIntents(view: SettingsView) {
         super.bindIntents(view)
 
-        view.proCardClicks()
-                .autoDisposable(view.scope())
-                .subscribe { navigator.showProRecap() }
-
         view.preferenceClicks()
                 .autoDisposable(view.scope())
                 .subscribe {

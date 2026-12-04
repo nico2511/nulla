@@ -102,8 +102,8 @@ class ScheduledActivity : QkThemedActivity(), ScheduledView {
             ((scheduledMessageAdapter.itemCount != 0) && (state.selectedMessages == 1))
 
         // show compose button
-        binding.compose.isVisible = state.upgraded && (state.conversationId == null)
-        binding.upgrade.isVisible = !state.upgraded
+        binding.compose.isVisible = state.conversationId == null
+        binding.upgrade.isVisible = false
     }
 
     override fun onBackPressed() = backPressedIntent.onNext(Unit)

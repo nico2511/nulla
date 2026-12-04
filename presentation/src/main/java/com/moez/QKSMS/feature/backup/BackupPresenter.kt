@@ -71,10 +71,9 @@ class BackupPresenter @Inject constructor(
                 .withLatestFrom(
                         backupRepo.getBackupProgress(),
                         backupRepo.getRestoreProgress(),
-                        billingManager.upgradeStatus)
-                { _, backupProgress, restoreProgress, upgraded ->
+                )
+                { _, backupProgress, restoreProgress ->
                     when {
-                        !upgraded -> context.makeToast(R.string.backup_restore_error_plus)
                         backupProgress.running -> context.makeToast(R.string.backup_restore_error_backup)
                         restoreProgress.running -> context.makeToast(R.string.backup_restore_error_restore)
                         else -> view.selectFile(backupRepo.getBackupPathUriForPicker())
@@ -84,15 +83,13 @@ class BackupPresenter @Inject constructor(
                 .subscribe()
 
         view.backupClicks()
-                .withLatestFrom(billingManager.upgradeStatus) { _, upgraded -> upgraded }
                 .autoDisposable(view.scope())
-                .subscribe { upgraded ->
+                .subscribe {
                     when {
                         backupRepo.getBackupDocumentTree() == null -> {
                             newState { copy(showLocationRationale = true) }
                         }
-                        !upgraded -> navigator.showQksmsPlusActivity("backup_fab")
-                        upgraded -> performBackup.execute(Unit)
+                        else -> performBackup.execute(Unit)
                     }
                 }
 

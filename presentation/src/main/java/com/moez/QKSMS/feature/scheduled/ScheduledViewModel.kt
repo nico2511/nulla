@@ -160,9 +160,6 @@ class ScheduledViewModel @Inject constructor(
                 view.clearSelection()
             }
 
-        view.upgradeIntent
-            .autoDisposable(view.scope())
-            .subscribe { navigator.showQksmsPlusActivity("schedule_fab") }
     }
 
     private fun loadMessages(conversationId: Long?) {

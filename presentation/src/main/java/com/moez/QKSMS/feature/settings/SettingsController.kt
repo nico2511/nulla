@@ -140,21 +140,16 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
 
     override fun messageLinkHandlingSelected(): Observable<Int> = messageLinkHandlingDialog.adapter.menuItemClicks
 
-    override fun proCardClicks(): Observable<*> = binding.nullaPro.clicks()
+    override fun proCardClicks(): Observable<*> = Observable.never<Any>()
 
     override fun render(state: SettingsState) {
         val accent = colors.paintedAccent(state.theme)
         binding.theme.findViewById<View>(R.id.themePreview)?.setBackgroundTint(accent)
         val accentLabel = colors.accentLabel(state.theme)
         binding.theme.summary = context.getString(
-            if (colors.styleIsAppWide()) R.string.settings_theme_summary_applied
-            else R.string.settings_theme_summary_pro_required,
+            R.string.settings_theme_summary_applied,
             accentLabel
         )
-        binding.proPrice.setTextColor(accent)
-        if (state.proPrice.isNotEmpty()) binding.proPrice.text = state.proPrice
-        if (state.proSummary.isNotEmpty()) binding.proSummary.text = state.proSummary
-        binding.proActions.isVisible = false
         binding.night.summary = state.nightModeSummary
         nightModeDialog.adapter.selectedItem = state.nightModeId
         binding.nightStart.setVisible(state.nightModeId == Preferences.NIGHT_MODE_AUTO)

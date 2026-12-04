@@ -1177,7 +1177,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     private fun updateReplyActionView(locked: Boolean, accent: Int) {
         val root = replyActionView ?: return
         root.contentDescription = getString(
-            if (locked) R.string.compose_reply_swipe_pro_cd else R.string.compose_menu_reply
+            R.string.compose_menu_reply
         )
         root.findViewById<ImageView>(R.id.replyBackground)?.setBackgroundTint(accent)
         root.findViewById<ImageView>(R.id.replyLock)?.isVisible = locked

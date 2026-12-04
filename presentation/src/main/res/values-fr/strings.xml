@@ -443,7 +443,7 @@
     <string name="theme_style_conversation">Définir un accent pour cette conversation</string>
     <string name="theme_style_conversation_done">Cette conversation a son propre accent</string>
     <string name="theme_reset_conversation_accent">Réinitialiser</string>
-    <string name="theme_pro_note">Sans Nulla Pro, l’accent reste le rouge par défaut. Pro débloque les couleurs personnalisées, les accents par conversation et les réponses avec citation, en achat unique.</string>
+    <string name="theme_pro_note">Les accents personnalisés, les couleurs par conversation et les citations en réponse sont inclus.</string>
     <string name="settings_pro_title">Nulla Pro</string>
     <string name="settings_pro_price">Achat unique</string>
     <string name="settings_pro_summary">Accents personnalisés, couleurs par conversation et réponses avec citation. Achat unique sur Google Play.</string>

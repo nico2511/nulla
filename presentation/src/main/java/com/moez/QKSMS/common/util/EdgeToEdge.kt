@@ -12,6 +12,7 @@ import android.graphics.Color
 import android.os.Build
 import android.view.View
 import androidx.annotation.IdRes
+import androidx.drawerlayout.widget.DrawerLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -122,12 +123,13 @@ object EdgeToEdge {
         ViewCompat.requestApplyInsets(view)
     }
 
-    private fun applyDrawerInsets(activity: Activity) {
-        val drawer = activity.findViewById<View>(R.id.drawerScroll) ?: return
-        val density = drawer.resources.displayMetrics.density
+    fun applyDrawerInsets(activity: Activity) {
+        val drawerScroll = activity.findViewById<View>(R.id.drawerScroll) ?: return
+        val drawerLayout = activity.findViewById<DrawerLayout>(R.id.drawerLayout)
+        val density = drawerScroll.resources.displayMetrics.density
         val baseTop = (12 * density).toInt()
         val baseBottom = (8 * density).toInt()
-        ViewCompat.setOnApplyWindowInsetsListener(drawer) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(drawerScroll) { view, insets ->
             val top = insets.getInsets(
                 WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
             ).top
@@ -135,7 +137,15 @@ object EdgeToEdge {
             view.updatePadding(top = baseTop + top, bottom = baseBottom + bottom)
             insets
         }
-        ViewCompat.requestApplyInsets(drawer)
+        // Drawer panels do not always receive decor insets; forward from DrawerLayout.
+        drawerLayout?.let { layout ->
+            ViewCompat.setOnApplyWindowInsetsListener(layout) { _, insets ->
+                ViewCompat.dispatchApplyWindowInsets(drawerScroll, insets)
+                insets
+            }
+            ViewCompat.requestApplyInsets(layout)
+        }
+        ViewCompat.requestApplyInsets(drawerScroll)
     }
 
     fun applyDialogImeInsets(dialog: AlertDialog) {

@@ -410,7 +410,7 @@
     <string name="theme_style_conversation">Set an accent for this conversation</string>
     <string name="theme_style_conversation_done">This conversation uses its own accent</string>
     <string name="theme_reset_conversation_accent">Reset</string>
-    <string name="theme_pro_note">Without Nulla Pro, the accent stays the default red. Pro unlocks custom colours, per-conversation accents, and reply quotes with a one-time purchase.</string>
+    <string name="theme_pro_note">Custom accents, per-conversation colours, and reply quotes are included.</string>
     <string name="qksms_plus_description_title">Support development, unlock everything</string>
     <string name="qksms_plus_description_summary">You can save a starving developer for just %s</string>
     <string name="qksms_plus_upgrade">Lifetime upgrade for %1$s %2$s</string>
