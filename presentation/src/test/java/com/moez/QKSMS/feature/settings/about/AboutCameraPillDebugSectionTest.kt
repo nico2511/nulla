@@ -7,10 +7,11 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import android.widget.ScrollView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.test.core.app.ApplicationProvider
 import dev.octoshrimpy.quik.R
-import dev.octoshrimpy.quik.injection.AppComponentManager
+import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
+import dev.octoshrimpy.quik.feature.settings.about.AboutActivity
+import dev.octoshrimpy.quik.test.RobolectricQKApplication
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -26,7 +27,7 @@ import java.io.FileOutputStream
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [33], qualifiers = "fr-rFR-w412dp-h915dp-xxhdpi", application = android.app.Application::class, manifest = Config.NONE)
+@Config(sdk = [33], qualifiers = "fr-rFR-w1080dp-h2392dp-xxhdpi", application = RobolectricQKApplication::class)
 class AboutCameraPillDebugSectionTest {
 
     companion object {
@@ -38,7 +39,8 @@ class AboutCameraPillDebugSectionTest {
 
     @Before
     fun setUp() {
-        AppComponentManager.init(ApplicationProvider.getApplicationContext())
+        val app = ApplicationProvider.getApplicationContext<RobolectricQKApplication>()
+        NullaCrashReporter.installEarly(app)
     }
 
     @Test
@@ -53,9 +55,9 @@ class AboutCameraPillDebugSectionTest {
 
     @Test
     fun aboutLayout_debugSection_capture1080x2400() {
-        val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
-        activity.setTheme(R.style.AppTheme)
-        val scroll = activity.layoutInflater.inflate(R.layout.about_controller, null, false) as ScrollView
+        val activity = Robolectric.buildActivity(AboutActivity::class.java).setup().get()
+        val prefs = activity.findViewById<View>(R.id.preferences)
+        val scroll = prefs.parent as ScrollView
         val section = scroll.findViewById<View>(R.id.cameraPillDebugSection)
         section.visibility = View.VISIBLE
         val dm = activity.resources.displayMetrics

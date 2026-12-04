@@ -29,6 +29,8 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import com.bluelinelabs.conductor.RouterTransaction
 import com.google.android.material.snackbar.Snackbar
+import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
+import timber.log.Timber
 import com.jakewharton.rxbinding2.view.clicks
 import com.jakewharton.rxbinding2.view.longClicks
 import com.uber.autodispose.android.lifecycle.scope
@@ -253,9 +255,19 @@ class SettingsController : QkController<SettingsControllerBinding, SettingsView,
     }
 
     override fun showAbout() {
-        router.pushController(RouterTransaction.with(AboutController())
-                .pushChangeHandler(QkChangeHandler())
-                .popChangeHandler(QkChangeHandler()))
+        try {
+            router.pushController(
+                RouterTransaction.with(AboutController())
+                    .pushChangeHandler(QkChangeHandler())
+                    .popChangeHandler(QkChangeHandler()),
+            )
+        } catch (t: Throwable) {
+            Timber.e(t, "showAbout failed")
+            NullaCrashReporter.recordHandled("settings_about", "inflate AboutController", t)
+            if (BuildConfig.DEBUG) {
+                throw t
+            }
+        }
     }
 
 }

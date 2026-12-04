@@ -155,13 +155,18 @@
                     android:text="@string/about_camera_pill_debug_offset_y"
                     android:textAppearance="?android:attr/textAppearanceMedium" />
 
-                <com.google.android.material.button.MaterialButton
+                <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillDebugOffsetYMinus"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
                     android:minWidth="48dp"
-                    android:text="−" />
+                    android:text="−"
+                    android:textColor="?android:attr/textColorPrimary" />
 
                 <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillDebugOffsetYValue"
@@ -171,13 +176,18 @@
                     android:text="0"
                     android:textAppearance="?android:attr/textAppearanceMedium" />
 
-                <com.google.android.material.button.MaterialButton
+                <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillDebugOffsetYPlus"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
                     android:minWidth="48dp"
-                    android:text="+" />
+                    android:text="+"
+                    android:textColor="?android:attr/textColorPrimary" />
             </LinearLayout>
 
             <LinearLayout
@@ -197,13 +207,18 @@
                     android:text="@string/about_camera_pill_debug_offset_x"
                     android:textAppearance="?android:attr/textAppearanceMedium" />
 
-                <com.google.android.material.button.MaterialButton
+                <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillDebugOffsetXMinus"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
                     android:minWidth="48dp"
-                    android:text="−" />
+                    android:text="−"
+                    android:textColor="?android:attr/textColorPrimary" />
 
                 <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillDebugOffsetXValue"
@@ -213,22 +228,33 @@
                     android:text="0"
                     android:textAppearance="?android:attr/textAppearanceMedium" />
 
-                <com.google.android.material.button.MaterialButton
+                <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillDebugOffsetXPlus"
-                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    style="@style/TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
                     android:minWidth="48dp"
-                    android:text="+" />
+                    android:text="+"
+                    android:textColor="?android:attr/textColorPrimary" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
+            <dev.octoshrimpy.quik.common.widget.QkTextView
                 android:id="@+id/cameraPillDebugOffsetReset"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
+                style="@style/TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="@string/about_camera_pill_debug_offset_reset" />
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/about_camera_pill_debug_offset_reset"
+                android:textColor="?android:attr/textColorPrimary" />
 
             <dev.octoshrimpy.quik.common.widget.PreferenceView
                 android:id="@+id/cameraPillDebugSlowAnim"

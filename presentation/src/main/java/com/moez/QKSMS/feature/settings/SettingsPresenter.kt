@@ -21,7 +21,9 @@ package dev.octoshrimpy.quik.feature.settings
 import android.content.Context
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDisposable
+import dev.octoshrimpy.quik.BuildConfig
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.crash.NullaCrashReporter
 import dev.octoshrimpy.quik.billing.ProBillingClient
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.Navigator
@@ -176,10 +178,10 @@ class SettingsPresenter @Inject constructor(
 
         view.preferenceClicks()
                 .autoDisposable(view.scope())
-                .subscribe {
-                    Timber.v("Preference click: ${context.resources.getResourceName(it.id)}")
+                .subscribe({ preference ->
+                    Timber.v("Preference click: ${context.resources.getResourceName(preference.id)}")
 
-                    when (it.id) {
+                    when (preference.id) {
                         R.id.theme -> view.showThemePicker()
 
                         R.id.night -> view.showNightModeDialog()
@@ -242,7 +244,17 @@ class SettingsPresenter @Inject constructor(
 
                         R.id.about -> view.showAbout()
                     }
-                }
+                }, { error ->
+                    Timber.e(error, "Settings preference click failed")
+                    NullaCrashReporter.recordHandled(
+                        "settings_preference",
+                        error.message ?: "preference click",
+                        error,
+                    )
+                    if (BuildConfig.DEBUG) {
+                        throw error
+                    }
+                })
 
         view.aboutLongClicks()
                 .map { !prefs.logging.get() }
