@@ -40,7 +40,8 @@ import io.reactivex.subjects.Subject
 import javax.inject.Inject
 
 class ThemePickerController(
-    val recipientId: Long = 0L
+    val recipientId: Long = 0L,
+    val conversationThreadId: Long = 0L,
 ) : QkController<ThemePickerControllerBinding, ThemePickerView, ThemePickerState, ThemePickerPresenter>(), ThemePickerView {
 
     override fun inflateBinding(inflater: LayoutInflater, container: ViewGroup): ThemePickerControllerBinding =

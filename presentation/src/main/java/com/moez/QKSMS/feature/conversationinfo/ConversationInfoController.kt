@@ -115,7 +115,7 @@ class ConversationInfoController(
     override fun showNameDialog(name: String) = nameDialog.setText(name).show()
 
     override fun showThemePicker(recipientId: Long) {
-        router.pushController(RouterTransaction.with(ThemePickerController(recipientId))
+        router.pushController(RouterTransaction.with(ThemePickerController(recipientId, threadId))
                 .pushChangeHandler(QkChangeHandler())
                 .popChangeHandler(QkChangeHandler()))
     }

@@ -32,19 +32,21 @@ object SessionDetectedCompact {
                 setImageResource(R.drawable.ic_content_copy_black_24dp)
                 setColorFilter(accent)
             }
-            action.setVisible(true)
-            action.text = host.context.getString(R.string.thread_detected_copy)
-            action.setBackgroundTint(accent)
-            val tapCopy = View.OnClickListener { DetectedClipboard.copy(host.context, copyPayload) }
-            action.setOnClickListener(tapCopy)
-            title.setOnClickListener(tapCopy)
+            action.setVisible(false)
+            val tapCopy = View.OnClickListener { DetectedClipboard.copyOtpCode(host.context, copyPayload) }
             host.setOnClickListener(tapCopy)
+            title.setOnClickListener(null)
+            subtitle.setOnClickListener(null)
+            action.setOnClickListener(null)
         } else {
             action.setVisible(true)
             action.text = host.context.getString(R.string.thread_detected_add)
             action.setOnClickListener(null)
-            title.setOnClickListener(null)
+            host.isClickable = false
+            host.isFocusable = false
+            host.foreground = null
             host.setOnClickListener(null)
+            title.setOnClickListener(null)
         }
     }
 }

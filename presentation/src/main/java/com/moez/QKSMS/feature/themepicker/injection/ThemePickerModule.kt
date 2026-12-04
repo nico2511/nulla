@@ -30,6 +30,10 @@ class ThemePickerModule(private val controller: ThemePickerController) {
     @Provides
     @ControllerScope
     @Named("recipientId")
-    fun provideThreadId(): Long = controller.recipientId
+    fun provideRecipientId(): Long = controller.recipientId
 
+    @Provides
+    @ControllerScope
+    @Named("threadId")
+    fun provideConversationThreadId(): Long = controller.conversationThreadId
 }

@@ -21,6 +21,7 @@ package dev.octoshrimpy.quik.common.util
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
+import android.util.Log
 import androidx.core.content.res.getColorOrThrow
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
@@ -45,6 +46,10 @@ class Colors @Inject constructor(
     private val prefs: Preferences,
     private val proBillingHook: ProBillingHook
 ) {
+
+    companion object {
+        private const val TAG = "NullaTheme"
+    }
 
     data class Accent(val nameRes: Int, val color: Int)
 
@@ -137,6 +142,11 @@ class Colors @Inject constructor(
     fun accentForThread(threadId: Long, proUnlocked: Boolean = proBillingHook.isUnlocked()): Int {
         val global = prefs.theme().get()
         val hasConversation = threadId != 0L && prefs.hasThreadTheme(threadId)
+        val prefKey = when {
+            threadId == 0L -> "theme"
+            hasConversation -> "thread_theme_$threadId"
+            else -> "theme(global)"
+        }
         val conversation = if (hasConversation) prefs.threadTheme(threadId).get() else global
         val effective = resolveEffectiveAccentForThread(
             hasConversation,
@@ -145,7 +155,13 @@ class Colors @Inject constructor(
             proBillingHook.enforcementEnabled,
             proUnlocked
         )
-        return AccentPaint.display(snapAccent(effective), night())
+        val painted = AccentPaint.display(snapAccent(effective), night())
+        Log.d(
+            TAG,
+            "threadId=$threadId prefKey=$prefKey stored=#${formatAccentHex(snapAccent(conversation))} " +
+                "painted=#${formatAccentHex(painted)}",
+        )
+        return painted
     }
 
     /** Fond « papier » du fil Rams (bulles reçues et typo inchangés). */
@@ -156,7 +172,9 @@ class Colors @Inject constructor(
      * assombri si besoin pour ≥ 4,5:1 sur le papier.
      */
     fun threadRamsAccent(threadId: Long, proUnlocked: Boolean = proBillingHook.isUnlocked()): Int {
-        return accentReadableOnPaper(accentForThread(threadId, proUnlocked), composePaperColor())
+        val onPaper = accentReadableOnPaper(accentForThread(threadId, proUnlocked), composePaperColor())
+        Log.d(TAG, "threadId=$threadId ramsOnPaper=#${formatAccentHex(onPaper)}")
+        return onPaper
     }
 
     /** True when custom accents are painted (Pro on Play, or FOSS). */

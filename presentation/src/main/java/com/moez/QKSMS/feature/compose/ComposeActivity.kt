@@ -615,6 +615,17 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             return
         }
 
+        val conversationForTheme = state.messages?.first?.takeIf { it.isValid }
+        conversationForTheme?.recipients
+            ?.takeIf { it.isValid && it.size == 1 }
+            ?.firstOrNull()
+            ?.let { r ->
+                dev.octoshrimpy.quik.util.ConversationThemePicker.migrateRecipientAccentIfNeeded(
+                    prefs,
+                    r.id,
+                    state.threadId,
+                )
+            }
         threadId.onNext(state.threadId)
         dev.octoshrimpy.quik.common.crash.NullaCrashReporter.setLastComposeThreadId(state.threadId)
 

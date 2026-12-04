@@ -26,6 +26,8 @@ object OnDeviceDeliveryGuards {
             ")\\b",
     )
 
+    private val RDV_HINT = Pattern.compile("(?i)\\b(rdv|rendez-vous|retrouv|consultation|doctolib)\\b")
+
     fun suppressesFutureAppointment(text: String): Boolean {
         if (text.isBlank()) return false
         val lower = text.lowercase(FR)
@@ -34,6 +36,7 @@ object OnDeviceDeliveryGuards {
             lower.contains("livré") ||
             lower.contains("laissé")
         if (!delivery) return false
+        if (!RDV_HINT.matcher(text).find()) return true
         return PAST_DELIVERY.matcher(text).find() ||
             (lower.contains("aujourd'hui") && (lower.contains("livré") || lower.contains("laissé")))
     }

@@ -8,12 +8,12 @@ package dev.octoshrimpy.quik.model.ondevice
  */
 object OnDeviceDetectionReliability {
 
-    fun keepInMessage(entity: DetectionEntity): Boolean = when (entity.kind) {
+    fun keepInMessage(entity: DetectionEntity, messageText: String = ""): Boolean = when (entity.kind) {
         Kind.DIGICODE -> entity.labelKey == "digicode"
         Kind.ADDRESS -> OnDevicePlaceGuards.hasNavigablePostalAddress(entity.displayValue)
-        Kind.LINK -> OnDeviceLinkGuards.isUserFacingHttpUrl(entity.linkUrl ?: entity.copyPayload)
-        Kind.APPOINTMENT ->
-            entity.calendarStartMillis != null && !entity.threadTimeLabel.isNullOrBlank()
+        Kind.LINK -> entity.showInThread &&
+            OnDeviceLinkGuards.isUserFacingHttpUrl(entity.linkUrl ?: entity.copyPayload)
+        Kind.APPOINTMENT -> OnDeviceAppointmentGuards.qualifiesForThreadCard(entity, messageText)
         Kind.OTP -> entity.labelKey == "code"
         Kind.PHONE, Kind.TRACKING -> false
     }

@@ -23,7 +23,7 @@ object OnDeviceDetectionEngine {
         extraEntities: List<DetectionEntity> = emptyList(),
     ): List<DetectionEntity> {
         return (OnDeviceFrenchRules.detect(text, referenceTimeMillis) + extraEntities)
-            .filter { OnDeviceDetectionReliability.keepInMessage(it) }
+            .filter { OnDeviceDetectionReliability.keepInMessage(it, text) }
             .distinctBy { it.kind to it.copyPayload }
             .sortedByDescending { it.score }
     }
@@ -53,7 +53,6 @@ object OnDeviceDetectionEngine {
         Kind.ADDRESS,
         Kind.DIGICODE,
         Kind.OTP,
-        Kind.LINK,
     )
 
     fun memoryCapsules(

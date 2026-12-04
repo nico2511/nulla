@@ -529,6 +529,7 @@
     <string name="thread_detected_add_agenda">Ajouter %1$s</string>
     <string name="thread_detected_itinerary">Itinéraire</string>
     <string name="thread_detected_copy">Copier</string>
+    <string name="thread_detected_code_copied">Code copié</string>
     <string name="thread_detected_call">Appeler</string>
     <string name="settings_on_device_detection_title">Détection sur l\u2019appareil</string>
     <string name="settings_on_device_detection_summary">Dates, lieux et codes restent sur le téléphone — rien n\u2019est envoyé en ligne.</string>

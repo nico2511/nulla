@@ -206,7 +206,8 @@ object OnDeviceFrenchRules {
         if (OnDeviceDeliveryGuards.suppressesFutureAppointment(text)) return null
         val hasRdv = RDV_HINT.matcher(text).find()
         val hasRelativeDay = hasRelativeDayHint(text)
-        val hasCalendarToken = DATE_SLASH.matcher(text).find() || DATE_LE_JOUR.matcher(text).find()
+        val hasCalendarToken = DATE_SLASH.matcher(text).find() || DATE_LE_JOUR.matcher(text).find() ||
+            OnDeviceAppointmentGuards.hasExplicitDateInText(text)
         val hasWeekday = WEEKDAY.matcher(text).find()
         val midi = MIDI.matcher(text).find()
         val parsedHour = parseHour(text)
@@ -226,7 +227,7 @@ object OnDeviceFrenchRules {
             minute = 0
         }
 
-        val hasDateAnchor = hasRdv || hasRelativeDay || hasCalendarToken
+        val hasDateAnchor = hasRdv || hasRelativeDay || hasCalendarToken || (hasWeekday && hasTime)
         if (!hasDateAnchor || !hasTime) return null
 
         val place = extractPlaceForRdv(text)
@@ -240,6 +241,7 @@ object OnDeviceFrenchRules {
         }
         val startMs = resolveStartMillis(text, hour, minute, refMillis)
         val title = place.ifBlank { "Rendez-vous" }
+        if (OnDeviceAppointmentGuards.isHostLikeLabel(title)) return null
 
         val subtitle = buildString {
             append(dateLabel)
@@ -346,7 +348,7 @@ object OnDeviceFrenchRules {
             display = host.ifBlank { url },
             copy = url,
             link = url,
-            showInThread = true,
+            showInThread = false,
             score = 40,
         )
     }

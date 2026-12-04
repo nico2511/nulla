@@ -14,7 +14,6 @@ object SessionRowRightMarginAssert {
     fun assertOtpRowContainedInRow(row: View) {
         val maxRight = maxRightInRow(row)
         assertViewRightWithin(row.findViewById(R.id.sessionDetectedRoot), maxRight, "carte OTP")
-        assertViewRightWithin(row.findViewById(R.id.sessionDetectedAdd), maxRight, "bouton Copier")
         assertViewRightWithin(row.findViewById(R.id.sessionContentColumn), maxRight, "colonne contenu")
     }
 

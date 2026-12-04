@@ -26,21 +26,28 @@ import dev.octoshrimpy.quik.common.base.QkPresenter
 import dev.octoshrimpy.quik.common.util.Colors
 import dev.octoshrimpy.quik.manager.BillingManager
 import dev.octoshrimpy.quik.manager.WidgetManager
+import dev.octoshrimpy.quik.util.ConversationThemePicker
 import dev.octoshrimpy.quik.util.Preferences
 import io.reactivex.rxkotlin.Observables
 import javax.inject.Inject
 import javax.inject.Named
 
 class ThemePickerPresenter @Inject constructor(
-    prefs: Preferences,
+    private val prefs: Preferences,
     @Named("recipientId") private val recipientId: Long,
+    @Named("threadId") private val conversationThreadId: Long,
     private val billingManager: BillingManager,
     private val colors: Colors,
     private val navigator: Navigator,
     private val widgetManager: WidgetManager
 ) : QkPresenter<ThemePickerView, ThemePickerState>(ThemePickerState(recipientId = recipientId)) {
 
-    private val theme: Preference<Int> = prefs.theme(recipientId)
+    private val theme: Preference<Int>
+
+    init {
+        ConversationThemePicker.migrateRecipientAccentIfNeeded(prefs, recipientId, conversationThreadId)
+        theme = ConversationThemePicker.accentPreference(prefs, recipientId, conversationThreadId)
+    }
 
     override fun bindIntents(view: ThemePickerView) {
         super.bindIntents(view)
