@@ -1,0 +1,5 @@
+text_column_width=756px
+attachments_w=756px attachments_h=222px
+parts_visibility=0 thumbnail_visible=0
+marginTime_top=0px attachments_top=0px gap=0px
+content_column_visibility=0

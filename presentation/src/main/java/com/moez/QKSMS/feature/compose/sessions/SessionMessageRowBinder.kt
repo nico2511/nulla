@@ -107,38 +107,39 @@ object SessionMessageRowBinder {
         itemView.findViewById<View>(R.id.sessionAttachments).setVisible(visible)
     }
 
-    /** MMS photo seul sortant : pas de colonne bulle vide au-dessus des vignettes. */
+    /**
+     * MMS photo seul sortant : colonne contenu visible (contraintes horizontales des PJ)
+     * mais sans bulle papier ni texte fantôme.
+     */
     fun bindAttachmentOnlyOutgoing(itemView: View, attachmentOnly: Boolean) {
         val column = itemView.findViewById<View>(R.id.sessionContentColumn) ?: return
         val attachments = itemView.findViewById<View>(R.id.sessionAttachments) ?: return
         val rowRoot = itemView.findViewById<ConstraintLayout>(R.id.sessionRowRoot) ?: return
-        if (!attachmentOnly) {
-            column.visibility = View.VISIBLE
-            val set = ConstraintSet()
-            set.clone(rowRoot)
-            set.connect(
-                R.id.sessionAttachments,
-                ConstraintSet.TOP,
-                R.id.sessionContentColumn,
-                ConstraintSet.BOTTOM,
-                attachments.resources.getDimensionPixelSize(R.dimen.thread_session_attach_top_gap),
-            )
-            set.applyTo(rowRoot)
-            return
-        }
-        column.visibility = View.GONE
+        val gap = attachments.resources.getDimensionPixelSize(R.dimen.thread_session_attach_top_gap)
         val set = ConstraintSet()
         set.clone(rowRoot)
-        set.clear(R.id.sessionAttachments, ConstraintSet.TOP)
         set.connect(
             R.id.sessionAttachments,
             ConstraintSet.TOP,
-            R.id.sessionMarginTime,
-            ConstraintSet.TOP,
-            0,
+            R.id.sessionContentColumn,
+            ConstraintSet.BOTTOM,
+            if (attachmentOnly) 0 else gap,
         )
         set.applyTo(rowRoot)
-        (attachments.layoutParams as? ConstraintLayout.LayoutParams)?.topMargin = 0
+        if (attachmentOnly) {
+            (attachments.layoutParams as? ConstraintLayout.LayoutParams)?.topMargin = 0
+        }
+
+        column.visibility = View.VISIBLE
+        if (!attachmentOnly) {
+            return
+        }
+        column.background = null
+        column.setPadding(0, 0, 0, 0)
+        itemView.findViewById<View>(R.id.sessionIncomingGroupRule).visibility = View.GONE
+        itemView.findViewById<View>(R.id.sessionAuthorLabel).visibility = View.GONE
+        itemView.findViewById<View>(R.id.sessionQuote).visibility = View.GONE
+        itemView.findViewById<View>(R.id.sessionRowBody).visibility = View.GONE
     }
 
     fun sessionParts(itemView: View): RecyclerView =

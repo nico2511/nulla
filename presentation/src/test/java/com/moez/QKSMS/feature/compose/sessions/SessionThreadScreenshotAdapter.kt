@@ -4,7 +4,10 @@
 package dev.octoshrimpy.quik.feature.compose.sessions
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.view.LayoutInflater
+import dev.octoshrimpy.quik.common.widget.BubbleImageView
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -175,6 +178,9 @@ class SessionThreadScreenshotAdapter(
             parts.setVisible(true)
             parts.layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
             val partRow = inflater.inflate(R.layout.mms_image_preview_rams, parts, false)
+            val thumbBmp = Bitmap.createBitmap(520, 360, Bitmap.Config.ARGB_8888)
+            thumbBmp.eraseColor(Color.rgb(36, 110, 188))
+            partRow.findViewById<BubbleImageView>(R.id.thumbnail).setImageBitmap(thumbBmp)
             parts.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 override fun getItemCount() = 1
                 override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
