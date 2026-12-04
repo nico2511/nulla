@@ -194,6 +194,12 @@
     <string name="about_camera_pill_debug_quick_reply_summary">EXPANDED_CARD (appui long)</string>
     <string name="about_camera_pill_debug_hide">Masquer</string>
     <string name="about_camera_pill_debug_hide_summary">Ferme → REST</string>
+    <string name="about_camera_pill_debug_offset_x">Décalage trou X (px)</string>
+    <string name="about_camera_pill_debug_offset_y">Décalage trou Y (px)</string>
+    <string name="about_camera_pill_debug_offset_reset">Réinitialiser le décalage</string>
+    <string name="about_camera_pill_debug_slow_anim">Ralentir ×5</string>
+    <string name="about_camera_pill_debug_slow_anim_summary">Allonge les morphs ouverture/fermeture</string>
+    <string name="about_camera_pill_debug_slow_anim_on">Ralenti ×5 activé</string>
     <string name="about_camera_pill_debug_copy">Copier les infos caméra</string>
     <string name="about_camera_pill_debug_copy_summary">Diagnostic cutout dans le presse-papiers</string>
     <string name="about_camera_pill_debug_play_all">Tout enchaîner</string>

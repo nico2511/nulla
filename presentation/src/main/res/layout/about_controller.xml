@@ -138,6 +138,105 @@
                 app:summary="@string/about_camera_pill_debug_hide_summary"
                 app:title="@string/about_camera_pill_debug_hide" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="4dp">
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/about_camera_pill_debug_offset_y"
+                    android:textAppearance="?android:attr/textAppearanceMedium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cameraPillDebugOffsetYMinus"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="48dp"
+                    android:text="−" />
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/cameraPillDebugOffsetYValue"
+                    android:layout_width="48dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textAppearance="?android:attr/textAppearanceMedium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cameraPillDebugOffsetYPlus"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="48dp"
+                    android:text="+" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingTop="0dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="4dp">
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/about_camera_pill_debug_offset_x"
+                    android:textAppearance="?android:attr/textAppearanceMedium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cameraPillDebugOffsetXMinus"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="48dp"
+                    android:text="−" />
+
+                <dev.octoshrimpy.quik.common.widget.QkTextView
+                    android:id="@+id/cameraPillDebugOffsetXValue"
+                    android:layout_width="48dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textAppearance="?android:attr/textAppearanceMedium" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cameraPillDebugOffsetXPlus"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="48dp"
+                    android:text="+" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/cameraPillDebugOffsetReset"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/about_camera_pill_debug_offset_reset" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugSlowAnim"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_slow_anim_summary"
+                app:title="@string/about_camera_pill_debug_slow_anim" />
+
             <dev.octoshrimpy.quik.common.widget.PreferenceView
                 android:id="@+id/cameraPillDebugCopyDiag"
                 android:layout_width="match_parent"

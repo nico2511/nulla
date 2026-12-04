@@ -66,6 +66,33 @@ data class CameraCutoutPlacement(
             centerYInOverlay + ringDiameterPx / 2f + holeClearancePx
         }
     }
+
+    fun withCalibrationOffset(offsetX: Int, offsetY: Int): CameraCutoutPlacement {
+        if (offsetX == 0 && offsetY == 0) return this
+        val hole = holeRectInOverlay
+        return copy(
+            centerXInOverlay = centerXInOverlay + offsetX,
+            centerYInOverlay = centerYInOverlay + offsetY,
+            holeCenterWindowX = holeCenterWindowX + offsetX,
+            holeCenterWindowY = holeCenterWindowY + offsetY,
+            holeRectInOverlay = hole?.let {
+                CutoutRect(
+                    it.left + offsetX,
+                    it.top + offsetY,
+                    it.right + offsetX,
+                    it.bottom + offsetY,
+                )
+            },
+            cutout = cutout?.let {
+                CutoutRect(
+                    it.left + offsetX,
+                    it.top + offsetY,
+                    it.right + offsetX,
+                    it.bottom + offsetY,
+                )
+            },
+        )
+    }
 }
 
 object CameraCutoutPlacementCalculator {

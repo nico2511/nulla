@@ -312,6 +312,12 @@
     <string name="about_camera_pill_debug_quick_reply_summary">EXPANDED_CARD (long press)</string>
     <string name="about_camera_pill_debug_hide">Hide</string>
     <string name="about_camera_pill_debug_hide_summary">Dismiss → REST</string>
+    <string name="about_camera_pill_debug_offset_x">Hole offset X (px)</string>
+    <string name="about_camera_pill_debug_offset_y">Hole offset Y (px)</string>
+    <string name="about_camera_pill_debug_offset_reset">Reset hole offset</string>
+    <string name="about_camera_pill_debug_slow_anim">Slow animations ×5</string>
+    <string name="about_camera_pill_debug_slow_anim_summary">Stretch open/close morphs for visual check</string>
+    <string name="about_camera_pill_debug_slow_anim_on">Slow ×5 enabled</string>
     <string name="about_camera_pill_debug_copy">Copy camera info</string>
     <string name="about_camera_pill_debug_copy_summary">Cutout diagnostic to clipboard</string>
     <string name="about_camera_pill_debug_play_all">Play all</string>

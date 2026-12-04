@@ -22,9 +22,26 @@ class CameraPillActivityDelegate @Inject constructor(
     private val bridge: CameraPillBridge,
     private val navigator: Navigator,
     private val conversationRepo: ConversationRepository,
+    private val pillDebugPreferences: CameraPillDebugPreferences,
 ) {
 
     private var overlay: CameraPillOverlay? = null
+
+    fun currentOverlay(): CameraPillOverlay? = overlay
+
+    fun applyDebugCalibration() {
+        overlay?.onDebugCalibrationChanged()
+    }
+
+    fun nudgeDebugCalibration(deltaX: Int, deltaY: Int) {
+        pillDebugPreferences.nudgeOffset(deltaX, deltaY)
+        applyDebugCalibration()
+    }
+
+    fun resetDebugCalibration() {
+        pillDebugPreferences.resetOffset()
+        applyDebugCalibration()
+    }
 
     /** Masque la pastille pour ne pas capter les appuis (ex. tiroir navigation ouvert). */
     fun setHostObscured(obscured: Boolean) {
@@ -46,13 +63,14 @@ class CameraPillActivityDelegate @Inject constructor(
         decor.findViewWithTag<ViewGroup>(TAG_OVERLAY)?.let { decor.removeView(it) }
 
         val pill = CameraPillOverlay(activity).apply {
+            debugPreferences = pillDebugPreferences
             id = R.id.cameraPillOverlay
             tag = TAG_OVERLAY
             isClickable = false
             isFocusable = false
             clipChildren = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-            elevation = 8f * resources.displayMetrics.density
+            elevation = 0f
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,

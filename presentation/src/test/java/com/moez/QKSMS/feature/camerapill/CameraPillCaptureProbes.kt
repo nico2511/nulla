@@ -262,7 +262,64 @@ object CameraPillCaptureProbes {
     }
 
     private fun inkPixel(c: Int): Boolean =
-        colorNear(c, INK, 24) && Color.alpha(c) > 160
+        Color.alpha(c) > 160 && (
+            colorNear(c, INK, 24) ||
+                colorNear(c, Color.parseColor("#E8541E"), 48)
+            )
+
+    fun assertIslandInkOpaque(bitmap: Bitmap, inkRect: Rect, expectedInkRgb: Int) {
+        val left = inkRect.left.coerceIn(0, bitmap.width - 1)
+        val top = inkRect.top.coerceIn(0, bitmap.height - 1)
+        val right = inkRect.right.coerceIn(left + 1, bitmap.width)
+        val bottom = inkRect.bottom.coerceIn(top + 1, bitmap.height)
+        var samples = 0
+        for (y in top until bottom step 6) {
+            for (x in left until right step 6) {
+                val c = bitmap.getPixel(x, y)
+                check(Color.alpha(c) == 255) {
+                    "ink alpha ${Color.alpha(c)} at ($x,$y)"
+                }
+                check(!isBusyPatternPixel(c)) {
+                    "pattern visible through ink at ($x,$y): ${Integer.toHexString(c)}"
+                }
+                samples++
+            }
+        }
+        check(samples > 0) { "no ink samples in $inkRect" }
+    }
+
+    private fun isBusyPatternPixel(c: Int): Boolean {
+        if (Color.alpha(c) < 200) return false
+        val magenta = Color.parseColor("#FF00FF")
+        val mint = Color.parseColor("#00FFAA")
+        val orange = Color.parseColor("#FFAA00")
+        val blue = Color.parseColor("#2266FF")
+        return colorNear(c, magenta, 40) || colorNear(c, mint, 40) ||
+            colorNear(c, orange, 40) || colorNear(c, blue, 40)
+    }
+
+    fun drawBusyPatternBackground(canvas: Canvas, width: Int, height: Int) {
+        val tile = 24
+        val colors = intArrayOf(
+            Color.parseColor("#FF00FF"),
+            Color.parseColor("#00FFAA"),
+            Color.parseColor("#FFAA00"),
+            Color.parseColor("#2266FF"),
+        )
+        var i = 0
+        for (y in 0 until height step tile) {
+            for (x in 0 until width step tile) {
+                val paint = android.graphics.Paint().apply { color = colors[i++ % colors.size] }
+                canvas.drawRect(
+                    x.toFloat(),
+                    y.toFloat(),
+                    (x + tile).toFloat(),
+                    (y + tile).toFloat(),
+                    paint,
+                )
+            }
+        }
+    }
 
     fun contentIntersectsHole(overlay: CameraPillOverlay, safe: RectF): Boolean {
         val safeRect = Rect(

@@ -85,6 +85,8 @@ class AboutPresenter @Inject constructor(
                         R.id.cameraPillDebugHide ->
                             runCameraPillDebug(view, CameraPillDebugScenario.HIDE)
 
+                        R.id.cameraPillDebugSlowAnim -> view.onCameraPillSlowAnimToggled()
+
                         R.id.cameraPillDebugCopyDiag -> {
                             val act = view.hostActivity() ?: return@subscribe
                             cameraPillDebugHarness.ensureHost(act)

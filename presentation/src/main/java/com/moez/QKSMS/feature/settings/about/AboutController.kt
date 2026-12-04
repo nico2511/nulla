@@ -34,6 +34,7 @@ import dev.octoshrimpy.quik.common.QkChangeHandler
 import dev.octoshrimpy.quik.common.base.QkController
 import dev.octoshrimpy.quik.common.widget.PreferenceView
 import dev.octoshrimpy.quik.databinding.AboutControllerBinding
+import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugHarness
 import dev.octoshrimpy.quik.injection.appComponent
 import io.reactivex.Observable
 import javax.inject.Inject
@@ -44,6 +45,8 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
         AboutControllerBinding.inflate(inflater, container, false)
 
     @Inject override lateinit var presenter: AboutPresenter
+
+    @Inject lateinit var cameraPillDebugHarness: CameraPillDebugHarness
 
     init {
         appComponent.inject(this)
@@ -59,6 +62,7 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
         refreshCrashReportSummary()
         binding.memoryDiagnostic.isVisible = BuildConfig.DEBUG
         binding.cameraPillDebugSection.isVisible = AboutCameraPillDebugVisibility.showCameraPillDebugSection()
+        wireCameraPillCalibrationControls()
         val diag = dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.last
         binding.memoryDiagnostic.summary = diag?.formatForDebug()?.lineSequence()?.firstOrNull()
             ?: binding.root.context.getString(R.string.about_memory_diagnostic_empty)
@@ -110,7 +114,55 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
             .show()
     }
 
-  private fun refreshCrashReportSummary() {
+    private fun wireCameraPillCalibrationControls() {
+        if (!AboutCameraPillDebugVisibility.showCameraPillDebugSection()) return
+        fun refreshOffsetLabels() {
+            binding.cameraPillDebugOffsetXValue.text = cameraPillDebugHarness.holeOffsetX().toString()
+            binding.cameraPillDebugOffsetYValue.text = cameraPillDebugHarness.holeOffsetY().toString()
+        }
+        refreshOffsetLabels()
+        binding.cameraPillDebugSlowAnim.summary = binding.root.context.getString(
+            if (cameraPillDebugHarness.slowAnimationsEnabled()) {
+                R.string.about_camera_pill_debug_slow_anim_on
+            } else {
+                R.string.about_camera_pill_debug_slow_anim_summary
+            },
+        )
+        val act = { block: () -> Unit ->
+            block()
+            refreshOffsetLabels()
+        }
+        binding.cameraPillDebugOffsetYMinus.setOnClickListener {
+            val activity = hostActivity() ?: return@setOnClickListener
+            act { cameraPillDebugHarness.nudgeHoleOffset(activity, 0, -1) }
+        }
+        binding.cameraPillDebugOffsetYPlus.setOnClickListener {
+            val activity = hostActivity() ?: return@setOnClickListener
+            act { cameraPillDebugHarness.nudgeHoleOffset(activity, 0, 1) }
+        }
+        binding.cameraPillDebugOffsetXMinus.setOnClickListener {
+            val activity = hostActivity() ?: return@setOnClickListener
+            act { cameraPillDebugHarness.nudgeHoleOffset(activity, -1, 0) }
+        }
+        binding.cameraPillDebugOffsetXPlus.setOnClickListener {
+            val activity = hostActivity() ?: return@setOnClickListener
+            act { cameraPillDebugHarness.nudgeHoleOffset(activity, 1, 0) }
+        }
+        binding.cameraPillDebugOffsetReset.setOnClickListener {
+            val activity = hostActivity() ?: return@setOnClickListener
+            act { cameraPillDebugHarness.resetHoleOffset(activity) }
+        }
+    }
+
+    override fun onCameraPillSlowAnimToggled() {
+        val enabled = cameraPillDebugHarness.toggleSlowAnimations()
+        binding.cameraPillDebugSlowAnim.summary = binding.root.context.getString(
+            if (enabled) R.string.about_camera_pill_debug_slow_anim_on
+            else R.string.about_camera_pill_debug_slow_anim_summary,
+        )
+    }
+
+    private fun refreshCrashReportSummary() {
     val ctx = binding.root.context
     val preview = NullaCrashReporter.latestReportPreview(ctx)
     binding.crashReport.summary = preview.ifBlank {

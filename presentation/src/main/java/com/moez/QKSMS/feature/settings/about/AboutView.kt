@@ -34,4 +34,6 @@ interface AboutView : QkViewContract<Unit> {
     fun showCrashReport()
 
     fun showMemoryDiagnostic()
+
+    fun onCameraPillSlowAnimToggled()
 }

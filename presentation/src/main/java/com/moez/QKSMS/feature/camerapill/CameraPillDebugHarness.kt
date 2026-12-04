@@ -16,6 +16,7 @@ import javax.inject.Singleton
 class CameraPillDebugHarness @Inject constructor(
     private val bridge: CameraPillBridgeImpl,
     private val delegate: CameraPillActivityDelegate,
+    private val debugPreferences: CameraPillDebugPreferences,
 ) {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -42,6 +43,34 @@ class CameraPillDebugHarness @Inject constructor(
         scenario.apply(bridge)
         handler.post(tickRunnable)
     }
+
+    fun nudgeHoleOffset(activity: AppCompatActivity, deltaX: Int, deltaY: Int) {
+        if (!isEnabled()) return
+        ensureHost(activity)
+        delegate.nudgeDebugCalibration(deltaX, deltaY)
+        CameraPillDebugScenario.REST_RING.apply(bridge)
+        bridge.tick()
+    }
+
+    fun resetHoleOffset(activity: AppCompatActivity) {
+        if (!isEnabled()) return
+        ensureHost(activity)
+        delegate.resetDebugCalibration()
+        CameraPillDebugScenario.REST_RING.apply(bridge)
+        bridge.tick()
+    }
+
+    fun slowAnimationsEnabled(): Boolean = debugPreferences.slowAnimations5x
+
+    fun toggleSlowAnimations(): Boolean {
+        if (!isEnabled()) return false
+        debugPreferences.slowAnimations5x = !debugPreferences.slowAnimations5x
+        return debugPreferences.slowAnimations5x
+    }
+
+    fun holeOffsetX(): Int = debugPreferences.offsetX
+
+    fun holeOffsetY(): Int = debugPreferences.offsetY
 
     fun playFullSequence(activity: AppCompatActivity) {
         if (!isEnabled()) return
