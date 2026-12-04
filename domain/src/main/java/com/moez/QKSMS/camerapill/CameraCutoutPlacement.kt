@@ -54,7 +54,19 @@ data class CameraCutoutPlacement(
     /** Centre trou en coordonnées fenêtre / écran. */
     val holeCenterWindowX: Float = 0f,
     val holeCenterWindowY: Float = 0f,
-)
+    /** Bounds du trou physique, repère overlay (px). */
+    val holeRectInOverlay: CutoutRect? = null,
+) {
+    /** Y minimal pour le contenu (sous trou + marge), repère overlay. */
+    fun contentShelfTopPx(holeClearancePx: Int): Float {
+        val hole = holeRectInOverlay
+        return if (hole != null) {
+            hole.bottom.toFloat() + holeClearancePx
+        } else {
+            centerYInOverlay + ringDiameterPx / 2f + holeClearancePx
+        }
+    }
+}
 
 object CameraCutoutPlacementCalculator {
 
@@ -105,6 +117,14 @@ object CameraCutoutPlacementCalculator {
             )
         }
 
+        val holeOverlay = hole.referenceRect?.let { ref ->
+            CutoutRect(
+                left = ref.left - overlayOriginScreenX,
+                top = ref.top - overlayOriginScreenY,
+                right = ref.right - overlayOriginScreenX,
+                bottom = ref.bottom - overlayOriginScreenY,
+            )
+        }
         return CameraCutoutPlacement(
             centerXInOverlay = hole.centerX - overlayOriginScreenX,
             centerYInOverlay = hole.centerY - overlayOriginScreenY,
@@ -115,6 +135,7 @@ object CameraCutoutPlacementCalculator {
             cutoutSource = hole.source,
             holeCenterWindowX = hole.centerX,
             holeCenterWindowY = hole.centerY,
+            holeRectInOverlay = holeOverlay,
         )
     }
 

@@ -36,7 +36,7 @@
             android:id="@+id/cameraPillSurface"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_gravity="top|center_horizontal"
             android:background="@drawable/camera_pill_capsule"
             android:visibility="gone"
             tools:visibility="visible">
@@ -172,31 +172,29 @@
                 android:paddingBottom="8dp"
                 android:visibility="gone">
 
-                <ProgressBar
-                    android:id="@+id/cameraPillSendProgress"
-                    style="?android:attr/progressBarStyleSmall"
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/cameraPillSendingIcon"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
-                    android:indeterminate="true"
-                    android:visibility="gone" />
+                    android:contentDescription="@string/camera_pill_sending_cd"
+                    android:visibility="gone"
+                    app:srcCompat="@drawable/camera_pill_icon_sending" />
 
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/cameraPillSentCheck"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/camera_pill_sent_cd"
-                    android:src="@drawable/ic_check_white_24dp"
                     android:visibility="gone"
-                    app:tint="@color/nulla_camera_success" />
+                    app:srcCompat="@drawable/camera_pill_icon_check" />
 
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
                     android:id="@+id/cameraPillSendFailedIcon"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/camera_pill_send_failed_cd"
-                    android:src="@drawable/ic_cancel_black_24dp"
                     android:visibility="gone"
-                    app:tint="@color/nulla_camera_error" />
+                    app:srcCompat="@drawable/camera_pill_icon_failed" />
 
                 <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillStatusLabel"
@@ -221,12 +219,12 @@
                 android:paddingBottom="8dp"
                 android:visibility="gone">
 
-                <ImageView
+                <androidx.appcompat.widget.AppCompatImageView
+                    android:id="@+id/cameraPillOtpCopiedIcon"
                     android:layout_width="22dp"
                     android:layout_height="22dp"
                     android:contentDescription="@string/camera_pill_copied_cd"
-                    android:src="@drawable/ic_check_white_24dp"
-                    app:tint="@color/nulla_camera_success" />
+                    app:srcCompat="@drawable/camera_pill_icon_check" />
 
                 <dev.octoshrimpy.quik.common.widget.QkTextView
                     android:id="@+id/cameraPillOtpCopiedLabel"
@@ -243,7 +241,7 @@
             android:id="@+id/cameraPillCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
+            android:layout_gravity="top|center_horizontal"
             android:background="@drawable/camera_pill_card_bg"
             android:orientation="vertical"
             android:padding="14dp"

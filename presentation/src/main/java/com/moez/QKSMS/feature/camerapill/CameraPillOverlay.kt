@@ -4,6 +4,7 @@
 package dev.octoshrimpy.quik.feature.camerapill
 
 import android.animation.ValueAnimator
+import android.graphics.RectF
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -17,6 +18,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.View.MeasureSpec
 import android.widget.FrameLayout
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -191,6 +193,27 @@ class CameraPillOverlay @JvmOverloads constructor(
     internal fun renderModelForTest(model: CameraPillController.UiModel) {
         latest = model
         render(model, animate = false)
+    }
+
+    internal fun holeSafeZoneInOverlay(): RectF {
+        val placement = latestPlacement ?: return RectF()
+        val hole = placement.holeRectInOverlay ?: return RectF()
+        val margin = HOLE_CLEARANCE_DP.dp.toFloat()
+        return RectF(
+            hole.left - margin,
+            hole.top - margin,
+            hole.right + margin,
+            hole.bottom + margin,
+        )
+    }
+
+    internal fun phaseIconView(): View? = when (latest.phase) {
+        CameraPillController.Phase.SENDING -> binding.cameraPillSendingIcon
+        CameraPillController.Phase.SENT -> binding.cameraPillSentCheck
+        CameraPillController.Phase.SEND_FAILED -> binding.cameraPillSendFailedIcon
+        CameraPillController.Phase.OTP_COPIED -> binding.cameraPillOtpCopiedIcon
+        CameraPillController.Phase.OTP -> binding.cameraPillCopyIcon
+        else -> null
     }
 
     internal fun pillLayoutMetrics(): PillLayoutMetrics? {
@@ -434,13 +457,13 @@ class CameraPillOverlay @JvmOverloads constructor(
                     val t = anim.animatedValue as Float
                     val w = (fromW + (targetW - fromW) * t).roundToInt()
                     val h = (fromH + (targetH - fromH) * t).roundToInt()
-                    applyHostLayout(cx, cy, w, h, placement)
+                    applyHostLayout(cx, cy, w, h, placement, latest.phase)
                 }
                 start()
             }
         } else {
             morphAnimator?.cancel()
-            applyHostLayout(cx, cy, targetW, targetH, placement)
+            applyHostLayout(cx, cy, targetW, targetH, placement, latest.phase)
         }
     }
 
@@ -450,11 +473,22 @@ class CameraPillOverlay @JvmOverloads constructor(
         hostW: Int,
         hostH: Int,
         placement: CameraCutoutPlacement,
+        phase: CameraPillController.Phase,
     ) {
         hostWidthPx = hostW
         hostHeightPx = hostH
-        val left = (cx - hostW / 2f).roundToInt().coerceIn(0, max(0, width - hostW))
-        val top = (cy - hostH / 2f).roundToInt().coerceAtLeast(0)
+        val overlayW = if (width > 0) width else resources.displayMetrics.widthPixels
+        val left = if (phase == CameraPillController.Phase.REST) {
+            (cx - hostW / 2f).roundToInt().coerceIn(0, max(0, overlayW - hostW))
+        } else {
+            ((overlayW - hostW) / 2f).roundToInt()
+                .coerceIn(sideMarginPx(), max(sideMarginPx(), overlayW - hostW - sideMarginPx()))
+        }
+        val top = if (phase == CameraPillController.Phase.REST) {
+            (cy - hostH / 2f).roundToInt().coerceAtLeast(0)
+        } else {
+            placement.contentShelfTopPx(HOLE_CLEARANCE_DP.dp).roundToInt().coerceAtLeast(0)
+        }
         binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
             width = hostW
             height = hostH
@@ -466,7 +500,18 @@ class CameraPillOverlay @JvmOverloads constructor(
         binding.cameraPillRing.updateLayoutParams<LayoutParams> {
             width = ringPx
             height = ringPx
-            gravity = Gravity.CENTER
+            gravity = if (phase == CameraPillController.Phase.REST) {
+                Gravity.CENTER
+            } else {
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            }
+        }
+        val contentGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+        binding.cameraPillSurface.updateLayoutParams<LayoutParams> {
+            gravity = contentGravity
+        }
+        binding.cameraPillCard.updateLayoutParams<LayoutParams> {
+            gravity = contentGravity
         }
         binding.cameraPillTouch.requestLayout()
     }
@@ -540,7 +585,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         binding.cameraPillOtpRow.isVisible = false
         binding.cameraPillStatusRow.isVisible = false
         binding.cameraPillOtpCopiedRow.isVisible = false
-        binding.cameraPillSendProgress.isVisible = false
+        binding.cameraPillSendingIcon.isVisible = false
         binding.cameraPillSentCheck.isVisible = false
         binding.cameraPillSendFailedIcon.isVisible = false
     }
@@ -625,7 +670,6 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillTouch.isVisible = true
                 binding.cameraPillSurface.isVisible = true
                 binding.cameraPillStatusRow.isVisible = true
-                binding.cameraPillSendProgress.isVisible = true
                 binding.cameraPillStatusLabel.text =
                     context.getString(R.string.camera_pill_sending_label)
                 binding.cameraPillTouch.contentDescription =
@@ -636,7 +680,6 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillSurface.isVisible = true
                 binding.cameraPillSurface.setBackgroundResource(R.drawable.camera_pill_capsule)
                 binding.cameraPillStatusRow.isVisible = true
-                binding.cameraPillSentCheck.isVisible = true
                 binding.cameraPillStatusLabel.text =
                     context.getString(R.string.camera_pill_sent_label)
                 binding.cameraPillTouch.contentDescription =
@@ -647,7 +690,6 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillSurface.isVisible = true
                 binding.cameraPillSurface.setBackgroundResource(R.drawable.camera_pill_capsule_error)
                 binding.cameraPillStatusRow.isVisible = true
-                binding.cameraPillSendFailedIcon.isVisible = true
                 binding.cameraPillStatusLabel.text =
                     context.getString(R.string.camera_pill_send_failed_label)
                 binding.cameraPillTouch.contentDescription =
@@ -660,7 +702,42 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillReply.text = model.replyLabel
             }
         }
-        latestPlacement?.let { layoutPillForCurrentPhase(it, animate) }
+        latestPlacement?.let {
+            layoutPillForCurrentPhase(it, animate)
+            applyPhaseIconVisibility(model)
+        }
+    }
+
+    private fun applyPhaseIconVisibility(model: CameraPillController.UiModel) {
+        binding.cameraPillSendingIcon.isVisible = false
+        binding.cameraPillSentCheck.isVisible = false
+        binding.cameraPillSendFailedIcon.isVisible = false
+        when (model.phase) {
+            CameraPillController.Phase.SENDING -> {
+                binding.cameraPillSendingIcon.setImageDrawable(
+                    AppCompatResources.getDrawable(context, R.drawable.camera_pill_icon_sending),
+                )
+                binding.cameraPillSendingIcon.isVisible = true
+            }
+            CameraPillController.Phase.SENT -> {
+                binding.cameraPillSentCheck.setImageDrawable(
+                    AppCompatResources.getDrawable(context, R.drawable.camera_pill_icon_check),
+                )
+                binding.cameraPillSentCheck.isVisible = true
+            }
+            CameraPillController.Phase.SEND_FAILED -> {
+                binding.cameraPillSendFailedIcon.setImageDrawable(
+                    AppCompatResources.getDrawable(context, R.drawable.camera_pill_icon_failed),
+                )
+                binding.cameraPillSendFailedIcon.isVisible = true
+            }
+            CameraPillController.Phase.OTP_COPIED -> {
+                binding.cameraPillOtpCopiedIcon.setImageDrawable(
+                    AppCompatResources.getDrawable(context, R.drawable.camera_pill_icon_check),
+                )
+            }
+            else -> Unit
+        }
     }
 
     private val Int.dp: Int
@@ -669,5 +746,7 @@ class CameraPillOverlay @JvmOverloads constructor(
     companion object {
         private const val MORPH_MS = 300L
         private const val SIDE_MARGIN_DP = 12
+        /** Marge sous le trou physique : contenu (îlot) commence en dessous. */
+        const val HOLE_CLEARANCE_DP = 6
     }
 }
