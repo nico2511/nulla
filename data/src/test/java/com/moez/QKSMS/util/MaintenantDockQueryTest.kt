@@ -6,10 +6,7 @@ import dev.octoshrimpy.quik.model.MaintenantPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * Le badge Maintenant et la liste utilisent [MaintenantQueries.filterMaintenant] sur
- * [Conversation.inMaintenant], lui-même alimenté par [MaintenantIndex] / [MaintenantPolicy].
- */
+/** Index Maintenant ([MaintenantIndex] / [MaintenantPolicy]) — hors dock depuis 0.2.80. */
 class MaintenantDockQueryTest {
 
     private val now = 1_700_000_000_000L

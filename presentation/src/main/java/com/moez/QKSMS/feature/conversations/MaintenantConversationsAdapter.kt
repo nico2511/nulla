@@ -42,6 +42,8 @@ class MaintenantConversationsAdapter @Inject constructor(
     }
 
     var inboxBucket: InboxBucket = InboxBucket.PEOPLE
+    var archivesList: Boolean = false
+    var onQuickUnarchive: ((Long) -> Unit)? = null
 
     private val expandedThreadIds = mutableSetOf<Long>()
     private val previewCache = mutableMapOf<Long, List<HcardPreviewLine>>()
@@ -71,6 +73,10 @@ class MaintenantConversationsAdapter @Inject constructor(
                 val pos = adapterPosition
                 if (pos == RecyclerView.NO_POSITION) return@setOnLongClickListener true
                 val conversation = getItem(pos) ?: return@setOnLongClickListener true
+                if (archivesList && !hasSelection()) {
+                    onQuickUnarchive?.invoke(conversation.id)
+                    return@setOnLongClickListener true
+                }
                 toggleSelection(conversation.id)
                 binding.root.isActivated = isSelected(conversation.id)
                 true

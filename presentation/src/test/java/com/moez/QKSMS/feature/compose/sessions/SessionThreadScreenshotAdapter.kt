@@ -128,19 +128,25 @@ class SessionThreadScreenshotAdapter(
         SessionRowListLayout.applyMessageRowWidth(itemView)
         purgeStrayContentColumnChildren(itemView)
         val isOutgoing = row.slice.isMe
-        SessionMessageRowBinder.bindChromeShell(itemView, row.chrome, isOutgoing)
+        val attachmentOnlyOutgoing =
+            isOutgoing && fake.text.isBlank() && fake.showImagePart && fake.imageCount > 0
+        SessionMessageRowBinder.bindChromeShell(
+            itemView,
+            row.chrome,
+            isOutgoing,
+            outgoingPaper = !attachmentOnlyOutgoing,
+        )
         val authorLabel = if (isOutgoing) {
             context.getString(R.string.thread_author_you)
         } else {
             peerDisplayName
         }
-        val attachmentOnlyOutgoing =
-            isOutgoing && fake.text.isBlank() && fake.showImagePart && fake.imageCount > 0
         SessionMessageRowBinder.bindAuthorLabel(
             itemView,
             authorLabel,
             row.chrome.showAuthorLabel && !attachmentOnlyOutgoing,
         )
+        SessionMessageRowBinder.bindAttachmentOnlyOutgoing(itemView, attachmentOnlyOutgoing)
         val body = itemView.findViewById<TextView>(R.id.sessionRowBody)
         SessionMessageRowBinder.styleBody(body, isOutgoing)
         if (fake.inlineCode != null) {
@@ -159,11 +165,22 @@ class SessionThreadScreenshotAdapter(
         itemView.findViewById<View>(R.id.sessionMosaicHost).setVisible(false)
         itemView.findViewById<View>(R.id.sessionVcardHost).setVisible(false)
 
-        if (fake.showImagePart) {
+        if (fake.showImagePart && fake.imageCount > 1) {
             val mosaic = itemView.findViewById<View>(R.id.sessionMosaicHost)
             mosaic.setVisible(true)
             val caption = if (fake.imageCount >= 6) "6 photos · reçues en 38 s" else null
-            SessionMosaicPreview.bind(mosaic, MOSAIC_IDS, caption)
+            SessionMosaicPreview.bind(mosaic, MOSAIC_IDS.take(fake.imageCount.coerceAtMost(6)), caption)
+        } else if (fake.showImagePart && fake.imageCount == 1) {
+            val parts = itemView.findViewById<RecyclerView>(R.id.sessionParts)
+            parts.setVisible(true)
+            parts.layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
+            val partRow = inflater.inflate(R.layout.mms_image_preview_rams, parts, false)
+            parts.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                override fun getItemCount() = 1
+                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+                    object : RecyclerView.ViewHolder(partRow) {}
+                override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+            }
         }
         if (fake.showVcard) {
             val host = itemView.findViewById<View>(R.id.sessionVcardHost)

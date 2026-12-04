@@ -20,28 +20,16 @@ package dev.octoshrimpy.quik.feature.main
 
 import dev.octoshrimpy.quik.common.widget.NullaDockView
 import dev.octoshrimpy.quik.model.Conversation
-import dev.octoshrimpy.quik.model.MaintenantCalmTile
-import dev.octoshrimpy.quik.model.MaintenantOtpCard
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.SearchResult
 import dev.octoshrimpy.quik.repository.SyncRepository
 import io.realm.RealmResults
 
-data class MaintenantChrome(
-    val dateLabel: String = "",
-    val serviceSignals: Int = 0,
-    val peopleWaiting: Int = 0,
-    val servicesSorted: Int = 0,
-    val otpCards: List<MaintenantOtpCard> = emptyList(),
-    val calmTiles: List<MaintenantCalmTile> = emptyList(),
-)
-
 data class MainState(
     val hasError: Boolean = false,
     val page: MainPage = Inbox(),
-    val dockMode: NullaDockMode = NullaDockMode.MAINTENANT,
+    val dockMode: NullaDockMode = NullaDockMode.PERSONNES,
     val dockBadges: NullaDockView.BadgeCounts = NullaDockView.BadgeCounts(),
-    val maintenantChrome: MaintenantChrome = MaintenantChrome(),
     val drawerOpen: Boolean = false,
     val showRating: Boolean = false,
     val syncing: SyncRepository.SyncProgress = SyncRepository.SyncProgress.Idle,

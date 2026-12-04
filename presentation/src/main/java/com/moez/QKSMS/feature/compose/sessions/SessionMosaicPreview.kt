@@ -4,6 +4,7 @@
 package dev.octoshrimpy.quik.feature.compose.sessions
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import dev.octoshrimpy.quik.R
@@ -18,6 +19,10 @@ object SessionMosaicPreview {
             return
         }
         host.setVisible(true)
+        (host as? ViewGroup)?.apply {
+            clipChildren = true
+            clipToPadding = true
+        }
         val hero = host.findViewById<ImageView>(R.id.mosaicHero)
         val t1 = host.findViewById<ImageView>(R.id.mosaicThumb1)
         val t2 = host.findViewById<ImageView>(R.id.mosaicThumb2)

@@ -836,6 +836,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.send.isEnabled = showSend || micSlot
             binding.send.alpha = if (showSend || micSlot) 1f else 0.42f
             binding.recordAudioMsg.visibility = View.GONE
+            binding.recordAudioMsg.setImageDrawable(null)
             updateSendSlotIcon(micSlot, animate = false)
             voiceRecordTouch.setMicMode(micSlot)
             binding.send.contentDescription = getString(
@@ -850,8 +851,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
             }
             binding.send.visibility = if (showSend) View.VISIBLE else View.INVISIBLE
-            binding.recordAudioMsg.visibility =
-                if (state.canSend && !state.loading) View.INVISIBLE else View.VISIBLE
+            binding.recordAudioMsg.visibility = View.GONE
         }
         binding.scheduledSend.visibility =
             if (state.canSend && (state.scheduled != 0L) && !state.loading && !ramsReplyDock) {

@@ -8,6 +8,8 @@ import android.graphics.Typeface
 import android.util.TypedValue
 import android.view.View
 import android.widget.TextView
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
@@ -103,6 +105,40 @@ object SessionMessageRowBinder {
 
     fun bindAttachmentsVisible(itemView: View, visible: Boolean) {
         itemView.findViewById<View>(R.id.sessionAttachments).setVisible(visible)
+    }
+
+    /** MMS photo seul sortant : pas de colonne bulle vide au-dessus des vignettes. */
+    fun bindAttachmentOnlyOutgoing(itemView: View, attachmentOnly: Boolean) {
+        val column = itemView.findViewById<View>(R.id.sessionContentColumn) ?: return
+        val attachments = itemView.findViewById<View>(R.id.sessionAttachments) ?: return
+        val rowRoot = itemView.findViewById<ConstraintLayout>(R.id.sessionRowRoot) ?: return
+        if (!attachmentOnly) {
+            column.visibility = View.VISIBLE
+            val set = ConstraintSet()
+            set.clone(rowRoot)
+            set.connect(
+                R.id.sessionAttachments,
+                ConstraintSet.TOP,
+                R.id.sessionContentColumn,
+                ConstraintSet.BOTTOM,
+                attachments.resources.getDimensionPixelSize(R.dimen.thread_session_attach_top_gap),
+            )
+            set.applyTo(rowRoot)
+            return
+        }
+        column.visibility = View.GONE
+        val set = ConstraintSet()
+        set.clone(rowRoot)
+        set.clear(R.id.sessionAttachments, ConstraintSet.TOP)
+        set.connect(
+            R.id.sessionAttachments,
+            ConstraintSet.TOP,
+            R.id.sessionMarginTime,
+            ConstraintSet.TOP,
+            0,
+        )
+        set.applyTo(rowRoot)
+        (attachments.layoutParams as? ConstraintLayout.LayoutParams)?.topMargin = 0
     }
 
     fun sessionParts(itemView: View): RecyclerView =

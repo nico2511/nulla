@@ -1,0 +1,1 @@
+mosaic_right=756px screen_right=1080px margin_end=48px delta=324px

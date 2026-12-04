@@ -475,8 +475,8 @@
     <string name="pro_recap_quote_name">Alex</string>
     <string name="pro_recap_quote_excerpt">On se voit à huit heures ?</string>
     <string name="main_screen_title">Messages</string>
-    <string name="nulla_dock_maintenant_cd">Maintenant</string>
-    <string name="nulla_dock_maintenant_tooltip">Maintenant</string>
+    <string name="nulla_dock_archives_cd">Archivés</string>
+    <string name="nulla_dock_archives_tooltip">Archivés</string>
     <string name="nulla_dock_personnes_cd">Personnes</string>
     <string name="nulla_dock_personnes_tooltip">Personnes</string>
     <string name="nulla_dock_services_cd">Services</string>

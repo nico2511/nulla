@@ -31,8 +31,8 @@
     <string name="title_conversation_accent">Conversation accent</string>
     <string name="title_conversations">Search inbox…</string>
     <string name="main_screen_title">Messages</string>
-    <string name="nulla_dock_maintenant_cd">Now</string>
-    <string name="nulla_dock_maintenant_tooltip">Now</string>
+    <string name="nulla_dock_archives_cd">Archived</string>
+    <string name="nulla_dock_archives_tooltip">Archived</string>
     <string name="nulla_dock_personnes_cd">People</string>
     <string name="nulla_dock_personnes_tooltip">People</string>
     <string name="nulla_dock_services_cd">Services</string>

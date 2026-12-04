@@ -1,0 +1,5 @@
+scenario=single_incoming
+view_w=640px view_h=480px
+corner_pixel_rgb=245,243,236
+corner_pixel_hex=#F5F3EC
+thread_paper_bg=#F5F3EC

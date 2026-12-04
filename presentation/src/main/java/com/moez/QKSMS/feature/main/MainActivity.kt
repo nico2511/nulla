@@ -86,7 +86,6 @@ class MainActivity : QkThemedActivity(), MainView {
     @Inject lateinit var externalNavigator: ExternalNavigator
     @Inject lateinit var conversationsAdapter: ConversationsAdapter
     @Inject lateinit var maintenantAdapter: MaintenantConversationsAdapter
-    @Inject lateinit var maintenantChromeBinder: MaintenantInboxChromeBinder
     @Inject lateinit var drawerBadgesExperiment: DrawerBadgesExperiment
     @Inject lateinit var searchAdapter: SearchAdapter
     @Inject lateinit var itemTouchCallback: ConversationItemTouchCallback
@@ -132,6 +131,7 @@ class MainActivity : QkThemedActivity(), MainView {
     override val swipeConversationIntent by lazy { itemTouchCallback.swipes }
     override val changelogMoreIntent by lazy { changelogDialog.moreClicks }
     override val undoArchiveIntent: Subject<Unit> = PublishSubject.create()
+    override val unarchiveLongPressIntent: Subject<Long> = PublishSubject.create()
     override val snackbarButtonIntent: Subject<Unit> = PublishSubject.create()
 
     private val viewModel by lazy {
@@ -245,39 +245,14 @@ class MainActivity : QkThemedActivity(), MainView {
 
         conversationsAdapter.hasScheduledConversation = state.scheduledConversationIds
 
-        val addContact = when (state.page) {
-            is Inbox -> state.page.addContact
-            is Archived -> state.page.addContact
-            else -> false
-        }
-
-        val markPinned = when (state.page) {
-            is Inbox -> state.page.markPinned
-            is Archived -> state.page.markPinned
-            else -> true
-        }
-
-        val markRead = when (state.page) {
-            is Inbox -> state.page.markRead
-            is Archived -> state.page.markRead
-            else -> true
-        }
-
-        val moveToPeople = when (state.page) {
-            is Inbox -> state.page.moveToPeople
-            else -> false
-        }
-
-        val moveToServices = when (state.page) {
-            is Inbox -> state.page.moveToServices
-            else -> false
-        }
-
-        val selectedConversations = when (state.page) {
-            is Inbox -> state.page.selected
-            is Archived -> state.page.selected
-            else -> 0
-        }
+        val inboxPage = state.page as? Inbox
+        val archivesDock = state.dockMode == NullaDockMode.ARCHIVES
+        val addContact = inboxPage?.addContact == true
+        val markPinned = inboxPage?.markPinned ?: true
+        val markRead = inboxPage?.markRead ?: true
+        val moveToPeople = inboxPage?.moveToPeople == true && !archivesDock
+        val moveToServices = inboxPage?.moveToServices == true && !archivesDock
+        val selectedConversations = inboxPage?.selected ?: 0
         val showSearch = (state.page is Inbox && selectedConversations == 0) || state.page is Searching
         binding.toolbarSearch.setVisible(showSearch)
         binding.toolbarTitle.setVisible(binding.toolbarSearch.visibility != View.VISIBLE)
@@ -286,39 +261,16 @@ class MainActivity : QkThemedActivity(), MainView {
         binding.nullaDock.setActiveMode(state.dockMode)
         binding.nullaDock.setBadges(state.dockBadges)
 
-        val maintenantInbox = state.page is Inbox && state.dockMode == NullaDockMode.MAINTENANT
-        binding.maintenantChrome.root.isVisible = maintenantInbox && state.page is Inbox &&
-            (state.page as Inbox).selected == 0
-        if (binding.maintenantChrome.root.isVisible) {
-            val chrome = state.maintenantChrome
-            binding.maintenantChrome.maintenantDate.text = chrome.dateLabel
-            binding.maintenantChrome.maintenantStat.text = getString(
-                R.string.nulla_maintenant_stat,
-                chrome.serviceSignals,
-                chrome.peopleWaiting,
-            )
-            binding.maintenantChrome.maintenantLocalMeta.text = getString(
-                R.string.nulla_maintenant_local_meta,
-                chrome.servicesSorted,
-            )
-            val section = binding.maintenantChrome.maintenantSection
-            section.isVisible = chrome.peopleWaiting > 0
-            binding.maintenantChrome.maintenantSectionCount.text = chrome.peopleWaiting.toString()
-            maintenantChromeBinder.bind(binding.maintenantChrome, chrome, binding.root)
-            val hasSurface = chrome.otpCards.isNotEmpty() ||
-                chrome.peopleWaiting > 0
-            if (hasSurface && maintenantAdapter.itemCount == 0) {
-                binding.empty.isVisible = false
-            }
-        }
+        binding.maintenantChrome.root.isVisible = false
 
+        val selectionListCount = if (state.page is Inbox) maintenantAdapter.itemCount else 0
         binding.toolbar.menu.apply {
             findItem(R.id.select_all)?.isVisible =
-                (conversationsAdapter.itemCount > 1) && selectedConversations != 0
+                selectionListCount > 1 && selectedConversations != 0
             findItem(R.id.archive)?.isVisible =
-                state.page is Inbox && selectedConversations != 0
+                state.page is Inbox && !archivesDock && selectedConversations != 0
             findItem(R.id.unarchive)?.isVisible =
-                state.page is Archived && selectedConversations != 0
+                state.page is Inbox && archivesDock && selectedConversations != 0
             findItem(R.id.delete)?.isVisible = selectedConversations != 0
             findItem(R.id.add)?.isVisible = addContact && selectedConversations != 0
             findItem(R.id.pin)?.isVisible = markPinned && selectedConversations != 0
@@ -355,7 +307,7 @@ class MainActivity : QkThemedActivity(), MainView {
 
         val showDock = state.page is Inbox
         binding.nullaDock.setVisible(showDock)
-        val empty = binding.empty.takeIf { state.page is Inbox || state.page is Archived }
+        val empty = binding.empty.takeIf { state.page is Inbox }
         conversationsAdapter.emptyView = empty
         maintenantAdapter.emptyView = empty
         searchAdapter.emptyView = binding.empty.takeIf { state.page is Searching }
@@ -366,30 +318,36 @@ class MainActivity : QkThemedActivity(), MainView {
                 title = when {
                     state.page.selected > 0 ->
                         getString(R.string.main_title_selected, state.page.selected)
-                    else -> when (state.dockMode) {
-                        NullaDockMode.MAINTENANT -> getString(R.string.nulla_screen_maintenant)
-                        NullaDockMode.PERSONNES -> getString(R.string.nulla_screen_personnes)
-                        NullaDockMode.SERVICES -> getString(R.string.nulla_screen_services)
-                    }
+                    archivesDock -> getString(R.string.title_archived)
+                    state.dockMode == NullaDockMode.SERVICES ->
+                        getString(R.string.nulla_screen_services)
+                    else -> getString(R.string.nulla_screen_personnes)
                 }
                 val listAdapter = maintenantAdapter
                 maintenantAdapter.inboxBucket = when (state.dockMode) {
-                    NullaDockMode.MAINTENANT -> InboxBucket.PEOPLE
-                    NullaDockMode.PERSONNES -> InboxBucket.PEOPLE
                     NullaDockMode.SERVICES -> InboxBucket.SERVICES
+                    else -> InboxBucket.PEOPLE
+                }
+                maintenantAdapter.archivesList = archivesDock
+                maintenantAdapter.onQuickUnarchive = if (archivesDock) {
+                    { threadId -> unarchiveLongPressIntent.onNext(threadId) }
+                } else {
+                    null
                 }
                 if (binding.recyclerView.adapter !== listAdapter) {
                     binding.recyclerView.adapter = listAdapter
                 }
                 listAdapter.updateData(state.page.data)
                 itemTouchCallback.adapter = listAdapter
-                itemTouchHelper.attachToRecyclerView(binding.recyclerView)
+                itemTouchHelper.attachToRecyclerView(
+                    if (archivesDock) null else binding.recyclerView,
+                )
                 binding.emptyMessage.setText(
-                    when (state.dockMode) {
-                        NullaDockMode.MAINTENANT -> R.string.inbox_empty_maintenant
-                        NullaDockMode.PERSONNES -> R.string.inbox_empty_personnes
-                        NullaDockMode.SERVICES -> R.string.inbox_empty_services
-                    }
+                    when {
+                        archivesDock -> R.string.archived_empty_text
+                        state.dockMode == NullaDockMode.SERVICES -> R.string.inbox_empty_services
+                        else -> R.string.inbox_empty_personnes
+                    },
                 )
             }
 
@@ -401,24 +359,11 @@ class MainActivity : QkThemedActivity(), MainView {
                 binding.emptyMessage.setText(R.string.inbox_search_empty_text)
             }
 
-            is Archived -> {
-                showBackButton(state.page.selected > 0)
-                title = when (state.page.selected != 0) {
-                    true -> getString(R.string.main_title_selected, state.page.selected)
-                    false -> getString(R.string.title_archived)
-                }
-                if (binding.recyclerView.adapter !== conversationsAdapter)
-                    binding.recyclerView.adapter = conversationsAdapter
-                conversationsAdapter.updateData(state.page.data)
-                itemTouchHelper.attachToRecyclerView(null)
-                binding.emptyMessage.setText(R.string.archived_empty_text)
-            }
-
             else -> {}
         }
 
-        binding.drawer.inbox.isActivated = state.page is Inbox
-        binding.drawer.archived.isActivated = state.page is Archived
+        binding.drawer.inbox.isActivated = state.page is Inbox && !archivesDock
+        binding.drawer.archived.isActivated = state.page is Inbox && archivesDock
 
         if (binding.drawerLayout.isDrawerOpen(GravityCompat.START) && !state.drawerOpen)
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -492,16 +437,18 @@ class MainActivity : QkThemedActivity(), MainView {
     override fun onDestroy() =
         super.onDestroy().also { disposables.dispose() }
 
-    override fun showBackButton(show: Boolean) =
-        toggle.let {
-            it.isDrawerIndicatorEnabled = !show
-            it.syncState()
-            it.onDrawerSlide(binding.drawer.root, if (show) 1f else 0f)
-            it.drawerArrowDrawable.color = when (show) {
-                true -> resolveThemeColor(android.R.attr.textColorSecondary)
-                false -> resolveThemeColor(android.R.attr.textColorPrimary)
-            }
+    override fun showBackButton(show: Boolean) {
+        toggle.isDrawerIndicatorEnabled = !show
+        if (show) {
+            binding.toolbar.setNavigationIcon(R.drawable.ic_close_black_24dp)
+            binding.toolbar.navigationIcon?.setTint(resolveThemeColor(android.R.attr.textColorPrimary))
+        } else {
+            binding.toolbar.navigationIcon = null
         }
+        toggle.syncState()
+        toggle.onDrawerSlide(binding.drawer.root, if (show) 1f else 0f)
+        toggle.drawerArrowDrawable.color = resolveThemeColor(android.R.attr.textColorPrimary)
+    }
 
     override fun onBackPressed() = backPressedSubject.onNext(NavItem.BACK)
 

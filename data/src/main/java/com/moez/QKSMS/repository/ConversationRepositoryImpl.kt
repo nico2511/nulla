@@ -29,6 +29,7 @@ import dev.octoshrimpy.quik.mapper.CursorToConversation
 import dev.octoshrimpy.quik.mapper.CursorToRecipient
 import dev.octoshrimpy.quik.model.Contact
 import dev.octoshrimpy.quik.model.Conversation
+import dev.octoshrimpy.quik.model.DockBadgeFilters
 import dev.octoshrimpy.quik.camerapill.CameraPillOtp
 import dev.octoshrimpy.quik.model.InboxBucket
 import dev.octoshrimpy.quik.model.MaintenantCalmTile
@@ -41,7 +42,6 @@ import dev.octoshrimpy.quik.model.Recipient
 import dev.octoshrimpy.quik.model.SearchResult
 import dev.octoshrimpy.quik.util.ConversationInboxBuckets
 import dev.octoshrimpy.quik.util.MaintenantIndex
-import dev.octoshrimpy.quik.util.MaintenantQueries.filterMaintenant
 import dev.octoshrimpy.quik.util.PhoneNumberUtils
 import dev.octoshrimpy.quik.util.tryOrNull
 import io.reactivex.Completable
@@ -106,20 +106,17 @@ class ConversationRepositoryImpl @Inject constructor(
         dockMode: NullaDockMode,
     ): RealmResults<Conversation> {
         val realm = Realm.getDefaultInstance()
-        val effectiveUnreadAtTop = when (dockMode) {
-            NullaDockMode.MAINTENANT -> true
-            else -> unreadAtTop
-        }
-        var query = getConversationsBase(realm, effectiveUnreadAtTop, archived)
-        query = when (dockMode) {
-            NullaDockMode.PERSONNES ->
-                query.equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
-            NullaDockMode.SERVICES ->
-                query.equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
-            NullaDockMode.MAINTENANT ->
-                query
-                    .filterMaintenant()
-                    .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+        val isArchivesDock = dockMode == NullaDockMode.ARCHIVES
+        val effectiveUnreadAtTop = if (isArchivesDock) unreadAtTop else unreadAtTop
+        var query = getConversationsBase(realm, effectiveUnreadAtTop, isArchivesDock)
+        if (!isArchivesDock) {
+            query = when (dockMode) {
+                NullaDockMode.PERSONNES ->
+                    query.equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+                NullaDockMode.SERVICES ->
+                    query.equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+                NullaDockMode.ARCHIVES -> query
+            }
         }
         return query.findAllAsync()
     }
@@ -663,19 +660,17 @@ class ConversationRepositoryImpl @Inject constructor(
                 .equalTo("blocked", false)
                 .isNotEmpty("recipients")
                 .isNotNull("lastMessage")
-            query = when (dockMode) {
-                NullaDockMode.PERSONNES ->
-                    query
-                        .equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
-                        .equalTo("lastMessage.read", false)
-                NullaDockMode.SERVICES ->
-                    query
-                        .equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
-                        .equalTo("lastMessage.read", false)
-                NullaDockMode.MAINTENANT ->
-                    query.filterMaintenant()
+            when (dockMode) {
+                NullaDockMode.PERSONNES -> {
+                    query.equalTo("inboxBucket", InboxBucket.PEOPLE.persistedValue)
+                    query.findAll().count { DockBadgeFilters.countsForPersonnesOrServicesBadge(it) }
+                }
+                NullaDockMode.SERVICES -> {
+                    query.equalTo("inboxBucket", InboxBucket.SERVICES.persistedValue)
+                    query.findAll().count { DockBadgeFilters.countsForPersonnesOrServicesBadge(it) }
+                }
+                NullaDockMode.ARCHIVES -> 0
             }
-            query.count().toInt()
         }
 
     override fun countMaintenantInBucket(bucket: InboxBucket): Int =

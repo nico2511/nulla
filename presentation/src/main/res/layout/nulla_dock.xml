@@ -4,36 +4,6 @@
     tools:parentTag="android.widget.LinearLayout">
 
     <FrameLayout
-        android:id="@+id/dockMaintenant"
-        style="@style/NullaDockSegment"
-        android:layout_width="0dp"
-        android:layout_weight="1"
-        android:layout_marginEnd="3dp"
-        android:contentDescription="@string/nulla_dock_maintenant_cd">
-
-        <ImageView
-            android:id="@+id/dockMaintenantIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:src="@drawable/nulla_ic_bolt" />
-
-        <dev.octoshrimpy.quik.common.widget.QkTextView
-            android:id="@+id/dockMaintenantBadge"
-            style="@style/NullaDockBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="7dp"
-            android:importantForAccessibility="no"
-            android:visibility="gone"
-            tools:text="2"
-            tools:visibility="visible" />
-    </FrameLayout>
-
-    <FrameLayout
         android:id="@+id/dockPersonnes"
         style="@style/NullaDockSegment"
         android:layout_width="0dp"
@@ -91,6 +61,23 @@
             android:visibility="gone"
             tools:text="11"
             tools:visibility="visible" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/dockArchives"
+        style="@style/NullaDockSegment"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="@string/nulla_dock_archives_cd">
+
+        <ImageView
+            android:id="@+id/dockArchivesIcon"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_archive_white_24dp" />
     </FrameLayout>
 
     <FrameLayout

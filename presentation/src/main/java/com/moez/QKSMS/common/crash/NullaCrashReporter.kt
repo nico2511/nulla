@@ -50,6 +50,7 @@ object NullaCrashReporter {
         appContext = application.applicationContext
         installRxJavaErrorHandler()
         importProcessExitReasons(application)
+        reconcileCrashBannerFlag(application.applicationContext)
     }
 
     fun install(application: Application) {
@@ -64,8 +65,12 @@ object NullaCrashReporter {
         prefs(ctx).edit().putLong(KEY_LAST_THREAD, threadId).commit()
     }
 
-    fun shouldShowCrashBanner(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_BANNER, false) && latestReportFile(context) != null
+    fun shouldShowCrashBanner(context: Context): Boolean {
+        if (!prefs(context).getBoolean(KEY_BANNER, false)) return false
+        val file = latestBannerWorthyReportFile(context) ?: return false
+        val text = runCatching { file.readText() }.getOrNull() ?: return false
+        return CrashBannerEligibility.reportTextShowsBanner(text)
+    }
 
     fun dismissCrashBanner(context: Context) {
         prefs(context).edit().putBoolean(KEY_BANNER, false).commit()
@@ -79,18 +84,17 @@ object NullaCrashReporter {
             kind = "handled",
             extra = "$category: $detail",
         )
-        prefs(ctx).edit().putBoolean(KEY_BANNER, true).commit()
     }
 
-  /** Fermeture voulue ou repli Compose (journalisé en handled, pas un crash JVM). */
+    /** Fermeture voulue Compose — journal local seulement, pas de bandeau. */
     fun recordComposeFinish(reason: String) {
-        recordHandled("compose_finish", reason)
+        val ctx = appContext ?: return
+        writeCrashSync(ctx, RuntimeException(reason), kind = "compose_finish", extra = reason)
     }
 
     fun onRealmError(error: Throwable, context: String = "realm") {
         val ctx = appContext ?: return
         writeCrashSync(ctx, error, kind = "realm", extra = context)
-        prefs(ctx).edit().putBoolean(KEY_BANNER, true).commit()
     }
 
     fun latestReportText(context: Context): String? {
@@ -140,7 +144,6 @@ object NullaCrashReporter {
             val ctx = appContext
             if (ctx != null) {
                 writeCrashSync(ctx, root, kind = "rxjava", extra = "RxJavaPlugins undeliverable")
-                prefs(ctx).edit().putBoolean(KEY_BANNER, true).commit()
             }
         }
     }
@@ -192,11 +195,17 @@ object NullaCrashReporter {
         ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
         ApplicationExitInfo.REASON_ANR -> "ANR"
         ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
-        15 -> "EXCESSIVE_CPU" // ApplicationExitInfo.REASON_EXCESSIVE_CPU (API 31+)
+        ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE -> "EXCESSIVE_RESOURCE"
         ApplicationExitInfo.REASON_EXIT_SELF -> "EXIT_SELF"
         ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
         ApplicationExitInfo.REASON_PERMISSION_CHANGE -> "PERMISSION_CHANGE"
         ApplicationExitInfo.REASON_OTHER -> "OTHER"
+        ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
+        ApplicationExitInfo.REASON_USER_STOPPED -> "USER_STOPPED"
+        ApplicationExitInfo.REASON_DEPENDENCY_DIED -> "DEPENDENCY_DIED"
+        ApplicationExitInfo.REASON_FREEZER -> "FREEZER"
+        ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "PACKAGE_STATE_CHANGE"
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "PACKAGE_UPDATED"
         else -> "REASON_$reason"
     }
 
@@ -259,8 +268,27 @@ object NullaCrashReporter {
             }
         }
         writeTextSync(file, body)
-        prefs(context).edit().putBoolean(KEY_BANNER, true).commit()
+        if (CrashBannerEligibility.exitReasonLabelShowsBanner(reason)) {
+            prefs(context).edit().putBoolean(KEY_BANNER, true).commit()
+        }
         rotate(dir)
+    }
+
+    internal fun recordProcessExitForTests(
+        context: Context,
+        reasonLabel: String,
+        timestamp: Long = System.currentTimeMillis(),
+    ) {
+        writeExitInfoSync(context, timestamp, reasonLabel, "", 0, 0, 0, null)
+        reconcileCrashBannerFlag(context)
+    }
+
+    private fun reconcileCrashBannerFlag(context: Context) {
+        val prefs = prefs(context)
+        if (!prefs.getBoolean(KEY_BANNER, false)) return
+        if (latestBannerWorthyReportFile(context) == null) {
+            prefs.edit().putBoolean(KEY_BANNER, false).commit()
+        }
     }
 
     private fun writeTextSync(file: File, body: String) {
@@ -288,6 +316,17 @@ object NullaCrashReporter {
     private fun latestReportFile(context: Context): File? {
         val dir = File(context.filesDir, DIR)
         return dir.listFiles()?.filter { it.isFile }?.maxByOrNull { it.lastModified() }
+    }
+
+    private fun latestBannerWorthyReportFile(context: Context): File? {
+        val dir = File(context.filesDir, DIR)
+        return dir.listFiles()
+            ?.filter { it.isFile }
+            ?.filter { file ->
+                val text = runCatching { file.readText() }.getOrNull() ?: return@filter false
+                CrashBannerEligibility.reportTextShowsBanner(text)
+            }
+            ?.maxByOrNull { it.lastModified() }
     }
 
     private fun stackTrace(throwable: Throwable): String {

@@ -47,7 +47,6 @@ import dev.octoshrimpy.quik.common.widget.NullaDockView
 import dev.octoshrimpy.quik.model.ConversationInboxClassifier
 import dev.octoshrimpy.quik.model.EmojiSyncNeeded
 import dev.octoshrimpy.quik.model.InboxBucket
-import dev.octoshrimpy.quik.model.MaintenantCalmStripPolicy
 import dev.octoshrimpy.quik.model.NullaDockMode
 import dev.octoshrimpy.quik.model.SyncLog
 import dev.octoshrimpy.quik.repository.ConversationRepository
@@ -97,69 +96,36 @@ class MainViewModel @Inject constructor(
     private val setConversationInboxBucket: SetConversationInboxBucket,
 ) : QkViewModel<MainView, MainState>(
     MainState(
+        dockMode = NullaDockMode.PERSONNES,
         page = Inbox(
             data = conversationRepo.getConversations(
-                prefs.unreadAtTop.get(),
-                dockMode = NullaDockMode.MAINTENANT,
-            )
+                unreadAtTop = prefs.unreadAtTop.get(),
+                archived = false,
+                dockMode = NullaDockMode.PERSONNES,
+            ),
         ),
     )
 ) {
     private var lastArchivedThreadIds = listOf<Long>(0)
 
     private fun loadDockBadges() = NullaDockView.BadgeCounts(
-        maintenant = conversationRepo.countDockBadge(NullaDockMode.MAINTENANT),
         personnes = conversationRepo.countDockBadge(NullaDockMode.PERSONNES),
         services = conversationRepo.countDockBadge(NullaDockMode.SERVICES),
     )
 
     private fun inboxData(dockMode: NullaDockMode) =
         conversationRepo.getConversations(
-            unreadAtTop = prefs.unreadAtTop.get() && dockMode != NullaDockMode.MAINTENANT,
+            unreadAtTop = prefs.unreadAtTop.get(),
+            archived = dockMode == NullaDockMode.ARCHIVES,
             dockMode = dockMode,
         )
 
-    private fun loadMaintenantChrome(): MaintenantChrome {
-        val dateLabel = java.text.SimpleDateFormat("EEE d MMM", Locale.getDefault())
-            .format(java.util.Date())
-        val peopleWaiting = conversationRepo.countMaintenantInBucket(InboxBucket.PEOPLE)
-        val serviceSignals = conversationRepo.countMaintenantInBucket(InboxBucket.SERVICES)
-        val servicesSorted = conversationRepo.countDockBadge(NullaDockMode.SERVICES)
-        val otpCards = conversationRepo.snapshotMaintenantOtpCards()
-        val calmTiles = if (MaintenantCalmStripPolicy.shouldShowCalmStrip(
-                peopleWaiting,
-                otpCards.size,
-            )) {
-            conversationRepo.snapshotMaintenantCalmTiles()
-        } else {
-            emptyList()
-        }
-        return MaintenantChrome(
-            dateLabel = dateLabel,
-            serviceSignals = serviceSignals,
-            peopleWaiting = peopleWaiting,
-            servicesSorted = servicesSorted,
-            otpCards = otpCards,
-            calmTiles = calmTiles,
-        )
-    }
-
     private fun refreshDockBadges() {
-        newState {
-            copy(
-                dockBadges = loadDockBadges(),
-                maintenantChrome = loadMaintenantChrome(),
-            )
-        }
+        newState { copy(dockBadges = loadDockBadges()) }
     }
 
     init {
-        newState {
-            copy(
-                dockBadges = loadDockBadges(),
-                maintenantChrome = loadMaintenantChrome(),
-            )
-        }
+        newState { copy(dockBadges = loadDockBadges()) }
         disposables += deleteConversations
         disposables += markAllSeen
         disposables += markArchived
@@ -168,16 +134,6 @@ class MainViewModel @Inject constructor(
         disposables += setConversationInboxBucket
         disposables += syncContacts
         disposables += syncMessages
-
-        // Show the syncing UI
-        disposables += Observable.interval(1, TimeUnit.SECONDS)
-            .observeOn(AndroidSchedulers.mainThread())
-            .subscribe {
-                val current = (state as BehaviorSubject<MainState>).value ?: return@subscribe
-                if (current.dockMode == NullaDockMode.MAINTENANT && current.page is Inbox) {
-                    refreshDockBadges()
-                }
-            }
 
         disposables += syncRepository.syncProgress
             .sample(16, TimeUnit.MILLISECONDS)
@@ -263,14 +219,11 @@ class MainViewModel @Inject constructor(
             .debounce(400, TimeUnit.MILLISECONDS)
             .observeOn(AndroidSchedulers.mainThread())
             .withLatestFrom(state) { _, state ->
-                if (state.page is Inbox)
+                if (state.page is Inbox) {
                     newState {
                         copy(page = Inbox(data = inboxData(dockMode)))
                     }
-                else if (state.page is Archived)
-                    newState {
-                        copy(page = Archived(data = conversationRepo.getConversations(prefs.unreadAtTop.get(), true)))
-                    }
+                }
             }
             .autoDisposable(view.scope())
             .subscribe()
@@ -424,8 +377,6 @@ class MainViewModel @Inject constructor(
                     when {
                         state.page is Searching -> view.clearSearch()
                         state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
-                        state.page is Archived && state.page.selected > 0 -> view.clearSelection()
-
                         else -> newState { copy(drawerOpen = true) }
                     }
                 }
@@ -448,7 +399,6 @@ class MainViewModel @Inject constructor(
                         state.drawerOpen -> Unit
                         state.page is Searching -> view.clearSearch()
                         state.page is Inbox && state.page.selected > 0 -> view.clearSelection()
-                        state.page is Archived && state.page.selected > 0 -> view.clearSelection()
                         state.page !is Inbox -> {
                             newState {
                                 copy(page = Inbox(data = inboxData(dockMode)))
@@ -473,17 +423,16 @@ class MainViewModel @Inject constructor(
             .doOnNext { drawerItem ->
                 when (drawerItem) {
                     NavItem.INBOX -> newState {
-                        copy(page = Inbox(data = inboxData(dockMode)))
+                        copy(
+                            dockMode = NullaDockMode.PERSONNES,
+                            page = Inbox(data = inboxData(NullaDockMode.PERSONNES)),
+                        )
                     }
 
                     NavItem.ARCHIVED -> newState {
                         copy(
-                            page = Archived(
-                                data = conversationRepo.getConversations(
-                                    prefs.unreadAtTop.get(),
-                                    true
-                                )
-                            )
+                            dockMode = NullaDockMode.ARCHIVES,
+                            page = Inbox(data = inboxData(NullaDockMode.ARCHIVES)),
                         )
                     }
 
@@ -659,8 +608,9 @@ class MainViewModel @Inject constructor(
                     val canReclassify = single != null &&
                         !ConversationInboxClassifier.isGroupConversation(single)
                     val effective = single?.let { ConversationInboxClassifier.effectiveBucket(it) }
-                    val moveToPeople = canReclassify && effective == InboxBucket.SERVICES
-                    val moveToServices = canReclassify && effective == InboxBucket.PEOPLE
+                    val inArchivesDock = state.dockMode == NullaDockMode.ARCHIVES
+                    val moveToPeople = !inArchivesDock && canReclassify && effective == InboxBucket.SERVICES
+                    val moveToServices = !inArchivesDock && canReclassify && effective == InboxBucket.PEOPLE
 
                     when (state.page) {
                         is Inbox -> {
@@ -672,11 +622,6 @@ class MainViewModel @Inject constructor(
                                 moveToPeople = moveToPeople,
                                 moveToServices = moveToServices,
                             )
-                            newState { copy(page = page) }
-                        }
-
-                        is Archived -> {
-                            val page = state.page.copy(addContact = add, markPinned = pin, markRead = read, selected = selected)
                             newState { copy(page = page) }
                         }
 
@@ -748,6 +693,15 @@ class MainViewModel @Inject constructor(
                     markUnarchived.execute(lastArchivedThreadIds.toList())
                     lastArchivedThreadIds = listOf()
                 }
+
+        view.unarchiveLongPressIntent
+            .autoDisposable(view.scope())
+            .subscribe { threadId ->
+                markUnarchived.execute(listOf(threadId)) {
+                    lastArchivedThreadIds = listOf(threadId)
+                    view.showArchivedSnackbar(1, false)
+                }
+            }
 
         view.snackbarButtonIntent
                 .withLatestFrom(state) { _, state ->

@@ -6,7 +6,7 @@
 package dev.octoshrimpy.quik.model
 
 enum class NullaDockMode {
-    MAINTENANT,
     PERSONNES,
     SERVICES,
+    ARCHIVES,
 }

@@ -16,7 +16,6 @@ import androidx.core.view.isVisible
 import com.jakewharton.rxbinding2.view.clicks
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.getColorCompat
-import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.model.NullaDockMode
 import io.reactivex.Observable
 import io.reactivex.subjects.PublishSubject
@@ -28,22 +27,20 @@ class NullaDockView @JvmOverloads constructor(
 ) : LinearLayout(context, attrs) {
 
     data class BadgeCounts(
-        val maintenant: Int = 0,
         val personnes: Int = 0,
         val services: Int = 0,
     )
 
-    private val segmentMaintenant: FrameLayout
     private val segmentPersonnes: FrameLayout
     private val segmentServices: FrameLayout
+    private val segmentArchives: FrameLayout
     private val segmentCompose: FrameLayout
 
-    private val iconMaintenant: ImageView
     private val iconPersonnes: ImageView
     private val iconServices: ImageView
+    private val iconArchives: ImageView
     private val iconCompose: ImageView
 
-    private val badgeMaintenant: QkTextView
     private val badgePersonnes: QkTextView
     private val badgeServices: QkTextView
 
@@ -53,7 +50,7 @@ class NullaDockView @JvmOverloads constructor(
     val composeClicks: Observable<Unit>
         get() = segmentCompose.clicks().map { }
 
-    private var activeMode: NullaDockMode = NullaDockMode.MAINTENANT
+    private var activeMode: NullaDockMode = NullaDockMode.PERSONNES
     private var badgeCounts = BadgeCounts()
 
     init {
@@ -62,51 +59,50 @@ class NullaDockView @JvmOverloads constructor(
         setBackgroundResource(R.drawable.nulla_dock_background)
         LayoutInflater.from(context).inflate(R.layout.nulla_dock, this, true)
 
-        segmentMaintenant = findViewById(R.id.dockMaintenant)
         segmentPersonnes = findViewById(R.id.dockPersonnes)
         segmentServices = findViewById(R.id.dockServices)
+        segmentArchives = findViewById(R.id.dockArchives)
         segmentCompose = findViewById(R.id.dockCompose)
 
-        iconMaintenant = findViewById(R.id.dockMaintenantIcon)
         iconPersonnes = findViewById(R.id.dockPersonnesIcon)
         iconServices = findViewById(R.id.dockServicesIcon)
+        iconArchives = findViewById(R.id.dockArchivesIcon)
         iconCompose = findViewById(R.id.dockComposeIcon)
 
-        badgeMaintenant = findViewById(R.id.dockMaintenantBadge)
         badgePersonnes = findViewById(R.id.dockPersonnesBadge)
         badgeServices = findViewById(R.id.dockServicesBadge)
 
         TooltipCompat.setTooltipText(
-            segmentMaintenant,
-            context.getString(R.string.nulla_dock_maintenant_tooltip)
-        )
-        TooltipCompat.setTooltipText(
             segmentPersonnes,
-            context.getString(R.string.nulla_dock_personnes_tooltip)
+            context.getString(R.string.nulla_dock_personnes_tooltip),
         )
         TooltipCompat.setTooltipText(
             segmentServices,
-            context.getString(R.string.nulla_dock_services_tooltip)
+            context.getString(R.string.nulla_dock_services_tooltip),
+        )
+        TooltipCompat.setTooltipText(
+            segmentArchives,
+            context.getString(R.string.nulla_dock_archives_tooltip),
         )
         TooltipCompat.setTooltipText(
             segmentCompose,
             context.getString(R.string.nulla_dock_compose_tooltip),
         )
 
-        segmentMaintenant.setOnClickListener { selectMode(NullaDockMode.MAINTENANT) }
         segmentPersonnes.setOnClickListener { selectMode(NullaDockMode.PERSONNES) }
         segmentServices.setOnClickListener { selectMode(NullaDockMode.SERVICES) }
+        segmentArchives.setOnClickListener { selectMode(NullaDockMode.ARCHIVES) }
 
-        segmentMaintenant.setOnLongClickListener {
-            NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_maintenant_tooltip))
-            true
-        }
         segmentPersonnes.setOnLongClickListener {
             NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_personnes_tooltip))
             true
         }
         segmentServices.setOnLongClickListener {
             NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_services_tooltip))
+            true
+        }
+        segmentArchives.setOnLongClickListener {
+            NullaDockTooltip.show(it, context.getString(R.string.nulla_dock_archives_tooltip))
             true
         }
         segmentCompose.setOnLongClickListener {
@@ -116,6 +112,13 @@ class NullaDockView @JvmOverloads constructor(
 
         renderActiveMode()
     }
+
+    /** Segment order left-to-right for tests and screenshots. */
+    fun dockSegmentModes(): List<NullaDockMode> = listOf(
+        NullaDockMode.PERSONNES,
+        NullaDockMode.SERVICES,
+        NullaDockMode.ARCHIVES,
+    )
 
     fun setActiveMode(mode: NullaDockMode) {
         if (activeMode == mode) return
@@ -137,18 +140,15 @@ class NullaDockView @JvmOverloads constructor(
 
     private fun applyBadges() {
         val counts = badgeCounts
-        val maintenant = activeMode == NullaDockMode.MAINTENANT
         val personnes = activeMode == NullaDockMode.PERSONNES
         val services = activeMode == NullaDockMode.SERVICES
-        bindBadge(badgeMaintenant, counts.maintenant, maintenant)
         bindBadge(badgePersonnes, counts.personnes, personnes)
         bindBadge(badgeServices, counts.services, services)
-        segmentMaintenant.contentDescription =
-            segmentContentDescription(R.string.nulla_dock_maintenant_cd, counts.maintenant)
         segmentPersonnes.contentDescription =
             segmentContentDescription(R.string.nulla_dock_personnes_cd, counts.personnes)
         segmentServices.contentDescription =
             segmentContentDescription(R.string.nulla_dock_services_cd, counts.services)
+        segmentArchives.contentDescription = context.getString(R.string.nulla_dock_archives_cd)
     }
 
     private fun segmentContentDescription(labelRes: Int, unreadCount: Int): String {
@@ -173,12 +173,12 @@ class NullaDockView @JvmOverloads constructor(
     }
 
     private fun renderActiveMode() {
-        val maintenant = activeMode == NullaDockMode.MAINTENANT
         val personnes = activeMode == NullaDockMode.PERSONNES
         val services = activeMode == NullaDockMode.SERVICES
-        styleSegment(segmentMaintenant, iconMaintenant, maintenant)
+        val archives = activeMode == NullaDockMode.ARCHIVES
         styleSegment(segmentPersonnes, iconPersonnes, personnes)
         styleSegment(segmentServices, iconServices, services)
+        styleSegment(segmentArchives, iconArchives, archives)
         styleComposeSegment()
         applyBadges()
     }
@@ -186,7 +186,7 @@ class NullaDockView @JvmOverloads constructor(
     private fun styleSegment(container: FrameLayout, icon: ImageView, active: Boolean) {
         container.setBackgroundResource(
             if (active) R.drawable.nulla_dock_segment_active
-            else R.drawable.nulla_dock_segment_inactive
+            else R.drawable.nulla_dock_segment_inactive,
         )
         val accent = context.getColorCompat(R.color.accent)
         val ink = context.getColorCompat(R.color.textPrimary)
