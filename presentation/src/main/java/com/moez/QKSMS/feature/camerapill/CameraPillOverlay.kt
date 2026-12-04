@@ -14,6 +14,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.view.View.MeasureSpec
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -26,6 +27,7 @@ import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacement
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacementCalculator
 import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
 import dev.octoshrimpy.quik.camerapill.CutoutRect
+import kotlin.math.max
 import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.camerapill.CameraPillController
 import dev.octoshrimpy.quik.camerapill.CameraPillEvent
@@ -161,6 +163,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         latestPlacement = placement
         positionPill(placement)
         applyRestVisibility(placement)
+        layoutAfterPlacement()
     }
 
     fun currentPlacement(): CameraCutoutPlacement? = latestPlacement
@@ -189,6 +192,21 @@ class CameraPillOverlay @JvmOverloads constructor(
                 appendLine("touchOnScreen=(${onScreen[0]},${onScreen[1]}) size=${touch.width}x${touch.height}")
                 appendLine("touchInWindow=(${inWindow[0]},${inWindow[1]})")
                 appendLine("ringCenterOnScreen=($ringCx,$ringCy)")
+                val ring = binding.cameraPillRing
+                val ringOnScreen = IntArray(2)
+                val ringInWindow = IntArray(2)
+                ring.getLocationOnScreen(ringOnScreen)
+                ring.getLocationInWindow(ringInWindow)
+                appendLine(
+                    "ringViewOnScreen=(" +
+                        "${ringOnScreen[0]},${ringOnScreen[1]}.." +
+                        "${ringOnScreen[0] + ring.width},${ringOnScreen[1] + ring.height})",
+                )
+                appendLine(
+                    "ringViewInWindow=(" +
+                        "${ringInWindow[0]},${ringInWindow[1]}.." +
+                        "${ringInWindow[0] + ring.width},${ringInWindow[1] + ring.height})",
+                )
                 if (placement != null) {
                     appendLine("computedOverlayCenter=(${placement.centerXInOverlay},${placement.centerYInOverlay})")
                     appendLine(
@@ -243,6 +261,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         )
         latestPlacement = placement
         positionPill(placement)
+        layoutAfterPlacement()
         contentGuard?.invoke(placement.contentPaddingHorizontal)
         if (latest.phase == CameraPillController.Phase.REST) {
             applyRestVisibility(placement)
@@ -330,32 +349,38 @@ class CameraPillOverlay @JvmOverloads constructor(
         latest.threadId.takeIf { it != 0L }?.let { onOtpCopied?.invoke(it) }
     }
 
-    private fun positionPill(placement: CameraCutoutPlacement) {
-        val touchSize = touchDiameterPx(placement)
-        val left = (placement.centerXInOverlay - touchSize / 2f).roundToInt()
-        val top = (placement.centerYInOverlay - touchSize / 2f).roundToInt()
+    private fun layoutAfterPlacement() {
+        val w = if (width > 0) width else resources.displayMetrics.widthPixels
+        val h = if (height > 0) height else resources.displayMetrics.heightPixels
+        measure(
+            MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY),
+        )
+        layout(0, 0, w, h)
+    }
 
-        binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
+    private fun positionPill(placement: CameraCutoutPlacement) {
+        val ringPx = restRingDiameterPx(placement)
+        val touchSize = restTouchDiameterPx(placement)
+        val cx = placement.centerXInOverlay
+        val cy = placement.centerYInOverlay
+        val left = (cx - touchSize / 2f).roundToInt()
+        val top = (cy - touchSize / 2f).roundToInt()
+
+        binding.cameraPillTouch.layoutParams = FrameLayout.LayoutParams(touchSize, touchSize).apply {
             gravity = Gravity.TOP or Gravity.START
-            width = touchSize
-            height = touchSize
             leftMargin = left.coerceAtLeast(0)
             topMargin = top.coerceAtLeast(0)
         }
         if (latest.phase == CameraPillController.Phase.SENDING) {
-            val ringPx = resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
-            binding.cameraPillRing.updateLayoutParams<LayoutParams> {
-                width = ringPx
-                height = ringPx
-                gravity = Gravity.CENTER
-            }
+            val sendRingPx = resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
+            binding.cameraPillRing.layoutParams = FrameLayout.LayoutParams(sendRingPx, sendRingPx, Gravity.CENTER)
         } else {
-            binding.cameraPillRing.updateLayoutParams<LayoutParams> {
-                width = ViewGroup.LayoutParams.MATCH_PARENT
-                height = ViewGroup.LayoutParams.MATCH_PARENT
-                gravity = Gravity.CENTER
-            }
+            binding.cameraPillRing.layoutParams = FrameLayout.LayoutParams(ringPx, ringPx, Gravity.CENTER)
         }
+        binding.cameraPillTouch.requestLayout()
+        binding.root.requestLayout()
+        requestLayout()
 
         binding.cameraPillTouch.post {
             val cardTop = top + touchSize + 8.dp
@@ -366,13 +391,22 @@ class CameraPillOverlay @JvmOverloads constructor(
         }
     }
 
-    /** Même centre horizontal pour capsule 36dp, bannière et anneau repos/envoi. */
-    private fun touchDiameterPx(placement: CameraCutoutPlacement): Int {
+    private fun restRingDiameterPx(placement: CameraCutoutPlacement): Int {
         if (latest.phase == CameraPillController.Phase.SENDING) {
             return resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
         }
-        val headPx = resources.getDimensionPixelSize(R.dimen.camera_pill_head_height)
-        return placement.ringDiameterPx.coerceAtLeast(headPx)
+        return placement.ringDiameterPx.coerceAtLeast(1)
+    }
+
+    /** Zone tactile ≥ anneau, centré sur le même point. */
+    private fun restTouchDiameterPx(placement: CameraCutoutPlacement): Int {
+        if (latest.phase == CameraPillController.Phase.SENDING) {
+            return resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
+        }
+        return max(
+            placement.ringDiameterPx,
+            CameraCutoutPlacementCalculator.PILL_MIN_TOUCH_PX_FALLBACK,
+        )
     }
 
     private fun render(model: CameraPillController.UiModel) {

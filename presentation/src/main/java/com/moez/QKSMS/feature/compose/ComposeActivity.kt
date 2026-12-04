@@ -837,47 +837,52 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         binding.sim.contentDescription = getString(R.string.compose_sim_cd, state.subscription?.displayName)
         binding.simIndex.text = state.subscription?.simSlotIndex?.plus(1)?.toString()
 
-        val showSend = state.canSend && !state.loading && state.scheduled == 0L
-        val ramsReplyDock = ThreadChrome.RAMS_EV_GRID && showComposeShortcuts
-        val micSlot = ComposeSendSlotPolicy.showsMic(
-            ramsDock = ramsReplyDock,
-            canSend = showSend,
-            attachmentCount = state.attachments.size,
-            scheduledMillis = state.scheduled,
-        )
-        if (ramsReplyDock) {
-            if (showSend && binding.send.visibility != View.VISIBLE) {
-                binding.send.scaleX = 0.72f
-                binding.send.scaleY = 0.72f
-                binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
-            }
-            binding.send.visibility = View.VISIBLE
-            binding.send.isEnabled = showSend || micSlot
-            binding.send.alpha = if (showSend || micSlot) 1f else 0.42f
-            binding.recordAudioMsg.visibility = View.GONE
-            binding.recordAudioMsg.setImageDrawable(null)
-            updateSendSlotIcon(micSlot, animate = false)
-            voiceRecordTouch.setMicMode(micSlot)
-            binding.send.contentDescription = getString(
-                if (micSlot) R.string.compose_vocal_hold_cd else R.string.compose_send_cd,
+        if (!automaticSenderFooter) {
+            val showSend = state.canSend && !state.loading && state.scheduled == 0L
+            val ramsReplyDock = ThreadChrome.RAMS_EV_GRID && showComposeShortcuts
+            val micSlot = ComposeSendSlotPolicy.showsMic(
+                ramsDock = ramsReplyDock,
+                canSend = showSend,
+                attachmentCount = state.attachments.size,
+                scheduledMillis = state.scheduled,
             )
+            if (ramsReplyDock) {
+                if (showSend && binding.send.visibility != View.VISIBLE) {
+                    binding.send.scaleX = 0.72f
+                    binding.send.scaleY = 0.72f
+                    binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+                binding.send.visibility = View.VISIBLE
+                binding.send.isEnabled = showSend || micSlot
+                binding.send.alpha = if (showSend || micSlot) 1f else 0.42f
+                binding.recordAudioMsg.visibility = View.GONE
+                binding.recordAudioMsg.setImageDrawable(null)
+                updateSendSlotIcon(micSlot, animate = false)
+                voiceRecordTouch.setMicMode(micSlot)
+                binding.send.contentDescription = getString(
+                    if (micSlot) R.string.compose_vocal_hold_cd else R.string.compose_send_cd,
+                )
+            } else {
+                voiceRecordTouch.setMicMode(false)
+                lastSendSlotMic = null
+                if (showSend && binding.send.visibility != View.VISIBLE) {
+                    binding.send.scaleX = 0.72f
+                    binding.send.scaleY = 0.72f
+                    binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                }
+                binding.send.visibility = if (showSend) View.VISIBLE else View.INVISIBLE
+                binding.recordAudioMsg.visibility = View.GONE
+            }
+            binding.scheduledSend.visibility =
+                if (state.canSend && (state.scheduled != 0L) && !state.loading && !ramsReplyDock) {
+                    View.VISIBLE
+                } else {
+                    View.GONE
+                }
         } else {
             voiceRecordTouch.setMicMode(false)
             lastSendSlotMic = null
-            if (showSend && binding.send.visibility != View.VISIBLE) {
-                binding.send.scaleX = 0.72f
-                binding.send.scaleY = 0.72f
-                binding.send.animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
-            }
-            binding.send.visibility = if (showSend) View.VISIBLE else View.INVISIBLE
-            binding.recordAudioMsg.visibility = View.GONE
         }
-        binding.scheduledSend.visibility =
-            if (state.canSend && (state.scheduled != 0L) && !state.loading && !ramsReplyDock) {
-                View.VISIBLE
-            } else {
-                View.GONE
-            }
 
         val reply = state.reply
         binding.quoteBar.setVisible(reply != null && !state.loading && state.validRecipientNumbers != 0)
@@ -892,6 +897,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             binding.composeBar.visibility = View.GONE
             binding.sim.visibility = View.GONE
             binding.recordAudioMsg.visibility = View.GONE
+            hideComposeReplyActions()
             binding.noValidRecipients.visibility = View.VISIBLE
             binding.composeInputTray.isVisible = false
             binding.composeContextChips.root.isVisible = false
@@ -1286,6 +1292,22 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     private fun openAgendaFromMemory() {
         val rendezVous = rendezVousFromDetection ?: return
         memoryBinder.openCalendarFor(rendezVous)
+    }
+
+    /** Expéditeur automatique / aucun destinataire répondable. */
+    private fun hideComposeReplyActions() {
+        binding.send.visibility = View.GONE
+        binding.attach.visibility = View.GONE
+        binding.message.visibility = View.GONE
+        binding.messageBackground.visibility = View.GONE
+        binding.counter.visibility = View.GONE
+        binding.scheduledSend.visibility = View.GONE
+        binding.recordAudioMsg.visibility = View.GONE
+        binding.attaching.isVisible = false
+        binding.ramsVoiceRecordStrip.isVisible = false
+        binding.audioMsgBackground.visibility = View.GONE
+        binding.quoteBar.isVisible = false
+        voiceRecordTouch.setMicMode(false)
     }
 
     private fun applyAttachmentGalleryStrip(
