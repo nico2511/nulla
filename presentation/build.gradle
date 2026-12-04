@@ -28,8 +28,8 @@ android {
         applicationId 'app.nulla.sms'
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 84
-        versionName '0.2.88'
+        versionCode 85
+        versionName '0.2.89'
         setProperty("archivesBaseName", "Nulla-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

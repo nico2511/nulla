@@ -1,103 +1,95 @@
 package dev.octoshrimpy.quik.camerapill
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CameraCutoutPlacementTest {
 
-    /** Nothing Phone 3a — cutout centré type bounding rect (1080 px large). */
-  private val nothing3aCutout = CutoutRect(left = 505, top = 0, right = 575, bottom = 40)
+    private val screenW = 1080
+    private val originX = 0
+    private val originY = 0
 
-    @Test
-    fun nothingPhone3a_centersOnCutoutRect_inOverlayCoordinates() {
-        val placement = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = listOf(nothing3aCutout),
-            overlayOriginScreenX = 0,
-            overlayOriginScreenY = 0,
-            overlayWidthPx = 1080,
-            ringMarginPx = CameraCutoutPlacementCalculator.RING_MARGIN_PX,
-        )
-        assertEquals(540f, placement.centerXInOverlay, 0.01f)
-        assertEquals(20f, placement.centerYInOverlay, 0.01f)
-        assertEquals(70 + CameraCutoutPlacementCalculator.RING_MARGIN_PX, placement.ringDiameterPx)
-        assertEquals(nothing3aCutout, placement.cutout)
-        assertEquals(0, placement.contentPaddingHorizontal)
+    /** Nothing Phone 3a — trou centré. */
+    private val centeredHole = CutoutRect(left = 505, top = 0, right = 575, bottom = 40)
+
+  @Test
+    fun centeredHole_ringCenterWithinOnePxOfCutout() {
+        assertPlacementMatchesCutout(centeredHole)
+        assertEquals(70 + CameraCutoutPlacementCalculator.RING_MARGIN_PX, placement(centeredHole).ringDiameterPx)
     }
 
     @Test
-    fun horizontalOffset_appliedAfterCutoutCenter() {
-        val placement = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = listOf(nothing3aCutout),
-            overlayOriginScreenX = 0,
-            overlayOriginScreenY = 0,
-            overlayWidthPx = 1080,
-            horizontalOffsetPx = 12,
-        )
-        assertEquals(552f, placement.centerXInOverlay, 0.01f)
-        assertEquals(20f, placement.centerYInOverlay, 0.01f)
+    fun leftHole_ringCenterWithinOnePxOfCutout() {
+        val hole = CutoutRect(left = 24, top = 8, right = 84, bottom = 68)
+        assertPlacementMatchesCutout(hole)
     }
 
     @Test
-    fun horizontalOffset_positiveMovesRight() {
-        val without = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = listOf(nothing3aCutout),
-            overlayOriginScreenX = 0,
-            overlayOriginScreenY = 0,
-            overlayWidthPx = 1080,
-            horizontalOffsetPx = 0,
-        )
-        val withOffset = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = listOf(nothing3aCutout),
-            overlayOriginScreenX = 0,
-            overlayOriginScreenY = 0,
-            overlayWidthPx = 1080,
-            horizontalOffsetPx = 8,
-        )
-        assertEquals(without.centerXInOverlay + 8, withOffset.centerXInOverlay, 0.01f)
+    fun rightHole_ringCenterWithinOnePxOfCutout() {
+        val hole = CutoutRect(left = 996, top = 12, right = 1056, bottom = 72)
+        assertPlacementMatchesCutout(hole)
     }
 
     @Test
-    fun nothingPhone3a_subtractsOverlayScreenOrigin() {
-        val placement = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = listOf(nothing3aCutout),
+    fun notchMultipleRects_hidesRing() {
+        val notch = listOf(
+            CutoutRect(0, 0, 480, 80),
+            CutoutRect(600, 0, 1080, 80),
+        )
+        val p = compute(notch)
+        assertFalse(p.showRing)
+        assertEquals(0, p.ringDiameterPx)
+    }
+
+    @Test
+    fun wideTopBar_hidesRing() {
+        val notch = CutoutRect(left = 0, top = 0, right = 700, bottom = 60)
+        val p = compute(listOf(notch))
+        assertFalse(p.showRing)
+    }
+
+    @Test
+    fun noCutout_hidesRing() {
+        val p = compute(emptyList())
+        assertFalse(p.showRing)
+        assertEquals(0, p.ringDiameterPx)
+    }
+
+    @Test
+    fun subtractsOverlayScreenOrigin() {
+        val p = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = listOf(centeredHole),
             overlayOriginScreenX = 12,
             overlayOriginScreenY = 36,
-            overlayWidthPx = 1080,
+            overlayWidthPx = screenW,
         )
-        assertEquals(528f, placement.centerXInOverlay, 0.01f)
-        assertEquals(-16f, placement.centerYInOverlay, 0.01f)
+        assertTrue(
+            CameraCutoutPlacementCalculator.ringCenterMatchesCutout(p, 12, 36),
+        )
+        assertEquals(528f, p.centerXInOverlay, 0.01f)
+        assertEquals(-16f, p.centerYInOverlay, 0.01f)
     }
 
-    @Test
-    fun withCutout_noSymmetricHorizontalPadding() {
-        val cutout = CutoutRect(left = 460, top = 0, right = 580, bottom = 80)
-        val placement = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = listOf(cutout),
-            overlayOriginScreenX = 0,
-            overlayOriginScreenY = 0,
-            overlayWidthPx = 1080,
-        )
-        assertEquals(520f, placement.centerXInOverlay, 0.01f)
-        assertEquals(40f, placement.centerYInOverlay, 0.01f)
-        assertEquals(120 + CameraCutoutPlacementCalculator.RING_MARGIN_PX, placement.ringDiameterPx)
-        assertEquals(0, placement.contentPaddingHorizontal)
-    }
+    private fun placement(cutout: CutoutRect) = compute(listOf(cutout))
 
-    @Test
-    fun withoutCutout_fallsBackToOverlayTopCenter() {
-        val placement = CameraCutoutPlacementCalculator.compute(
-            cutoutRects = emptyList(),
-            overlayOriginScreenX = 0,
-            overlayOriginScreenY = 0,
-            overlayWidthPx = 1080,
+    private fun compute(rects: List<CutoutRect>) = CameraCutoutPlacementCalculator.compute(
+        cutoutRects = rects,
+        overlayOriginScreenX = originX,
+        overlayOriginScreenY = originY,
+        overlayWidthPx = screenW,
+        ringMarginPx = CameraCutoutPlacementCalculator.RING_MARGIN_PX,
+    )
+
+    private fun assertPlacementMatchesCutout(cutout: CutoutRect) {
+        val p = compute(listOf(cutout))
+        assertTrue(p.showRing)
+        assertEquals(cutout, p.cutout)
+        assertTrue(
+            CameraCutoutPlacementCalculator.ringCenterMatchesCutout(p, originX, originY),
         )
-        assertEquals(540f, placement.centerXInOverlay, 0.01f)
-        assertEquals(
-            CameraCutoutPlacementCalculator.PILL_MIN_TOUCH_PX_FALLBACK / 2f,
-            placement.centerYInOverlay,
-            0.01f,
-        )
-        assertNull(placement.cutout)
+        assertEquals(cutout.centerX, p.centerXInOverlay + originX, 1f)
+        assertEquals(cutout.centerY, p.centerYInOverlay + originY, 1f)
     }
 }

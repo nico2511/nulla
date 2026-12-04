@@ -11,6 +11,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.view.View
+import androidx.core.content.ContextCompat
 import androidx.annotation.IdRes
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.core.view.ViewCompat
@@ -43,9 +44,16 @@ object EdgeToEdge {
 
     fun attachDefault(activity: Activity) {
         applyToolbarInsets(activity, R.id.toolbar)
-        activity.findViewById<View>(R.id.nullaDock)?.let { dock ->
-            val baseBottom = (8 * dock.resources.displayMetrics.density).toInt()
-            applyNavigationBarInsets(dock, baseBottom)
+        val dockChrome = activity.findViewById<View>(R.id.nullaDockChrome)
+        val dock = activity.findViewById<View>(R.id.nullaDock)
+        if (dockChrome != null && dock != null) {
+            applyMainDockChromeInsets(dockChrome, dock)
+            applyMainNavigationBarColor(activity)
+        } else {
+            dock?.let { d ->
+                val baseBottom = (8 * d.resources.displayMetrics.density).toInt()
+                applyNavigationBarInsets(d, baseBottom)
+            }
         }
         applyDrawerInsets(activity)
         val scrollContent = activity.findViewById<View>(R.id.contentView)
@@ -85,6 +93,34 @@ object EdgeToEdge {
             insets
         }
         ViewCompat.requestApplyInsets(toolbar)
+    }
+
+    fun applyMainDockChromeInsets(chrome: View, dock: View) {
+        val density = chrome.resources.displayMetrics.density
+        val innerPad = (8 * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(chrome) { _, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            dock.updatePadding(
+                left = dock.paddingLeft,
+                top = innerPad,
+                right = dock.paddingRight,
+                bottom = innerPad + nav,
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(chrome)
+    }
+
+    fun applyMainNavigationBarColor(activity: Activity) {
+        val night = isNightConfiguration(activity)
+        val color = ContextCompat.getColor(
+            activity,
+            if (night) R.color.surfaceDark else R.color.surfaceMuted,
+        )
+        activity.window.navigationBarColor = color
+        WindowInsetsControllerCompat(activity.window, activity.window.decorView).apply {
+            isAppearanceLightNavigationBars = !night
+        }
     }
 
     fun applyNavigationBarInsets(view: View, baseBottom: Int = view.paddingBottom) {

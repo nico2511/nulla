@@ -52,7 +52,7 @@
             android:paddingStart="48dp"
             android:paddingEnd="48dp"
             android:visibility="gone"
-            app:layout_constraintBottom_toTopOf="@id/nullaDock"
+            app:layout_constraintBottom_toTopOf="@id/nullaDockChrome"
             app:layout_constraintTop_toBottomOf="@id/toolbar"
             tools:visibility="visible">
 
@@ -109,18 +109,30 @@
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            app:layout_constraintBottom_toTopOf="@id/nullaDock"
+            app:layout_constraintBottom_toTopOf="@id/nullaDockChrome"
             app:layout_constraintTop_toBottomOf="@id/maintenantChrome"
             app:layout_goneMarginTop="0dp"
             tools:listitem="@layout/maintenant_hcard_item" />
 
-        <dev.octoshrimpy.quik.common.widget.NullaDockView
-            android:id="@+id/nullaDock"
+        <LinearLayout
+            android:id="@+id/nullaDockChrome"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:background="@drawable/nulla_dock_background"
+            android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent">
+
+            <dev.octoshrimpy.quik.common.widget.NullaDockView
+                android:id="@+id/nullaDock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@android:color/transparent"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp" />
+
+        </LinearLayout>
 
         <ViewStub
             android:id="@+id/snackbar"
@@ -136,7 +148,7 @@
             android:layout_height="wrap_content"
             android:inflatedId="@id/syncing"
             android:layout="@layout/main_syncing"
-            app:layout_constraintBottom_toTopOf="@id/nullaDock" />
+            app:layout_constraintBottom_toTopOf="@id/nullaDockChrome" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

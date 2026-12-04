@@ -56,7 +56,7 @@ class NullaDockView @JvmOverloads constructor(
     init {
         orientation = HORIZONTAL
         setPadding(0, 0, 0, 0)
-        setBackgroundResource(R.drawable.nulla_dock_background)
+        background = null
         LayoutInflater.from(context).inflate(R.layout.nulla_dock, this, true)
 
         segmentPersonnes = findViewById(R.id.dockPersonnes)

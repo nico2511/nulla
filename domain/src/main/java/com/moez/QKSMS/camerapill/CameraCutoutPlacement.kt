@@ -3,6 +3,8 @@
  */
 package dev.octoshrimpy.quik.camerapill
 
+import kotlin.math.max
+
 /**
  * Géométrie de la pastille caméra (sans dépendance View).
  * [CutoutRect] est en coordonnées écran / fenêtre (comme [android.view.DisplayCutout.getBoundingRects]).
@@ -23,17 +25,19 @@ data class CameraCutoutPlacement(
     /** Centre pastille dans le repère de l'overlay (px). */
     val centerXInOverlay: Float,
     val centerYInOverlay: Float,
-    /** Diamètre de l'anneau repos = largeur du rect cutout + marge fixe. */
+    /** Diamètre de l'anneau repos = max(largeur, hauteur) du rect + marge. */
     val ringDiameterPx: Int,
     val cutout: CutoutRect?,
     val contentPaddingHorizontal: Int = 0,
+    /** Faux si pas de trou rond unique en haut (encoche, plusieurs rects, absent). */
+    val showRing: Boolean = cutout != null,
 )
 
 object CameraCutoutPlacementCalculator {
 
     const val PILL_MIN_TOUCH_PX_FALLBACK = 48
 
-    /** Marge fixe autour du trou (px), en plus de la largeur du bounding rect. */
+    /** Marge fixe autour du trou (px), en plus du plus grand côté du bounding rect. */
     const val RING_MARGIN_PX = 8
 
     /**
@@ -47,36 +51,63 @@ object CameraCutoutPlacementCalculator {
         overlayWidthPx: Int,
         ringMarginPx: Int = RING_MARGIN_PX,
         minTouchPx: Int = PILL_MIN_TOUCH_PX_FALLBACK,
-        /** Décalage horizontal après le calcul cutout (px) ; positif = vers la droite. */
-        horizontalOffsetPx: Int = 0,
     ): CameraCutoutPlacement {
-        val cutout = selectCameraCutout(cutoutRects)
+        val cutout = selectPunchHoleCameraCutout(cutoutRects, overlayWidthPx)
 
-        if (cutout != null) {
-            val ringDiameter = (cutout.width + ringMarginPx).coerceAtLeast(minTouchPx)
+        if (cutout == null) {
             return CameraCutoutPlacement(
-                centerXInOverlay = cutout.centerX - overlayOriginScreenX + horizontalOffsetPx,
-                centerYInOverlay = cutout.centerY - overlayOriginScreenY,
-                ringDiameterPx = ringDiameter,
-                cutout = cutout,
+                centerXInOverlay = 0f,
+                centerYInOverlay = 0f,
+                ringDiameterPx = 0,
+                cutout = null,
                 contentPaddingHorizontal = 0,
+                showRing = false,
             )
         }
 
-        val centerX = overlayWidthPx / 2f + horizontalOffsetPx
-        val centerY = minTouchPx / 2f
+        val ringDiameter = (max(cutout.width, cutout.height) + ringMarginPx).coerceAtLeast(minTouchPx)
         return CameraCutoutPlacement(
-            centerXInOverlay = centerX,
-            centerYInOverlay = centerY,
-            ringDiameterPx = minTouchPx,
-            cutout = null,
+            centerXInOverlay = cutout.centerX - overlayOriginScreenX,
+            centerYInOverlay = cutout.centerY - overlayOriginScreenY,
+            ringDiameterPx = ringDiameter,
+            cutout = cutout,
             contentPaddingHorizontal = 0,
+            showRing = true,
         )
     }
 
-    /** Cutout le plus haut (trou caméra frontal typique). */
-    fun selectCameraCutout(rects: List<CutoutRect>): CutoutRect? =
-        rects
-            .filter { it.width > 0 && it.height > 0 }
-            .minByOrNull { it.top }
+    /**
+     * Un seul trou caméra arrondi en haut de l'écran ; masquer l'anneau sinon.
+     */
+    fun selectPunchHoleCameraCutout(
+        rects: List<CutoutRect>,
+        screenWidthPx: Int,
+    ): CutoutRect? {
+        if (screenWidthPx <= 0) return null
+        val valid = rects.filter { it.width > 0 && it.height > 0 }
+        if (valid.size != 1) return null
+
+        val r = valid.single()
+        val maxTop = max(96, screenWidthPx / 5)
+        if (r.top > maxTop) return null
+        if (r.width > screenWidthPx * 0.35f) return null
+        if (r.height > screenWidthPx * 0.2f) return null
+
+        val aspect = r.width.toFloat() / r.height.coerceAtLeast(1)
+        if (aspect < 0.45f || aspect > 2.2f) return null
+
+        return r
+    }
+
+    fun ringCenterMatchesCutout(
+        placement: CameraCutoutPlacement,
+        overlayOriginScreenX: Int,
+        overlayOriginScreenY: Int,
+    ): Boolean {
+        if (!placement.showRing || placement.cutout == null) return false
+        val cx = placement.centerXInOverlay + overlayOriginScreenX
+        val cy = placement.centerYInOverlay + overlayOriginScreenY
+        return kotlin.math.abs(cx - placement.cutout.centerX) <= 1f &&
+            kotlin.math.abs(cy - placement.cutout.centerY) <= 1f
+    }
 }

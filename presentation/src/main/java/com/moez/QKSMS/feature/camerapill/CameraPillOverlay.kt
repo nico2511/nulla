@@ -27,7 +27,6 @@ import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacementCalculator
 import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.camerapill.CameraPillController
 import dev.octoshrimpy.quik.camerapill.CameraPillEvent
-import dev.octoshrimpy.quik.camerapill.CutoutRect
 import dev.octoshrimpy.quik.databinding.CameraPillOverlayBinding
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
@@ -121,24 +120,36 @@ class CameraPillOverlay @JvmOverloads constructor(
     }
 
     private fun applyInsetsPlacement(v: View, insets: WindowInsetsCompat) {
-        val cutout = insets.displayCutout
-        val rects = cutout?.boundingRects.orEmpty().map {
-            CutoutRect(it.left, it.top, it.right, it.bottom)
-        }
+        val rects = DisplayCutoutSource.boundingRects(v, insets)
         val location = IntArray(2)
         v.getLocationOnScreen(location)
         val width = if (v.width > 0) v.width else resources.displayMetrics.widthPixels
-        val offsetX = resources.getDimensionPixelOffset(R.dimen.camera_pill_offset_x)
         val placement = CameraCutoutPlacementCalculator.compute(
             cutoutRects = rects,
             overlayOriginScreenX = location[0],
             overlayOriginScreenY = location[1],
             overlayWidthPx = width,
-            horizontalOffsetPx = offsetX,
+        )
+        DisplayCutoutSource.logCutoutAndPlacement(
+            rects,
+            location[0],
+            location[1],
+            width,
+            placement,
         )
         latestPlacement = placement
         positionPill(placement)
         contentGuard?.invoke(placement.contentPaddingHorizontal)
+        if (latest.phase == CameraPillController.Phase.REST) {
+            applyRestVisibility(placement)
+        }
+    }
+
+    private fun applyRestVisibility(placement: CameraCutoutPlacement) {
+        val visible = placement.showRing
+        binding.cameraPillTouch.isVisible = visible
+        binding.cameraPillRing.isVisible = visible
+        binding.cameraPillDot.isVisible = visible
     }
 
     fun bind(
@@ -268,7 +279,10 @@ class CameraPillOverlay @JvmOverloads constructor(
 
         when (model.phase) {
             CameraPillController.Phase.REST -> {
-                binding.cameraPillRing.isVisible = true
+                val visible = latestPlacement?.showRing == true
+                binding.cameraPillRing.isVisible = visible
+                binding.cameraPillTouch.isVisible = visible
+                binding.cameraPillDot.isVisible = visible
                 binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_rest_cd)
                 binding.cameraPillTouch.scaleX = 1f
                 binding.cameraPillTouch.scaleY = 1f
