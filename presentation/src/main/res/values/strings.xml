@@ -47,7 +47,13 @@
     <string name="camera_pill_copy_cd">Copy code</string>
     <string name="camera_pill_copied_cd">Copied</string>
     <string name="camera_pill_sent_cd">Message sent</string>
+    <string name="camera_pill_send_failed_cd">Send failed</string>
     <string name="camera_pill_sending_cd">Sending message</string>
+    <string name="camera_pill_sending_label">Sending…</string>
+    <string name="camera_pill_sent_label">Sent</string>
+    <string name="camera_pill_send_failed_label">Send failed</string>
+    <string name="camera_pill_otp_label">Code</string>
+    <string name="camera_pill_code_copied_label">Code copied</string>
     <string name="camera_pill_reply">Reply</string>
     <string name="camera_pill_reply_cd">Reply to conversation</string>
     <string name="camera_pill_scrim_cd">Close preview</string>
@@ -293,7 +299,7 @@
     <string name="about_camera_pill_debug_sent">Sent</string>
     <string name="about_camera_pill_debug_sent_summary">Phase SENT</string>
     <string name="about_camera_pill_debug_send_failed">Send failed</string>
-    <string name="about_camera_pill_debug_send_failed_summary">Abort send → REST (mock)</string>
+    <string name="about_camera_pill_debug_send_failed_summary">Phase SEND_FAILED (mock)</string>
     <string name="about_camera_pill_debug_incoming_hold">Incoming (hold)</string>
     <string name="about_camera_pill_debug_incoming_hold_summary">INCOMING_HOLD — Camille Roux</string>
     <string name="about_camera_pill_debug_incoming_expand">Incoming (expand)</string>

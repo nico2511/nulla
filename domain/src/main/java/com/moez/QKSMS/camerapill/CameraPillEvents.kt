@@ -22,6 +22,8 @@ sealed class CameraPillEvent {
 
     object SendSucceeded : CameraPillEvent()
 
+    object SendFailed : CameraPillEvent()
+
     data class LongPress(
         val threadId: Long,
         val preview: String,

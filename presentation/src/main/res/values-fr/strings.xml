@@ -181,7 +181,7 @@
     <string name="about_camera_pill_debug_sent">Envoyé</string>
     <string name="about_camera_pill_debug_sent_summary">Phase SENT</string>
     <string name="about_camera_pill_debug_send_failed">Échec d\'envoi</string>
-    <string name="about_camera_pill_debug_send_failed_summary">Annule l\'envoi → REST (maquette)</string>
+    <string name="about_camera_pill_debug_send_failed_summary">Phase SEND_FAILED (maquette)</string>
     <string name="about_camera_pill_debug_incoming_hold">Message reçu (hold)</string>
     <string name="about_camera_pill_debug_incoming_hold_summary">INCOMING_HOLD — Camille Roux</string>
     <string name="about_camera_pill_debug_incoming_expand">Message reçu déplié</string>
@@ -516,7 +516,13 @@
     <string name="camera_pill_copy_cd">Copier le code</string>
     <string name="camera_pill_copied_cd">Copié</string>
     <string name="camera_pill_sent_cd">Message envoyé</string>
+    <string name="camera_pill_send_failed_cd">Échec d\'envoi</string>
     <string name="camera_pill_sending_cd">Envoi du message</string>
+    <string name="camera_pill_sending_label">Envoi…</string>
+    <string name="camera_pill_sent_label">Envoyé</string>
+    <string name="camera_pill_send_failed_label">Échec d\'envoi</string>
+    <string name="camera_pill_otp_label">Code</string>
+    <string name="camera_pill_code_copied_label">Code copié</string>
     <string name="camera_pill_reply">Répondre</string>
     <string name="camera_pill_reply_cd">Répondre à la conversation</string>
     <string name="camera_pill_scrim_cd">Fermer l’aperçu</string>

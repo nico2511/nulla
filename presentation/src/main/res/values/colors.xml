@@ -40,6 +40,8 @@
     <color name="ramsGreen">#2E7D52</color>
 
     <color name="nulla_camera_pill_ink">#1A1A18</color>
+    <color name="nulla_camera_pill_paper">#F7F6F2</color>
+    <color name="nulla_camera_error">#C41E24</color>
     <color name="nulla_camera_pill_ring">#381A1A18</color>
     <color name="nulla_dock_badge_idle">#5F5E58</color>
     <color name="nulla_camera_pill_accent">#E8541E</color>

@@ -5,6 +5,8 @@
     <color name="textPrimary">#ECEBE6</color>
     <color name="nullaDockInk">#ECEBE6</color>
     <color name="nulla_camera_pill_ink">#ECEBE6</color>
+    <color name="nulla_camera_pill_paper">#1A1A18</color>
+    <color name="nulla_camera_error">#FF6B6F</color>
     <color name="backgroundDark">#1C1C1A</color>
     <color name="surfaceDark">#262624</color>
     <color name="surfaceMuted">#3A3936</color>

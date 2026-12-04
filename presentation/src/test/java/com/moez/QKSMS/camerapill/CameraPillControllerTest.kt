@@ -41,6 +41,17 @@ class CameraPillControllerTest {
     }
 
     @Test
+    fun sendFailure_showsFailedThenRest() {
+        val c = controller()
+        c.dispatch(CameraPillEvent.SendStarted)
+        c.dispatch(CameraPillEvent.SendFailed)
+        assertEquals(CameraPillController.Phase.SEND_FAILED, c.currentModel().phase)
+        clock += CameraPillController.SEND_FAILED_HOLD_MS + 1
+        c.tick()
+        assertEquals(CameraPillController.Phase.REST, c.currentModel().phase)
+    }
+
+    @Test
     fun sendFlow_progressThenSent() {
         val c = controller()
         c.dispatch(CameraPillEvent.SendStarted)

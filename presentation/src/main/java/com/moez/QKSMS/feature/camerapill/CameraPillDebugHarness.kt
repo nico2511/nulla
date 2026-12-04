@@ -38,8 +38,9 @@ class CameraPillDebugHarness @Inject constructor(
     fun runScenario(activity: AppCompatActivity, scenario: CameraPillDebugScenario) {
         if (!isEnabled()) return
         ensureHost(activity)
+        handler.removeCallbacks(tickRunnable)
         scenario.apply(bridge)
-        bridge.tick()
+        handler.post(tickRunnable)
     }
 
     fun playFullSequence(activity: AppCompatActivity) {

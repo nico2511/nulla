@@ -65,7 +65,7 @@ class CameraPillBridgeImpl @Inject constructor(
         if (success) {
             dispatch(CameraPillEvent.SendSucceeded)
         } else {
-            dispatch(CameraPillEvent.Dismiss)
+            dispatch(CameraPillEvent.SendFailed)
         }
     }
 
@@ -86,6 +86,36 @@ class CameraPillBridgeImpl @Inject constructor(
 
     fun forceIncomingExpand(threadId: Long, initials: String, firstName: String, snippet: String) {
         controller.showIncomingExpandForDebug(threadId, initials, firstName, snippet)
+        publish()
+    }
+
+    fun forceSendingForDebug() {
+        controller.showSendingForDebug()
+        publish()
+    }
+
+    fun forceSentForDebug() {
+        controller.showSentForDebug()
+        publish()
+    }
+
+    fun forceSendFailedForDebug() {
+        controller.showSendFailedForDebug()
+        publish()
+    }
+
+    fun forceOtpForDebug(threadId: Long, code: String, fullText: String) {
+        controller.showOtpForDebug(threadId, code, fullText)
+        publish()
+    }
+
+    fun forceOtpCopiedForDebug(threadId: Long, code: String) {
+        controller.showOtpCopiedForDebug(threadId, code)
+        publish()
+    }
+
+    fun forceExpandedCardForDebug(threadId: Long, preview: String, replyLabel: String) {
+        controller.showExpandedCardForDebug(threadId, preview, replyLabel)
         publish()
     }
 

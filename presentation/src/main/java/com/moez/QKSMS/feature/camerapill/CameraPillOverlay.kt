@@ -3,9 +3,11 @@
  */
 package dev.octoshrimpy.quik.feature.camerapill
 
+import android.animation.ValueAnimator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.provider.Settings
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.Gravity
@@ -13,8 +15,8 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.view.View.MeasureSpec
+import android.widget.FrameLayout
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -25,22 +27,31 @@ import com.uber.autodispose.autoDisposable
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacement
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacementCalculator
-import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
-import dev.octoshrimpy.quik.camerapill.CutoutRect
-import kotlin.math.max
 import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.camerapill.CameraPillController
 import dev.octoshrimpy.quik.camerapill.CameraPillEvent
+import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
+import dev.octoshrimpy.quik.camerapill.CutoutRect
 import dev.octoshrimpy.quik.databinding.CameraPillOverlayBinding
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import java.util.concurrent.TimeUnit
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 class CameraPillOverlay @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : FrameLayout(context, attrs) {
+
+    data class PillLayoutMetrics(
+        val widthPx: Int,
+        val heightPx: Int,
+        val centerXInOverlay: Float,
+        val centerYInOverlay: Float,
+        val ringDiameterPx: Int,
+        val primaryTextVisible: Boolean,
+    )
 
     private val binding = CameraPillOverlayBinding.inflate(LayoutInflater.from(context), this, true)
     private var bridge: CameraPillBridge? = null
@@ -51,6 +62,9 @@ class CameraPillOverlay @JvmOverloads constructor(
     private var onOtpCopied: ((Long) -> Unit)? = null
     private var latest: CameraPillController.UiModel = CameraPillController.UiModel()
     private var snackbarAnchor: View? = null
+    private var hostWidthPx = 0
+    private var hostHeightPx = 0
+    private var morphAnimator: ValueAnimator? = null
 
     private val layoutChangeListener =
         View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> refreshPlacement() }
@@ -66,10 +80,15 @@ class CameraPillOverlay @JvmOverloads constructor(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT,
         )
+        clipChildren = false
+        clipToPadding = false
         isClickable = false
         isFocusable = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         setOnTouchListener { _, _ -> false }
+
+        binding.cameraPillTouch.clipChildren = false
+        binding.cameraPillTouch.clipToPadding = false
 
         binding.cameraPillDismissScrim.setOnClickListener {
             bridge?.dispatch(CameraPillEvent.OutsideTap)
@@ -118,6 +137,7 @@ class CameraPillOverlay @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         rootView.removeOnLayoutChangeListener(layoutChangeListener)
         ViewCompat.setOnApplyWindowInsetsListener(this, null)
+        morphAnimator?.cancel()
         super.onDetachedFromWindow()
     }
 
@@ -126,12 +146,10 @@ class CameraPillOverlay @JvmOverloads constructor(
         ViewCompat.requestApplyInsets(rootView)
     }
 
-    /** Robolectric n'expose pas toujours [ViewCompat.getRootWindowInsets] après dispatch. */
     internal fun applyWindowInsetsForPlacement(insets: WindowInsetsCompat) {
         refreshPlacement(insets)
     }
 
-    /** Robolectric : pas de cutoutPath dans les insets synthétiques. */
     internal fun applyPlacementForTest(
         cutoutRects: List<CutoutRect>,
         cutoutPathBounds: CutoutPathBounds?,
@@ -161,12 +179,44 @@ class CameraPillOverlay @JvmOverloads constructor(
             cutoutSource = cutoutSource,
         )
         latestPlacement = placement
-        positionPill(placement)
-        applyRestVisibility(placement)
+        if (latest.phase == CameraPillController.Phase.REST) {
+            applyRestVisibility(placement)
+        }
+        render(latest, animate = false)
         layoutAfterPlacement()
     }
 
     fun currentPlacement(): CameraCutoutPlacement? = latestPlacement
+
+    internal fun renderModelForTest(model: CameraPillController.UiModel) {
+        latest = model
+        render(model, animate = false)
+    }
+
+    internal fun pillLayoutMetrics(): PillLayoutMetrics? {
+        val placement = latestPlacement ?: return null
+        val host = binding.cameraPillTouch
+        if (host.width <= 0 || host.height <= 0) return null
+        val loc = IntArray(2)
+        host.getLocationInWindow(loc)
+        val overlayLoc = IntArray(2)
+        getLocationInWindow(overlayLoc)
+        val cx = loc[0] - overlayLoc[0] + host.width / 2f
+        val cy = loc[1] - overlayLoc[1] + host.height / 2f
+        val textView = primaryTextView()
+        val textVisible = textView != null &&
+            textView.isVisible &&
+            textView.alpha > 0.01f &&
+            textView.width > 0
+        return PillLayoutMetrics(
+            widthPx = host.width,
+            heightPx = host.height,
+            centerXInOverlay = cx,
+            centerYInOverlay = cy,
+            ringDiameterPx = placement.ringDiameterPx,
+            primaryTextVisible = textVisible,
+        )
+    }
 
     internal fun diagnosticText(): String {
         val decor = rootView
@@ -191,7 +241,7 @@ class CameraPillOverlay @JvmOverloads constructor(
                 appendLine("overlayInWindow=(${overlayWin[0]},${overlayWin[1]})")
                 appendLine("touchOnScreen=(${onScreen[0]},${onScreen[1]}) size=${touch.width}x${touch.height}")
                 appendLine("touchInWindow=(${inWindow[0]},${inWindow[1]})")
-                appendLine("ringCenterOnScreen=($ringCx,$ringCy)")
+                appendLine("pillCenterOnScreen=($ringCx,$ringCy)")
                 val ring = binding.cameraPillRing
                 val ringOnScreen = IntArray(2)
                 val ringInWindow = IntArray(2)
@@ -213,6 +263,7 @@ class CameraPillOverlay @JvmOverloads constructor(
                         "holeCenterWindow=(${placement.holeCenterWindowX},${placement.holeCenterWindowY})",
                     )
                     appendLine("ringDiameterPx=${placement.ringDiameterPx} showRing=${placement.showRing}")
+                    appendLine("pillHost=${hostWidthPx}x${hostHeightPx} phase=${latest.phase}")
                     appendLine("cutoutUsed=${placement.cutout}")
                     appendLine("placementSource=${placement.cutoutSource}")
                 } else {
@@ -233,7 +284,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         )
         val location = IntArray(2)
         getLocationOnScreen(location)
-        val width = when {
+        val overlayWidth = when {
             decor.width > 0 -> decor.width
             width > 0 -> width
             else -> resources.displayMetrics.widthPixels
@@ -245,7 +296,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             cutoutRects = snapshot.rectsUsed,
             overlayOriginScreenX = location[0],
             overlayOriginScreenY = location[1],
-            overlayWidthPx = width,
+            overlayWidthPx = overlayWidth,
             cutoutPathBounds = snapshot.cutoutPathBoundsDomain,
             statusBarInsetTop = snapshot.statusBarInsetTop,
             ringMarginPerSidePx = margin6Px,
@@ -256,23 +307,22 @@ class CameraPillOverlay @JvmOverloads constructor(
             snapshot,
             location[0],
             location[1],
-            width,
+            overlayWidth,
             placement,
         )
         latestPlacement = placement
-        positionPill(placement)
-        layoutAfterPlacement()
         contentGuard?.invoke(placement.contentPaddingHorizontal)
         if (latest.phase == CameraPillController.Phase.REST) {
             applyRestVisibility(placement)
         }
+        render(latest, animate = false)
+        layoutAfterPlacement()
     }
 
     private fun applyRestVisibility(placement: CameraCutoutPlacement) {
         val visible = placement.showRing
         binding.cameraPillTouch.isVisible = visible
         binding.cameraPillRing.isVisible = visible
-        binding.cameraPillDot.isVisible = visible
     }
 
     fun bind(
@@ -296,7 +346,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             .autoDisposable(scopeProvider)
             .subscribe { model ->
                 latest = model
-                render(model)
+                render(model, animate = true)
             }
 
         Observable.interval(250, TimeUnit.MILLISECONDS)
@@ -359,91 +409,205 @@ class CameraPillOverlay @JvmOverloads constructor(
         layout(0, 0, w, h)
     }
 
-    private fun positionPill(placement: CameraCutoutPlacement) {
-        val ringPx = restRingDiameterPx(placement)
-        val touchSize = restTouchDiameterPx(placement)
+    private fun sideMarginPx(): Int = SIDE_MARGIN_DP.dp
+
+    private fun morphDurationMs(): Long {
+        val scale = Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+        return if (scale == 0f) 0L else MORPH_MS
+    }
+
+    private fun layoutPillForCurrentPhase(placement: CameraCutoutPlacement, animate: Boolean) {
+        val (targetW, targetH) = targetHostSize(placement, latest)
         val cx = placement.centerXInOverlay
         val cy = placement.centerYInOverlay
-        val left = (cx - touchSize / 2f).roundToInt()
-        val top = (cy - touchSize / 2f).roundToInt()
-
-        binding.cameraPillTouch.layoutParams = FrameLayout.LayoutParams(touchSize, touchSize).apply {
-            gravity = Gravity.TOP or Gravity.START
-            leftMargin = left.coerceAtLeast(0)
-            topMargin = top.coerceAtLeast(0)
-        }
-        if (latest.phase == CameraPillController.Phase.SENDING) {
-            val sendRingPx = resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
-            binding.cameraPillRing.layoutParams = FrameLayout.LayoutParams(sendRingPx, sendRingPx, Gravity.CENTER)
+        if (animate && morphDurationMs() > 0L && hostWidthPx > 0 && hostHeightPx > 0) {
+            morphAnimator?.cancel()
+            val fromW = hostWidthPx
+            val fromH = hostHeightPx
+            morphAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = morphDurationMs()
+                addUpdateListener { anim ->
+                    val t = anim.animatedValue as Float
+                    val w = (fromW + (targetW - fromW) * t).roundToInt()
+                    val h = (fromH + (targetH - fromH) * t).roundToInt()
+                    applyHostLayout(cx, cy, w, h, placement)
+                }
+                start()
+            }
         } else {
-            binding.cameraPillRing.layoutParams = FrameLayout.LayoutParams(ringPx, ringPx, Gravity.CENTER)
+            morphAnimator?.cancel()
+            applyHostLayout(cx, cy, targetW, targetH, placement)
+        }
+    }
+
+    private fun applyHostLayout(
+        cx: Float,
+        cy: Float,
+        hostW: Int,
+        hostH: Int,
+        placement: CameraCutoutPlacement,
+    ) {
+        hostWidthPx = hostW
+        hostHeightPx = hostH
+        val left = (cx - hostW / 2f).roundToInt().coerceIn(0, max(0, width - hostW))
+        val top = (cy - hostH / 2f).roundToInt().coerceAtLeast(0)
+        binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
+            width = hostW
+            height = hostH
+            gravity = Gravity.TOP or Gravity.START
+            leftMargin = left
+            topMargin = top
+        }
+        val ringPx = placement.ringDiameterPx.coerceAtLeast(1)
+        binding.cameraPillRing.updateLayoutParams<LayoutParams> {
+            width = ringPx
+            height = ringPx
+            gravity = Gravity.CENTER
         }
         binding.cameraPillTouch.requestLayout()
-        binding.root.requestLayout()
-        requestLayout()
-
-        binding.cameraPillTouch.post {
-            val cardTop = top + touchSize + 8.dp
-            binding.cameraPillCard.updateLayoutParams<LayoutParams> {
-                gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                topMargin = cardTop.coerceAtLeast(0)
-            }
-        }
     }
 
-    private fun restRingDiameterPx(placement: CameraCutoutPlacement): Int {
-        if (latest.phase == CameraPillController.Phase.SENDING) {
-            return resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
+    private fun targetHostSize(
+        placement: CameraCutoutPlacement,
+        model: CameraPillController.UiModel,
+    ): Pair<Int, Int> {
+        val ringPx = placement.ringDiameterPx.coerceAtLeast(1)
+        val minTouch = max(ringPx, CameraCutoutPlacementCalculator.PILL_MIN_TOUCH_PX_FALLBACK)
+        if (model.phase == CameraPillController.Phase.REST) {
+            return minTouch to minTouch
         }
-        return placement.ringDiameterPx.coerceAtLeast(1)
+        val maxW = maxContentWidth()
+        if (model.phase == CameraPillController.Phase.EXPANDED_CARD) {
+            val card = binding.cameraPillCard
+            card.measure(
+                MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+            )
+            val h = max(card.measuredHeight, minTouch)
+            return maxW to h
+        }
+        val measured = measureSurfaceContent(model.phase, maxW)
+        var w = measured.first
+        var h = measured.second
+        if (model.phase == CameraPillController.Phase.INCOMING_EXPAND) {
+            val fullW = w
+            val fullH = h
+            val p = model.expandProgress.coerceIn(0f, 1f)
+            w = (ringPx + (fullW - ringPx) * p).roundToInt().coerceAtLeast(ringPx)
+            h = (ringPx + (fullH - ringPx) * p).roundToInt().coerceAtLeast(ringPx)
+        }
+        w = w.coerceIn(ringPx, maxW)
+        h = max(h, ringPx)
+        return w to h
     }
 
-    /** Zone tactile ≥ anneau, centré sur le même point. */
-    private fun restTouchDiameterPx(placement: CameraCutoutPlacement): Int {
-        if (latest.phase == CameraPillController.Phase.SENDING) {
-            return resources.getDimensionPixelSize(R.dimen.camera_pill_send_ring)
-        }
-        return max(
-            placement.ringDiameterPx,
-            CameraCutoutPlacementCalculator.PILL_MIN_TOUCH_PX_FALLBACK,
-        )
+    private fun maxContentWidth(): Int {
+        val overlayW = if (width > 0) width else resources.displayMetrics.widthPixels
+        return max(ringFallback(), overlayW - sideMarginPx() * 2)
     }
 
-    private fun render(model: CameraPillController.UiModel) {
+    private fun ringFallback(): Int = latestPlacement?.ringDiameterPx?.coerceAtLeast(1) ?: 48
+
+    private fun measureSurfaceContent(
+        phase: CameraPillController.Phase,
+        maxWidth: Int,
+    ): Pair<Int, Int> {
+        val surface = binding.cameraPillSurface
+        val content = contentViewForPhase(phase) ?: return ringFallback() to ringFallback()
+        hideAllSurfaceChildren()
+        content.isVisible = true
+        surface.isVisible = true
+        surface.setBackgroundResource(surfaceBackground(phase))
+        val widthSpec = MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST)
+        val heightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        surface.measure(widthSpec, heightSpec)
+        return surface.measuredWidth.coerceAtLeast(ringFallback()) to
+            surface.measuredHeight.coerceAtLeast(ringFallback())
+    }
+
+    private fun surfaceBackground(phase: CameraPillController.Phase): Int = when (phase) {
+        CameraPillController.Phase.SEND_FAILED -> R.drawable.camera_pill_capsule_error
+        else -> R.drawable.camera_pill_capsule
+    }
+
+    private fun hideAllSurfaceChildren() {
+        binding.cameraPillIncomingCompact.isVisible = false
+        binding.cameraPillIncomingExpand.isVisible = false
+        binding.cameraPillOtpRow.isVisible = false
+        binding.cameraPillStatusRow.isVisible = false
+        binding.cameraPillOtpCopiedRow.isVisible = false
+        binding.cameraPillSendProgress.isVisible = false
+        binding.cameraPillSentCheck.isVisible = false
+        binding.cameraPillSendFailedIcon.isVisible = false
+    }
+
+    private fun contentViewForPhase(phase: CameraPillController.Phase): View? = when (phase) {
+        CameraPillController.Phase.INCOMING_HOLD -> binding.cameraPillIncomingCompact
+        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillIncomingExpand
+        CameraPillController.Phase.OTP -> binding.cameraPillOtpRow
+        CameraPillController.Phase.OTP_COPIED -> binding.cameraPillOtpCopiedRow
+        CameraPillController.Phase.SENDING,
+        CameraPillController.Phase.SENT,
+        CameraPillController.Phase.SEND_FAILED,
+        -> binding.cameraPillStatusRow
+        else -> null
+    }
+
+    private fun primaryTextView(): View? = when (latest.phase) {
+        CameraPillController.Phase.INCOMING_HOLD -> binding.cameraPillFirstName
+        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillExpandPreview
+        CameraPillController.Phase.OTP -> binding.cameraPillOtpCode
+        CameraPillController.Phase.OTP_COPIED -> binding.cameraPillOtpCopiedLabel
+        CameraPillController.Phase.SENDING,
+        CameraPillController.Phase.SENT,
+        CameraPillController.Phase.SEND_FAILED,
+        -> binding.cameraPillStatusLabel
+        CameraPillController.Phase.EXPANDED_CARD -> binding.cameraPillPreview
+        else -> null
+    }
+
+    private fun render(model: CameraPillController.UiModel, animate: Boolean) {
         binding.cameraPillDismissScrim.isVisible =
             model.phase == CameraPillController.Phase.EXPANDED_CARD
-        binding.cameraPillBanner.isVisible = false
-        binding.cameraPillOtpRow.isVisible = false
-        binding.cameraPillSentCheck.isVisible = false
-        binding.cameraPillSendProgress.isVisible = false
+        hideAllSurfaceChildren()
+        binding.cameraPillSurface.isVisible = false
         binding.cameraPillCard.isVisible = false
-        binding.cameraPillDot.isVisible = true
+        binding.cameraPillRing.isVisible = false
 
         when (model.phase) {
             CameraPillController.Phase.REST -> {
                 val visible = latestPlacement?.showRing == true
-                binding.cameraPillRing.isVisible = visible
                 binding.cameraPillTouch.isVisible = visible
-                binding.cameraPillDot.isVisible = visible
-                binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_rest_cd)
-                binding.cameraPillTouch.scaleX = 1f
-                binding.cameraPillTouch.scaleY = 1f
+                binding.cameraPillRing.isVisible = visible
+                binding.cameraPillTouch.contentDescription =
+                    context.getString(R.string.camera_pill_rest_cd)
             }
-            CameraPillController.Phase.INCOMING_EXPAND,
-            CameraPillController.Phase.INCOMING_HOLD,
-            -> {
-                binding.cameraPillRing.isVisible = false
-                binding.cameraPillBanner.isVisible = true
+            CameraPillController.Phase.INCOMING_HOLD -> {
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
+                binding.cameraPillIncomingCompact.isVisible = true
                 binding.cameraPillInitials.text = model.initials
                 binding.cameraPillFirstName.text = model.firstName
+                binding.cameraPillDot.isVisible = true
                 binding.cameraPillTouch.contentDescription =
                     context.getString(R.string.camera_pill_incoming_cd, model.firstName)
-                val scale = 0.6f + model.expandProgress * 0.4f
-                binding.cameraPillTouch.scaleX = scale
-                binding.cameraPillTouch.scaleY = scale
+            }
+            CameraPillController.Phase.INCOMING_EXPAND -> {
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
+                binding.cameraPillIncomingExpand.isVisible = true
+                binding.cameraPillExpandName.text = model.firstName
+                binding.cameraPillExpandPreview.text = model.preview
+                binding.cameraPillTouch.contentDescription =
+                    context.getString(R.string.camera_pill_incoming_cd, model.firstName)
             }
             CameraPillController.Phase.OTP -> {
-                binding.cameraPillRing.isVisible = false
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
                 binding.cameraPillOtpRow.isVisible = true
                 binding.cameraPillOtpCode.text = model.otpCode
                 binding.cameraPillCopyIcon.isVisible = true
@@ -451,36 +615,59 @@ class CameraPillOverlay @JvmOverloads constructor(
                     context.getString(R.string.camera_pill_otp_cd, model.otpCode)
             }
             CameraPillController.Phase.OTP_COPIED -> {
-                binding.cameraPillRing.isVisible = false
-                binding.cameraPillOtpRow.isVisible = true
-                binding.cameraPillOtpCode.text = model.otpCode
-                binding.cameraPillCopyIcon.isVisible = false
-                binding.cameraPillSentCheck.isVisible = true
-                binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_copied_cd)
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
+                binding.cameraPillOtpCopiedRow.isVisible = true
+                binding.cameraPillTouch.contentDescription =
+                    context.getString(R.string.camera_pill_copied_cd)
             }
             CameraPillController.Phase.SENDING -> {
-                binding.cameraPillRing.isVisible = true
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
+                binding.cameraPillStatusRow.isVisible = true
                 binding.cameraPillSendProgress.isVisible = true
-                binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_sending_cd)
+                binding.cameraPillStatusLabel.text =
+                    context.getString(R.string.camera_pill_sending_label)
+                binding.cameraPillTouch.contentDescription =
+                    context.getString(R.string.camera_pill_sending_cd)
             }
             CameraPillController.Phase.SENT -> {
-                binding.cameraPillRing.isVisible = false
-                binding.cameraPillBanner.isVisible = true
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
+                binding.cameraPillSurface.setBackgroundResource(R.drawable.camera_pill_capsule)
+                binding.cameraPillStatusRow.isVisible = true
                 binding.cameraPillSentCheck.isVisible = true
-                binding.cameraPillTouch.contentDescription = context.getString(R.string.camera_pill_sent_cd)
+                binding.cameraPillStatusLabel.text =
+                    context.getString(R.string.camera_pill_sent_label)
+                binding.cameraPillTouch.contentDescription =
+                    context.getString(R.string.camera_pill_sent_cd)
+            }
+            CameraPillController.Phase.SEND_FAILED -> {
+                binding.cameraPillTouch.isVisible = true
+                binding.cameraPillSurface.isVisible = true
+                binding.cameraPillSurface.setBackgroundResource(R.drawable.camera_pill_capsule_error)
+                binding.cameraPillStatusRow.isVisible = true
+                binding.cameraPillSendFailedIcon.isVisible = true
+                binding.cameraPillStatusLabel.text =
+                    context.getString(R.string.camera_pill_send_failed_label)
+                binding.cameraPillTouch.contentDescription =
+                    context.getString(R.string.camera_pill_send_failed_cd)
             }
             CameraPillController.Phase.EXPANDED_CARD -> {
-                binding.cameraPillRing.isVisible = false
-                binding.cameraPillBanner.isVisible = true
-                binding.cameraPillDot.isVisible = false
+                binding.cameraPillTouch.isVisible = true
                 binding.cameraPillCard.isVisible = true
                 binding.cameraPillPreview.text = model.preview
                 binding.cameraPillReply.text = model.replyLabel
             }
         }
-        latestPlacement?.let { positionPill(it) }
+        latestPlacement?.let { layoutPillForCurrentPhase(it, animate) }
     }
 
     private val Int.dp: Int
         get() = (this * resources.displayMetrics.density).roundToInt()
+
+    companion object {
+        private const val MORPH_MS = 300L
+        private const val SIDE_MARGIN_DP = 12
+    }
 }

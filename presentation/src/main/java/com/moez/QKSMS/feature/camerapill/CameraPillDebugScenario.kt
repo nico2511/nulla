@@ -26,7 +26,7 @@ enum class CameraPillDebugScenario {
         REST_RING -> CameraPillController.Phase.REST
         SENDING -> CameraPillController.Phase.SENDING
         SENT -> CameraPillController.Phase.SENT
-        SEND_FAILED -> CameraPillController.Phase.REST
+        SEND_FAILED -> CameraPillController.Phase.SEND_FAILED
         INCOMING_HOLD -> CameraPillController.Phase.INCOMING_HOLD
         INCOMING_EXPAND -> CameraPillController.Phase.INCOMING_EXPAND
         OTP_RECEIVED -> CameraPillController.Phase.OTP
@@ -38,14 +38,11 @@ enum class CameraPillDebugScenario {
     fun apply(bridge: CameraPillBridgeImpl) {
         when (this) {
             REST_RING -> bridge.forceRest()
-            SENDING -> bridge.forceDispatch(CameraPillEvent.SendStarted)
-            SENT -> {
-                bridge.forceDispatch(CameraPillEvent.SendStarted)
-                bridge.forceDispatch(CameraPillEvent.SendSucceeded)
-            }
+            SENDING -> bridge.forceSendingForDebug()
+            SENT -> bridge.forceSentForDebug()
             SEND_FAILED -> {
                 bridge.forceDispatch(CameraPillEvent.SendStarted)
-                bridge.forceRest()
+                bridge.forceDispatch(CameraPillEvent.SendFailed)
             }
             INCOMING_HOLD -> bridge.forceIncomingHold(
                 CameraPillDebugFixtures.MOCK_THREAD_ID,
@@ -59,29 +56,19 @@ enum class CameraPillDebugScenario {
                 CameraPillDebugFixtures.MOCK_FIRST_NAME,
                 CameraPillDebugFixtures.MOCK_PREVIEW,
             )
-            OTP_RECEIVED -> bridge.forceDispatch(
-                CameraPillEvent.IncomingOtp(
-                    threadId = CameraPillDebugFixtures.MOCK_THREAD_ID,
-                    code = CameraPillDebugFixtures.MOCK_OTP_CODE,
-                    fullText = CameraPillDebugFixtures.MOCK_OTP_FULL_TEXT,
-                ),
+            OTP_RECEIVED -> bridge.forceOtpForDebug(
+                CameraPillDebugFixtures.MOCK_THREAD_ID,
+                CameraPillDebugFixtures.MOCK_OTP_CODE,
+                CameraPillDebugFixtures.MOCK_OTP_FULL_TEXT,
             )
-            OTP_COPIED -> {
-                bridge.forceDispatch(
-                    CameraPillEvent.IncomingOtp(
-                        threadId = CameraPillDebugFixtures.MOCK_THREAD_ID,
-                        code = CameraPillDebugFixtures.MOCK_OTP_CODE,
-                        fullText = CameraPillDebugFixtures.MOCK_OTP_FULL_TEXT,
-                    ),
-                )
-                bridge.forceDispatch(CameraPillEvent.OtpCopied)
-            }
-            QUICK_REPLY_CARD -> bridge.forceDispatch(
-                CameraPillEvent.LongPress(
-                    threadId = CameraPillDebugFixtures.MOCK_THREAD_ID,
-                    preview = CameraPillDebugFixtures.MOCK_PREVIEW,
-                    replyLabel = CameraPillDebugFixtures.MOCK_REPLY_LABEL,
-                ),
+            OTP_COPIED -> bridge.forceOtpCopiedForDebug(
+                CameraPillDebugFixtures.MOCK_THREAD_ID,
+                CameraPillDebugFixtures.MOCK_OTP_CODE,
+            )
+            QUICK_REPLY_CARD -> bridge.forceExpandedCardForDebug(
+                CameraPillDebugFixtures.MOCK_THREAD_ID,
+                CameraPillDebugFixtures.MOCK_PREVIEW,
+                CameraPillDebugFixtures.MOCK_REPLY_LABEL,
             )
             HIDE -> {
                 bridge.forceDispatch(CameraPillEvent.Dismiss)

@@ -14,10 +14,11 @@ class CameraPillController(
 ) {
 
   companion object {
-        const val EXPAND_MS = 400L
+        const val EXPAND_MS = 300L
         const val INCOMING_HOLD_MS = 5_000L
         const val OTP_HOLD_MS = 8_000L
         const val SENT_HOLD_MS = 1_500L
+        const val SEND_FAILED_HOLD_MS = 1_800L
     }
 
     enum class Phase {
@@ -28,6 +29,7 @@ class CameraPillController(
         OTP_COPIED,
         SENDING,
         SENT,
+        SEND_FAILED,
         EXPANDED_CARD,
     }
 
@@ -70,7 +72,8 @@ class CameraPillController(
             else -> {
                 val canInterrupt =
                     event is CameraPillEvent.SendStarted && model.phase == Phase.REST ||
-                        event is CameraPillEvent.SendSucceeded && model.phase == Phase.SENDING
+                        event is CameraPillEvent.SendSucceeded && model.phase == Phase.SENDING ||
+                        event is CameraPillEvent.SendFailed && model.phase == Phase.SENDING
                 if (model.phase != Phase.REST && !canInterrupt) {
                     queue.addLast(event)
                     return
@@ -100,6 +103,7 @@ class CameraPillController(
             Phase.OTP,
             Phase.OTP_COPIED,
             Phase.SENT,
+            Phase.SEND_FAILED,
             -> if (current >= phaseEndsAt) {
                 settleRest()
                 drainQueue()
@@ -140,12 +144,63 @@ class CameraPillController(
     }
 
     /** Debug / démo : animation d’expansion en cours. */
+    fun showSendingForDebug() {
+        queue.clear()
+        model = UiModel(phase = Phase.SENDING, contentDescription = "")
+    }
+
+    fun showSentForDebug() {
+        queue.clear()
+        model = UiModel(phase = Phase.SENT, contentDescription = "")
+        phaseEndsAt = now() + SENT_HOLD_MS
+    }
+
+    fun showSendFailedForDebug() {
+        queue.clear()
+        model = UiModel(phase = Phase.SEND_FAILED, contentDescription = "")
+        phaseEndsAt = now() + SEND_FAILED_HOLD_MS
+    }
+
+    fun showOtpForDebug(threadId: Long, code: String, fullText: String) {
+        queue.clear()
+        model = UiModel(
+            phase = Phase.OTP,
+            threadId = threadId,
+            otpCode = code,
+            preview = fullText,
+            contentDescription = code,
+        )
+        phaseEndsAt = now() + OTP_HOLD_MS
+    }
+
+    fun showOtpCopiedForDebug(threadId: Long, code: String) {
+        queue.clear()
+        model = UiModel(
+            phase = Phase.OTP_COPIED,
+            threadId = threadId,
+            otpCode = code,
+            contentDescription = code,
+        )
+        phaseEndsAt = now() + 1_200L
+    }
+
+    fun showExpandedCardForDebug(threadId: Long, preview: String, replyLabel: String) {
+        queue.clear()
+        model = UiModel(
+            phase = Phase.EXPANDED_CARD,
+            threadId = threadId,
+            preview = preview,
+            replyLabel = replyLabel,
+            contentDescription = preview,
+        )
+    }
+
     fun showIncomingExpandForDebug(
         threadId: Long,
         initials: String,
         firstName: String,
         snippet: String,
-        expandProgress: Float = 0.35f,
+        expandProgress: Float = 1f,
     ) {
         queue.clear()
         val progress = expandProgress.coerceIn(0.05f, 0.95f)
@@ -194,6 +249,10 @@ class CameraPillController(
             CameraPillEvent.SendSucceeded -> {
                 model = model.copy(phase = Phase.SENT)
                 phaseEndsAt = now() + SENT_HOLD_MS
+            }
+            CameraPillEvent.SendFailed -> {
+                model = model.copy(phase = Phase.SEND_FAILED)
+                phaseEndsAt = now() + SEND_FAILED_HOLD_MS
             }
             is CameraPillEvent.LongPress -> {
                 model = model.copy(
