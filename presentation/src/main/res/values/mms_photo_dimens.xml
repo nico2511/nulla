@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mms_rams_photo_corner_radius">12dp</dimen>
+    <dimen name="mms_mosaic_cell_corner_radius">8dp</dimen>
+</resources>

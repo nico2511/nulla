@@ -1122,7 +1122,11 @@ class MessagesAdapter @Inject constructor(
             isOutgoing,
             outgoingPaper = !attachmentOnlyOutgoing,
         )
-        SessionMessageRowBinder.bindAuthorLabel(itemView, authorLabel, sessionChrome.showAuthorLabel)
+        SessionMessageRowBinder.bindAuthorLabel(
+            itemView,
+            authorLabel,
+            sessionChrome.showAuthorLabel && !attachmentOnlyOutgoing,
+        )
 
         val body = itemView.findViewById<TextView>(R.id.sessionRowBody)
         SessionMessageRowBinder.styleBody(body, isOutgoing)

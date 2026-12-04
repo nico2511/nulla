@@ -1,0 +1,6 @@
+scenario=single_incoming
+view_w=312px view_h=222px
+corner_pixel_rgb=0,0,0
+corner_pixel_hex=#000000
+corner_pixel_alpha=0
+placeholder_surfaceMuted=#E2E0D9

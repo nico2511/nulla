@@ -134,7 +134,13 @@ class SessionThreadScreenshotAdapter(
         } else {
             peerDisplayName
         }
-        SessionMessageRowBinder.bindAuthorLabel(itemView, authorLabel, row.chrome.showAuthorLabel)
+        val attachmentOnlyOutgoing =
+            isOutgoing && fake.text.isBlank() && fake.showImagePart && fake.imageCount > 0
+        SessionMessageRowBinder.bindAuthorLabel(
+            itemView,
+            authorLabel,
+            row.chrome.showAuthorLabel && !attachmentOnlyOutgoing,
+        )
         val body = itemView.findViewById<TextView>(R.id.sessionRowBody)
         SessionMessageRowBinder.styleBody(body, isOutgoing)
         if (fake.inlineCode != null) {

@@ -1,0 +1,6 @@
+scenario=mosaic_hero
+view_w=900px view_h=400px
+corner_pixel_rgb=30,120,200
+corner_pixel_hex=#1E78C8
+corner_pixel_alpha=255
+placeholder_surfaceMuted=#E2E0D9

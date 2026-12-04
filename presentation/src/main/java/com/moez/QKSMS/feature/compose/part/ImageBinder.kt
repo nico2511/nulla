@@ -73,6 +73,9 @@ class ImageBinder @Inject constructor(colors: Colors, private val context: Conte
             val binding = MmsImagePreviewRamsBinding.bind(holder.itemView)
             thumbnail = binding.thumbnail
             videoOverlay = binding.video
+            thumbnail.bubbleStyle = BubbleImageView.Style.ONLY
+            MmsRamsPhotoCorners.clipPhoto(thumbnail)
+            MmsRamsPhotoCorners.clipPhoto(holder.itemView)
         } else {
             val binding = MmsImagePreviewListItemBinding.bind(holder.itemView)
             thumbnail = binding.thumbnail

@@ -759,7 +759,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             messageAdapter.refreshSessionLayout()
         }
         renderState = state
-        galleryStripCoordinator.attach(state.messages?.second)
+        galleryStripCoordinator.attach(state.messages?.second, state.threadId)
         applyAttachmentGalleryStrip(state, state.messages?.second)
         rendezVousFromDetection = state.memoryCapsules.firstOrNull {
             it.kind == ConversationMemoryExtractor.Kind.RENDEZ_VOUS

@@ -101,10 +101,19 @@ object ConversationAttachmentGallery {
         }
     }
 
+    private fun isImageLikePart(part: MmsPart): Boolean {
+        val mime = part.type.lowercase()
+        if (mime.startsWith("image/")) return true
+        if (mime == "application/octet-stream" && IMAGE_EXT.containsMatchIn(part.getBestFilename())) {
+            return true
+        }
+        return mime.isBlank() && IMAGE_EXT.containsMatchIn(part.getBestFilename())
+    }
+
     private fun partToItem(message: Message, part: MmsPart): Item {
         val mime = part.type.lowercase()
         val kind = when {
-            mime.startsWith("image/") -> ThumbKind.IMAGE
+            isImageLikePart(part) -> ThumbKind.IMAGE
             mime.startsWith("video/") -> ThumbKind.VIDEO
             mime.startsWith("audio/") -> ThumbKind.AUDIO
             mime == "text/vcard" || mime == "text/x-vcard" -> ThumbKind.VCARD

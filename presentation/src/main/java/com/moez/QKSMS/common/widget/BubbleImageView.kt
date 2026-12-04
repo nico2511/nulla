@@ -23,6 +23,7 @@ import android.graphics.Canvas
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
+import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
 
 class BubbleImageView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null)
@@ -47,19 +48,21 @@ class BubbleImageView @JvmOverloads constructor(context: Context, attrs: Attribu
 
     private val path = Path()
     private val radiusSmall = 4.dpToPx(context).toFloat()
-    private val radiusLarge = 18.dpToPx(context).toFloat()
+    private val radiusLarge =
+        context.resources.getDimension(R.dimen.mms_rams_photo_corner_radius)
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         setPath()
     }
 
-    override fun onDraw(canvas: Canvas) {
+    override fun draw(canvas: Canvas) {
+        val save = canvas.save()
         if (!path.isEmpty) {
             canvas.clipPath(path)
         }
-
-        super.onDraw(canvas)
+        super.draw(canvas)
+        canvas.restoreToCount(save)
     }
 
     private fun setPath() {

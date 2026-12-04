@@ -8,6 +8,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.setVisible
+import dev.octoshrimpy.quik.feature.compose.part.MmsRamsPhotoCorners
 
 object SessionMosaicPreview {
 
@@ -25,15 +26,18 @@ object SessionMosaicPreview {
         val more = host.findViewById<TextView>(R.id.mosaicMoreLabel)
         val thumbs = listOf(t1, t2, t3, t4)
         hero.setImageResource(imageResIds.first())
+        MmsRamsPhotoCorners.clipMosaicCell(hero)
         thumbs.forEachIndexed { i, iv ->
             val resIndex = i + 1
             if (resIndex < imageResIds.size) {
                 iv.setVisible(true)
                 iv.setImageResource(imageResIds[resIndex])
+                MmsRamsPhotoCorners.clipMosaicCell(iv)
             } else {
                 iv.setVisible(false)
             }
         }
+        MmsRamsPhotoCorners.clipMosaicCell(t4)
         val extra = imageResIds.size - 5
         more.setVisible(extra > 0)
         if (extra > 0) more.text = "+$extra"

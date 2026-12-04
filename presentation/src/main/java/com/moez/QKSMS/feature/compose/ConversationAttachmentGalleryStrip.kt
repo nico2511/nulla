@@ -28,7 +28,9 @@ object ConversationAttachmentGalleryStrip {
         loading: Boolean,
         onGalleryItemClick: (ConversationAttachmentGallery.Item) -> Unit,
     ): BindResult {
-        if (loading) {
+        val tag = ConversationAttachmentGallery.GalleryIndexLog.TAG
+        if (loading && (results == null || !results.isValid || !results.isLoaded)) {
+            logStripUi(tag, threadId, strip, "loading_defer", show = false)
             ComposeMemoryStripChrome.applyStripGone(strip)
             return BindResult(show = false, messageCount = 0)
         }
@@ -53,8 +55,10 @@ object ConversationAttachmentGalleryStrip {
                 loaded = false,
                 threadId = threadId,
             )
+            val retained = strip.memoryCapsuleRow.childCount > 0 && strip.root.isVisible
+            logStripUi(tag, threadId, strip, "messages_not_loaded", show = retained)
             return BindResult(
-                show = strip.memoryCapsuleRow.childCount > 0 && strip.root.isVisible,
+                show = retained,
                 messageCount = results.size,
             )
         }
@@ -75,6 +79,7 @@ object ConversationAttachmentGalleryStrip {
         }
 
         val show = gallery.isNotEmpty() && strip.memoryCapsuleRow.childCount > 0
+        logStripUi(tag, threadId, strip, "bind_done items=${gallery.size} failed=$bindFailed", show = show)
         OnDeviceMemoryDiagnostics.logGalleryBind(
             threadId = threadId,
             itemCount = gallery.size,
@@ -85,6 +90,22 @@ object ConversationAttachmentGalleryStrip {
             galleryItems = gallery,
             show = show,
             messageCount = results.size,
+        )
+    }
+
+    private fun logStripUi(
+        tag: String,
+        threadId: Long,
+        strip: ConversationMemoryStripBinding,
+        step: String,
+        show: Boolean,
+    ) {
+        val root = strip.root
+        val parent = root.parent as? android.view.View
+        Timber.tag(tag).i(
+            "gallery_strip step=$step thread=$threadId show=$show " +
+                "stripVis=${root.visibility} h=${root.height} childCapsules=${strip.memoryCapsuleRow.childCount} " +
+                "parent=${parent?.javaClass?.simpleName} parentVis=${parent?.visibility}",
         )
     }
 

@@ -32,6 +32,7 @@ object OnDeviceMemoryDiagnostics {
 
     fun logGalleryBind(threadId: Long, itemCount: Int, show: Boolean, bindFailed: Boolean) {
         val line = "gallery_bind thread=$threadId items=$itemCount show=$show bindFailed=$bindFailed"
+        Timber.tag(dev.octoshrimpy.quik.model.ConversationAttachmentGallery.GalleryIndexLog.TAG).i(line)
         Timber.tag(TAG).i(line)
     }
 

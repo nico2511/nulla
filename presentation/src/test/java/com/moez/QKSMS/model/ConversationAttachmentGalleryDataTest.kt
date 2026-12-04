@@ -56,6 +56,21 @@ class ConversationAttachmentGalleryDataTest {
     }
 
     @Test
+    fun fromMessages_incomingOctetStreamJpg_countsAsImage() {
+        val incoming = mmsPhoto(
+            id = 805L,
+            partId = 8050L,
+            box = Telephony.Mms.MESSAGE_BOX_INBOX,
+            date = 6L,
+            mime = "application/octet-stream",
+            name = "bnb-dinan-salon.jpg",
+        )
+        val items = ConversationAttachmentGallery.fromMessages(listOf(incoming))
+        assertEquals(1, items.size)
+        assertEquals(ConversationAttachmentGallery.ThumbKind.IMAGE, items[0].kind)
+    }
+
+    @Test
     fun fromMessages_outgoingEmptyTypeWithJpgName_countsAsImage() {
         val outgoing = mmsPhoto(
             id = 803L,
