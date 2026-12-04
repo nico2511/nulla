@@ -28,8 +28,8 @@ android {
         applicationId 'app.nulla.sms'
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 78
-        versionName '0.2.82'
+        versionCode 79
+        versionName '0.2.83'
         setProperty("archivesBaseName", "Nulla-v${versionName}")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -245,7 +245,6 @@ dependencies {
     testImplementation "junit:junit:$junit_version"
     testImplementation "org.mockito:mockito-core:$mockito_version"
     testImplementation "org.robolectric:robolectric:4.14.1"
-
     // moshi
     implementation "com.squareup.moshi:moshi:$moshi_version"
     debugImplementation "com.squareup.moshi:moshi-kotlin:$moshi_version"

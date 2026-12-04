@@ -167,9 +167,12 @@ class NullaDockView @JvmOverloads constructor(
         }
         label.isVisible = true
         label.text = count.toString()
-        val activeColor = context.getColorCompat(R.color.surfaceLight)
-        val idleColor = context.getColorCompat(R.color.nulla_dock_badge_idle)
-        label.setTextColor(if (onActiveSegment) activeColor else idleColor)
+        label.setBackgroundResource(R.drawable.nulla_dock_badge_pill)
+        val density = context.resources.displayMetrics.density
+        val padH = (4 * density).toInt().coerceAtLeast(4)
+        val padV = (2 * density).toInt().coerceAtLeast(2)
+        label.setPadding(padH, padV, padH, padV)
+        label.setTextColor(context.getColorCompat(R.color.surfaceLight))
     }
 
     private fun renderActiveMode() {

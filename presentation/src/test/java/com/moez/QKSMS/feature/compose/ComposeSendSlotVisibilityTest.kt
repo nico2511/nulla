@@ -28,16 +28,11 @@ class ComposeSendSlotVisibilityTest {
     }
 
     @Test
-    fun ramsDock_onlySendVisible_micGone() {
+    fun composeLayout_ramsDock_micLegacyGoneInXml() {
         val activity = Robolectric.buildActivity(AppCompatActivity::class.java).setup().get()
         activity.setTheme(R.style.AppTheme)
         val root = activity.layoutInflater.inflate(R.layout.compose_activity, null, false) as ConstraintLayout
-        val send = root.findViewById<View>(R.id.send)
         val mic = root.findViewById<ImageView>(R.id.recordAudioMsg)
-        send.visibility = View.VISIBLE
-        mic.visibility = View.GONE
-        mic.setImageDrawable(null)
-        assertEquals(View.VISIBLE, send.visibility)
         assertEquals(View.GONE, mic.visibility)
     }
 }

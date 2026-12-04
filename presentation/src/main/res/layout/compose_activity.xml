@@ -929,6 +929,7 @@
         android:contentDescription="@string/compose_record_audio_msg_cd"
         android:padding="8dp"
         android:src="@drawable/ic_speech_to_text_black"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="@id/message"
         app:layout_constraintEnd_toEndOf="parent"
         app:tint="?android:textColorSecondary" />

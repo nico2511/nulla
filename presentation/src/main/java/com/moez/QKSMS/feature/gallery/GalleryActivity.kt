@@ -24,10 +24,7 @@ import android.view.Menu
 import android.view.MenuItem
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProviders
 import androidx.recyclerview.widget.RecyclerView
@@ -66,7 +63,7 @@ class GalleryActivity : QkActivity(), GalleryView {
         binding = GalleryActivityBinding.inflate(layoutInflater)
         setContentView(binding.root)
         EdgeToEdge.applyToolbarInsets(this)
-        applyFullScreenMediaInsets()
+        GalleryViewerInsets.applyMediaPadding(binding)
         showBackButton(true)
         viewModel.bindView(this)
 
@@ -88,18 +85,6 @@ class GalleryActivity : QkActivity(), GalleryView {
                         }
             }
         })
-    }
-
-    private fun applyFullScreenMediaInsets() {
-        val toolbarHeight = binding.toolbar.layoutParams.height
-            .takeIf { it > 0 }
-            ?: (56 * resources.displayMetrics.density).toInt()
-        ViewCompat.setOnApplyWindowInsetsListener(binding.pager) { view, insets ->
-            val topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top
-            view.updatePadding(top = topInset + toolbarHeight)
-            insets
-        }
-        ViewCompat.requestApplyInsets(binding.pager)
     }
 
     fun onPageSelected(position: Int) {
