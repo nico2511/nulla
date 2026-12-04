@@ -11,39 +11,72 @@ import androidx.recyclerview.widget.RecyclerView
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
 import dev.octoshrimpy.quik.databinding.ConversationMemoryStripBinding
+import dev.octoshrimpy.quik.model.ConversationAttachmentGallery
+import timber.log.Timber
 
 object ComposeMemoryStripChrome {
+
+    private const val VISIBILITY_LOG_TAG = ConversationAttachmentGallery.GalleryIndexLog.TAG
 
     /** Désactivé uniquement dans les captures « avant » Robolectric. */
     @JvmField
     var threadTopStackFixEnabled: Boolean = true
 
-    fun applyStripGone(strip: ConversationMemoryStripBinding) {
-        strip.memoryCapsuleRow.removeAllViews()
-        strip.memoryRule.visibility = View.GONE
-        strip.memoryLabel.visibility = View.GONE
-        strip.root.apply {
-            visibility = View.GONE
-            minimumHeight = 0
-            setPadding(0, 0, 0, 0)
-            layoutParams = layoutParams?.apply {
-                height = 0
-                if (this is androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
-                    topMargin = 0
-                    bottomMargin = 0
+    /**
+     * Seul point d’entrée pour la visibilité du bandeau PJ (galerie) dans le fil.
+     */
+    fun setAttachmentGalleryStripShown(strip: ConversationMemoryStripBinding, shown: Boolean, step: String) {
+        if (shown) {
+            strip.memoryLabel.visibility = View.VISIBLE
+            strip.root.apply {
+                visibility = View.VISIBLE
+                minimumHeight = 0
+                layoutParams = layoutParams?.apply {
+                    height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    if (this is androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                        topMargin = 0
+                        bottomMargin = 0
+                    }
+                }
+            }
+        } else {
+            strip.memoryCapsuleRow.removeAllViews()
+            strip.memoryRule.visibility = View.GONE
+            strip.memoryLabel.visibility = View.GONE
+            strip.root.apply {
+                visibility = View.GONE
+                minimumHeight = 0
+                setPadding(0, 0, 0, 0)
+                layoutParams = layoutParams?.apply {
+                    height = 0
+                    if (this is androidx.constraintlayout.widget.ConstraintLayout.LayoutParams) {
+                        topMargin = 0
+                        bottomMargin = 0
+                    }
                 }
             }
         }
+        logStripVisibility(strip, shown, step)
     }
 
+    @Deprecated("Use setAttachmentGalleryStripShown", ReplaceWith("setAttachmentGalleryStripShown(strip, false, step)"))
+    fun applyStripGone(strip: ConversationMemoryStripBinding) {
+        setAttachmentGalleryStripShown(strip, shown = false, step = "applyStripGone_legacy")
+    }
+
+    @Deprecated("Use setAttachmentGalleryStripShown", ReplaceWith("setAttachmentGalleryStripShown(strip, true, step)"))
     fun applyStripVisible(strip: ConversationMemoryStripBinding) {
-        strip.memoryLabel.visibility = View.VISIBLE
-        strip.root.apply {
-            visibility = View.VISIBLE
-            layoutParams = layoutParams?.apply {
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
-            }
-        }
+        setAttachmentGalleryStripShown(strip, shown = true, step = "applyStripVisible_legacy")
+    }
+
+    private fun logStripVisibility(strip: ConversationMemoryStripBinding, shown: Boolean, step: String) {
+        val root = strip.root
+        val parent = root.parent as? View
+        Timber.tag(VISIBILITY_LOG_TAG).i(
+            "gallery_visibility step=$step shown=$shown stripVis=${root.visibility} h=${root.height} " +
+                "capsules=${strip.memoryCapsuleRow.childCount} " +
+                "parent=${parent?.javaClass?.simpleName} parentVis=${parent?.visibility}",
+        )
     }
 
     fun reconnectMessageListAboveDock(content: ConstraintLayout) {
@@ -63,7 +96,6 @@ object ComposeMemoryStripChrome {
         showMemoryStrip: Boolean,
         showSendAsGroupBar: Boolean,
     ) {
-        syncMemoryStripVisibility(content, showMemoryStrip)
         val anchor = when {
             showSendAsGroupBar -> R.id.sendAsGroupBackground
             showMemoryStrip -> R.id.conversationMemory
@@ -99,6 +131,7 @@ object ComposeMemoryStripChrome {
             baseBottom,
         )
         val memoryStrip = content.findViewById<View>(R.id.conversationMemory)
+            ?: content.findViewById(R.id.conversationMemoryHost)
         if (showMemoryStrip && memoryStrip != null) {
             memoryStrip.setBackgroundColor(
                 memoryStrip.context.resolveThemeColor(R.attr.nullaComposePaper),
@@ -108,21 +141,6 @@ object ComposeMemoryStripChrome {
             content.bringChildToFront(memoryStrip)
         }
         content.findViewById<View>(R.id.toolbar)?.let { content.bringChildToFront(it) }
-    }
-
-    fun syncMemoryStripVisibility(content: View, showMemoryStrip: Boolean) {
-        val visibility = if (showMemoryStrip) View.VISIBLE else View.GONE
-        content.findViewById<View>(R.id.conversationMemory)?.apply {
-            this.visibility = visibility
-            if (!showMemoryStrip) {
-                minimumHeight = 0
-                setPadding(0, 0, 0, 0)
-                layoutParams = layoutParams?.apply {
-                    height = 0
-                }
-            }
-        }
-        content.findViewById<View>(R.id.conversationMemoryHost)?.visibility = visibility
     }
 
     /**

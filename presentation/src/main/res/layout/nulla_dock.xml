@@ -11,26 +11,35 @@
         android:layout_marginEnd="3dp"
         android:contentDescription="@string/nulla_dock_personnes_cd">
 
-        <ImageView
-            android:id="@+id/dockPersonnesIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:src="@drawable/nulla_ic_people" />
-
-        <dev.octoshrimpy.quik.common.widget.QkTextView
-            android:id="@+id/dockPersonnesBadge"
-            style="@style/NullaDockBadge"
+        <FrameLayout
+            android:id="@+id/dockPersonnesIconWrap"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="7dp"
-            android:importantForAccessibility="no"
-            android:visibility="gone"
-            tools:text="2"
-            tools:visibility="visible" />
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <ImageView
+                android:id="@+id/dockPersonnesIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/nulla_ic_people" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/dockPersonnesBadge"
+                style="@style/NullaDockBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-5dp"
+                android:layout_marginEnd="-6dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                tools:text="2"
+                tools:visibility="visible" />
+        </FrameLayout>
     </FrameLayout>
 
     <FrameLayout
@@ -41,26 +50,35 @@
         android:layout_marginEnd="4dp"
         android:contentDescription="@string/nulla_dock_services_cd">
 
-        <ImageView
-            android:id="@+id/dockServicesIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_gravity="center"
-            android:importantForAccessibility="no"
-            android:src="@drawable/nulla_ic_services" />
-
-        <dev.octoshrimpy.quik.common.widget.QkTextView
-            android:id="@+id/dockServicesBadge"
-            style="@style/NullaDockBadge"
+        <FrameLayout
+            android:id="@+id/dockServicesIconWrap"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|end"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="7dp"
-            android:importantForAccessibility="no"
-            android:visibility="gone"
-            tools:text="11"
-            tools:visibility="visible" />
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <ImageView
+                android:id="@+id/dockServicesIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/nulla_ic_services" />
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:id="@+id/dockServicesBadge"
+                style="@style/NullaDockBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-5dp"
+                android:layout_marginEnd="-6dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone"
+                tools:text="11"
+                tools:visibility="visible" />
+        </FrameLayout>
     </FrameLayout>
 
     <FrameLayout

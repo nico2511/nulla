@@ -85,6 +85,13 @@ class ConversationGalleryStripCoordinator {
         threadId = 0L
     }
 
+    fun threadPartsSnapshot(): List<MmsPart> {
+        val parts = attachedParts ?: return emptyList()
+        if (!parts.isValid) return emptyList()
+        if (!parts.isLoaded) return emptyList()
+        return parts.toList().filter { it.isValid }
+    }
+
     private fun logStep(step: String, results: RealmResults<Message>, partRowCount: Int? = null) {
         Timber.tag(ConversationAttachmentGallery.GalleryIndexLog.TAG).i(
             buildString {

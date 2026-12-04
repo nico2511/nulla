@@ -28,14 +28,13 @@ class ConversationAttachmentGalleryBinder @Inject constructor(
         onItemClick: (ConversationAttachmentGallery.Item) -> Unit,
     ) {
         if (items.isEmpty()) {
-            ComposeMemoryStripChrome.applyStripGone(strip)
             return
         }
-        ComposeMemoryStripChrome.applyStripVisible(strip)
+        val cellContext = strip.root.context
         strip.memoryLabel.setText(R.string.compose_gallery_label)
         strip.memoryRule.setVisible(true)
         strip.memoryCapsuleRow.removeAllViews()
-        val inflater = LayoutInflater.from(context)
+        val inflater = LayoutInflater.from(cellContext)
         val partUriResolver = MmsPartProvider()
         var added = 0
         for (item in items) {
@@ -52,13 +51,13 @@ class ConversationAttachmentGalleryBinder @Inject constructor(
                     icon.isVisible = item.kind == ConversationAttachmentGallery.ThumbKind.VIDEO
                     val loadUri = item.partId?.takeIf { it > 0L }?.let { partId ->
                         partUriResolver.getUriForMmsPartId(
-                            context,
+                            cellContext,
                             partId,
                             item.partName ?: "maquette.jpg",
                         )
                     } ?: item.thumbUri?.let(Uri::parse)
                     if (loadUri != null) {
-                        GlideApp.with(context).load(loadUri).centerCrop().into(thumb)
+                        GlideApp.with(cellContext).load(loadUri).centerCrop().into(thumb)
                     }
                 }
                 else -> {
@@ -71,9 +70,6 @@ class ConversationAttachmentGalleryBinder @Inject constructor(
             cell.setOnClickListener { onItemClick(item) }
             strip.memoryCapsuleRow.addView(cell)
             added++
-        }
-        if (added == 0) {
-            ComposeMemoryStripChrome.applyStripGone(strip)
         }
     }
 }

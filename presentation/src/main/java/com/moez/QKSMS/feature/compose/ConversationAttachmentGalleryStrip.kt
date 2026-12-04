@@ -27,15 +27,16 @@ object ConversationAttachmentGalleryStrip {
         results: RealmResults<Message>?,
         loading: Boolean,
         onGalleryItemClick: (ConversationAttachmentGallery.Item) -> Unit,
+        supplementalThreadParts: List<dev.octoshrimpy.quik.model.MmsPart> = emptyList(),
     ): BindResult {
         val tag = ConversationAttachmentGallery.GalleryIndexLog.TAG
         if (loading && (results == null || !results.isValid || !results.isLoaded)) {
-            logStripUi(tag, threadId, strip, "loading_defer", show = false)
-            ComposeMemoryStripChrome.applyStripGone(strip)
-            return BindResult(show = false, messageCount = 0)
+            val retained = strip.memoryCapsuleRow.childCount > 0 && strip.root.isVisible
+            logStripUi(tag, threadId, strip, "loading_defer retained=$retained", show = retained)
+            return BindResult(show = retained, messageCount = results?.size ?: 0)
         }
         if (results == null || !results.isValid) {
-            ComposeMemoryStripChrome.applyStripGone(strip)
+            ComposeMemoryStripChrome.setAttachmentGalleryStripShown(strip, shown = false, step = "bind_invalid_results")
             ConversationAttachmentGallery.GalleryIndexLog.line(
                 messageCount = 0,
                 mmsCount = 0,
@@ -63,7 +64,11 @@ object ConversationAttachmentGalleryStrip {
             )
         }
 
-        val gallery = ConversationAttachmentGallery.fromThreadRealmResults(results, threadId)
+        val gallery = ConversationAttachmentGallery.fromThreadRealmResults(
+            results,
+            threadId,
+            supplementalThreadParts = supplementalThreadParts,
+        )
         var bindFailed = false
         runCatching {
             galleryBinder.bind(strip, gallery, onGalleryItemClick)
@@ -79,6 +84,11 @@ object ConversationAttachmentGalleryStrip {
         }
 
         val show = gallery.isNotEmpty() && strip.memoryCapsuleRow.childCount > 0
+        ComposeMemoryStripChrome.setAttachmentGalleryStripShown(
+            strip,
+            shown = show,
+            step = "bind_finalize items=${gallery.size} failed=$bindFailed",
+        )
         logStripUi(tag, threadId, strip, "bind_done items=${gallery.size} failed=$bindFailed", show = show)
         OnDeviceMemoryDiagnostics.logGalleryBind(
             threadId = threadId,

@@ -44,7 +44,11 @@ object ConversationAttachmentGallery {
     /**
      * Indexe depuis la même collection Realm que le fil (ordre croissant [date] du dépôt).
      */
-    fun fromThreadRealmResults(results: RealmResults<Message>, threadId: Long = 0L): List<Item> {
+    fun fromThreadRealmResults(
+        results: RealmResults<Message>,
+        threadId: Long = 0L,
+        supplementalThreadParts: Iterable<MmsPart> = emptyList(),
+    ): List<Item> {
         if (!results.isValid) return emptyList()
         val mmsMessages = ArrayList<Message>(results.size)
         for (i in 0 until results.size) {
@@ -52,7 +56,35 @@ object ConversationAttachmentGallery {
             if (!message.isValid || !message.isMms()) continue
             mmsMessages.add(message)
         }
-        return fromMessages(mmsMessages.sortedByDescending { it.date }, threadId = threadId)
+        val fromMessages = fromMessages(mmsMessages.sortedByDescending { it.date }, threadId = threadId)
+        if (fromMessages.isNotEmpty()) return fromMessages
+        return fromSupplementalParts(mmsMessages, supplementalThreadParts, threadId)
+    }
+
+    /** Quand [Message.parts] n’est pas encore hydraté mais les lignes [MmsPart] du fil existent. */
+    private fun fromSupplementalParts(
+        mmsMessages: List<Message>,
+        supplementalThreadParts: Iterable<MmsPart>,
+        threadId: Long,
+    ): List<Item> {
+        val byId = mmsMessages.associateBy { it.id }
+        val out = mutableListOf<Item>()
+        var attachable = 0
+        for (part in supplementalThreadParts) {
+            if (!part.isValid || !isAttachablePart(part)) continue
+            attachable++
+            val message = byId[part.messageId] ?: continue
+            if (!message.isValid) continue
+            out += partToItem(message, part)
+        }
+        GalleryIndexLog.line(
+            messageCount = mmsMessages.size,
+            mmsCount = mmsMessages.size,
+            attachablePartCount = attachable,
+            itemCount = out.size,
+            threadId = threadId.takeIf { it > 0 },
+        )
+        return out.sortedByDescending { it.dateMillis }.distinctBy { it.messageId to (it.partId ?: 0L) }
     }
 
     fun fromMessages(messagesNewestFirst: List<Message>, threadId: Long = 0L): List<Item> {

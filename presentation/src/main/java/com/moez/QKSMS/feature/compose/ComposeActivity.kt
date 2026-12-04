@@ -1260,20 +1260,18 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         state: ComposeState,
         results: io.realm.RealmResults<dev.octoshrimpy.quik.model.Message>?,
     ) {
-        val stripBind = ConversationAttachmentGalleryStrip.bindFromResults(
+        ComposeAttachmentGalleryStripApplier.apply(
+            content = binding.contentView,
             strip = binding.conversationMemory,
             galleryBinder = attachmentGalleryBinder,
-            threadId = state.threadId,
+            coordinator = galleryStripCoordinator,
+            state = state,
             results = results,
-            loading = state.loading,
-        ) { item ->
-            scrollToMessage(item.messageId)
-            item.partId?.let(messagePartClickIntent::onNext)
-        }
-        ComposeMemoryStripChrome.applyMessageListTop(
-            content = binding.contentView,
-            showMemoryStrip = stripBind.show,
-            showSendAsGroupBar = binding.sendAsGroup.isVisible,
+            onGalleryItemClick = { item ->
+                scrollToMessage(item.messageId)
+                item.partId?.let(messagePartClickIntent::onNext)
+            },
+            sendAsGroupBarVisible = binding.sendAsGroup.isVisible,
         )
     }
 

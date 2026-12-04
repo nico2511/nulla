@@ -69,6 +69,40 @@ class ConversationAttachmentGalleryStripIntegrationTest {
     }
 
     @Test
+    fun supplementalThreadParts_showStripWhenMessagePartsEmpty() {
+        val threadId = 82_600L
+        val message = Message().apply {
+            id = 82_601L
+            this.threadId = threadId
+            type = Message.TYPE_MMS
+            boxId = Telephony.Mms.MESSAGE_BOX_INBOX
+            date = 1_700_000_300_000L
+        }
+        val detachedPart = MmsPart().apply {
+            id = 82_701L
+            messageId = 82_601L
+            type = "image/jpeg"
+            name = "bnb-dinan-salon.jpg"
+        }
+        val results = mockRealmResults(listOf(message))
+        val layoutRoot = activity.layoutInflater.inflate(R.layout.compose_activity, null, false) as ConstraintLayout
+        val strip = ConversationMemoryStripBinding.bind(layoutRoot.findViewById(R.id.conversationMemory))
+        val binder = ConversationAttachmentGalleryBinder(activity)
+        val bind = ConversationAttachmentGalleryStrip.bindFromResults(
+            strip = strip,
+            galleryBinder = binder,
+            threadId = threadId,
+            results = results,
+            loading = false,
+            onGalleryItemClick = {},
+            supplementalThreadParts = listOf(detachedPart),
+        )
+        assertEquals(1, bind.galleryItems.size)
+        assertTrue(bind.show)
+        assertEquals(View.VISIBLE, strip.root.visibility)
+    }
+
+    @Test
     fun galleryUsesSamePartFilterAsPartsAdapter_outgoingSent() {
         val message = outgoingMmsPhoto()
         val galleryCount = dev.octoshrimpy.quik.model.ConversationAttachmentGallery

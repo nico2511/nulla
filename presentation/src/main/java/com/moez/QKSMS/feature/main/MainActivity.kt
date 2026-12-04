@@ -442,8 +442,6 @@ class MainActivity : QkThemedActivity(), MainView {
         if (show) {
             binding.toolbar.setNavigationIcon(R.drawable.ic_close_black_24dp)
             binding.toolbar.navigationIcon?.setTint(resolveThemeColor(android.R.attr.textColorPrimary))
-        } else {
-            binding.toolbar.navigationIcon = null
         }
         toggle.syncState()
         toggle.onDrawerSlide(binding.drawer.root, if (show) 1f else 0f)
