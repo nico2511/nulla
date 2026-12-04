@@ -11,6 +11,7 @@ import android.view.View
 import android.view.WindowManager
 import androidx.core.view.WindowInsetsCompat
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacement
+import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
 import dev.octoshrimpy.quik.camerapill.CutoutRect
 
 object DisplayCutoutSource {
@@ -24,6 +25,7 @@ object DisplayCutoutSource {
         val overlayInsetsRects: List<CutoutRect>,
         val displayApiRects: List<CutoutRect>,
         val cutoutPathBounds: RectF?,
+        val cutoutPathBoundsDomain: CutoutPathBounds?,
         val statusBarInsetTop: Int,
     )
 
@@ -69,18 +71,27 @@ object DisplayCutoutSource {
             rootWindowRects = rootRects,
             overlayInsetsRects = overlayRects,
             displayApiRects = displayRects,
-            cutoutPathBounds = cutoutPathBounds(rootInsets),
+            cutoutPathBounds = cutoutPathBoundsRect(rootInsets)
+                ?: cutoutPathBoundsRect(overlayInsets),
+            cutoutPathBoundsDomain = cutoutPathBounds(rootInsets)
+                ?: cutoutPathBounds(overlayInsets),
             statusBarInsetTop = statusTop,
         )
     }
 
-    private fun cutoutPathBounds(insets: WindowInsetsCompat?): RectF? {
+    fun cutoutPathBounds(insets: WindowInsetsCompat?): CutoutPathBounds? {
+        val rect = cutoutPathBoundsRect(insets) ?: return null
+        return CutoutPathBounds(rect.left, rect.top, rect.right, rect.bottom)
+    }
+
+    private fun cutoutPathBoundsRect(insets: WindowInsetsCompat?): RectF? {
         if (insets == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
         val platform = insets.toWindowInsets() ?: return null
         val cutout = platform.displayCutout ?: return null
         val path = cutout.cutoutPath ?: return null
         val bounds = RectF()
         path.computeBounds(bounds, true)
+        if (bounds.width() <= 0f || bounds.height() <= 0f) return null
         return bounds
     }
 

@@ -4,6 +4,8 @@
 package dev.octoshrimpy.quik.camerapill
 
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Géométrie de la pastille caméra (sans dépendance View).
@@ -21,43 +23,77 @@ data class CutoutRect(
     val centerY: Float get() = (top + bottom) / 2f
 }
 
+/** Bounds du [android.view.DisplayCutout.getCutoutPath] (API 31+), repère fenêtre. */
+data class CutoutPathBounds(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val width: Float get() = right - left
+    val height: Float get() = bottom - top
+    val centerX: Float get() = (left + right) / 2f
+    val centerY: Float get() = (top + bottom) / 2f
+    val diameterPx: Float get() = max(width, height)
+
+    fun isValid(): Boolean = width > 0f && height > 0f
+}
+
 data class CameraCutoutPlacement(
     /** Centre pastille dans le repère de l'overlay (px). */
     val centerXInOverlay: Float,
     val centerYInOverlay: Float,
-    /** Diamètre de l'anneau repos = max(largeur, hauteur) du rect + marge. */
+    /** Diamètre visuel de l'anneau repos (px). */
     val ringDiameterPx: Int,
     val cutout: CutoutRect?,
     val contentPaddingHorizontal: Int = 0,
     /** Faux si pas de trou rond unique en haut (encoche, plusieurs rects, absent). */
     val showRing: Boolean = cutout != null,
-    /** Origine des rects cutout (diagnostic). */
+    /** Origine géométrique du trou (diagnostic). */
     val cutoutSource: String = "",
+    /** Centre trou en coordonnées fenêtre / écran. */
+    val holeCenterWindowX: Float = 0f,
+    val holeCenterWindowY: Float = 0f,
 )
 
 object CameraCutoutPlacementCalculator {
 
     const val PILL_MIN_TOUCH_PX_FALLBACK = 48
 
-    /** Marge fixe autour du trou (px), en plus du plus grand côté du bounding rect. */
+    /** Marge legacy (tests) : total px autour du plus grand côté du rect. */
     const val RING_MARGIN_PX = 8
 
     /**
      * @param overlayOriginScreenX [View.getLocationOnScreen] X de l'overlay
      * @param overlayOriginScreenY [View.getLocationOnScreen] Y de l'overlay
+     * @param ringMarginPerSidePx marge visuelle typique (ex. 6dp en px)
+     * @param ringMarginMinPerSidePx plancher (ex. 4dp en px)
      */
     fun compute(
         cutoutRects: List<CutoutRect>,
         overlayOriginScreenX: Int,
         overlayOriginScreenY: Int,
         overlayWidthPx: Int,
+        cutoutPathBounds: CutoutPathBounds? = null,
+        statusBarInsetTop: Int = 0,
         ringMarginPx: Int = RING_MARGIN_PX,
+        ringMarginPerSidePx: Int = ringMarginPx / 2,
+        ringMarginMinPerSidePx: Int = ringMarginPx / 2,
         minTouchPx: Int = PILL_MIN_TOUCH_PX_FALLBACK,
         cutoutSource: String = "",
     ): CameraCutoutPlacement {
-        val cutout = selectPunchHoleCameraCutout(cutoutRects, overlayWidthPx)
+        val hole = resolveHoleGeometry(
+            cutoutRects = cutoutRects,
+            cutoutPathBounds = cutoutPathBounds,
+            screenWidthPx = overlayWidthPx,
+            statusBarInsetTop = statusBarInsetTop,
+            ringMarginPerSidePx = ringMarginPerSidePx,
+            ringMarginMinPerSidePx = ringMarginMinPerSidePx,
+            minTouchPx = minTouchPx,
+            baseSource = cutoutSource,
+        )
 
-        if (cutout == null) {
+        if (hole == null) {
             return CameraCutoutPlacement(
                 centerXInOverlay = 0f,
                 centerYInOverlay = 0f,
@@ -69,16 +105,91 @@ object CameraCutoutPlacementCalculator {
             )
         }
 
-        val ringDiameter = (max(cutout.width, cutout.height) + ringMarginPx).coerceAtLeast(minTouchPx)
         return CameraCutoutPlacement(
-            centerXInOverlay = cutout.centerX - overlayOriginScreenX,
-            centerYInOverlay = cutout.centerY - overlayOriginScreenY,
-            ringDiameterPx = ringDiameter,
-            cutout = cutout,
+            centerXInOverlay = hole.centerX - overlayOriginScreenX,
+            centerYInOverlay = hole.centerY - overlayOriginScreenY,
+            ringDiameterPx = hole.ringDiameterPx,
+            cutout = hole.referenceRect,
             contentPaddingHorizontal = 0,
             showRing = true,
-            cutoutSource = cutoutSource,
+            cutoutSource = hole.source,
+            holeCenterWindowX = hole.centerX,
+            holeCenterWindowY = hole.centerY,
         )
+    }
+
+    private data class HoleGeometry(
+        val centerX: Float,
+        val centerY: Float,
+        val ringDiameterPx: Int,
+        val referenceRect: CutoutRect?,
+        val source: String,
+    )
+
+    private fun resolveHoleGeometry(
+        cutoutRects: List<CutoutRect>,
+        cutoutPathBounds: CutoutPathBounds?,
+        screenWidthPx: Int,
+        statusBarInsetTop: Int,
+        ringMarginPerSidePx: Int,
+        ringMarginMinPerSidePx: Int,
+        minTouchPx: Int,
+        baseSource: String,
+    ): HoleGeometry? {
+        if (cutoutPathBounds != null && cutoutPathBounds.isValid()) {
+            val d = ringDiameterFromHole(
+                cutoutPathBounds.diameterPx,
+                ringMarginPerSidePx,
+                ringMarginMinPerSidePx,
+                minTouchPx,
+            )
+            val ref = CutoutRect(
+                cutoutPathBounds.left.roundToInt(),
+                cutoutPathBounds.top.roundToInt(),
+                cutoutPathBounds.right.roundToInt(),
+                cutoutPathBounds.bottom.roundToInt(),
+            )
+            return HoleGeometry(
+                centerX = cutoutPathBounds.centerX,
+                centerY = cutoutPathBounds.centerY,
+                ringDiameterPx = d,
+                referenceRect = ref,
+                source = if (baseSource.isBlank()) "cutoutPath" else "$baseSource+cutoutPath",
+            )
+        }
+
+        val cutout = selectPunchHoleCameraCutout(cutoutRects, screenWidthPx, statusBarInsetTop)
+            ?: return null
+
+        val holeDiameter = min(cutout.width, cutout.height).toFloat()
+        val d = ringDiameterFromHole(
+            holeDiameter,
+            ringMarginPerSidePx,
+            ringMarginMinPerSidePx,
+            minTouchPx,
+        )
+        return HoleGeometry(
+            centerX = cutout.centerX,
+            centerY = cutout.centerY,
+            ringDiameterPx = d,
+            referenceRect = cutout,
+            source = baseSource,
+        )
+    }
+
+    fun ringDiameterFromHole(
+        holeDiameterPx: Float,
+        marginPerSidePx: Int,
+        minMarginPerSidePx: Int,
+        minTouchPx: Int,
+    ): Int {
+        val extra = max(2 * marginPerSidePx, 2 * minMarginPerSidePx)
+        return (holeDiameterPx + extra).roundToInt().coerceAtLeast(minTouchPx)
+    }
+
+    fun isCoarseStatusBarBand(rect: CutoutRect, statusBarInsetTop: Int): Boolean {
+        if (statusBarInsetTop <= 0) return false
+        return rect.height >= statusBarInsetTop && rect.width < rect.height
     }
 
     /**
@@ -87,9 +198,12 @@ object CameraCutoutPlacementCalculator {
     fun selectPunchHoleCameraCutout(
         rects: List<CutoutRect>,
         screenWidthPx: Int,
+        statusBarInsetTop: Int = 0,
     ): CutoutRect? {
         if (screenWidthPx <= 0) return null
-        val valid = rects.filter { it.width > 0 && it.height > 0 }
+        val valid = rects
+            .filter { it.width > 0 && it.height > 0 }
+            .filterNot { isCoarseStatusBarBand(it, statusBarInsetTop) }
         if (valid.size != 1) return null
 
         val r = valid.single()
@@ -109,10 +223,10 @@ object CameraCutoutPlacementCalculator {
         overlayOriginScreenX: Int,
         overlayOriginScreenY: Int,
     ): Boolean {
-        if (!placement.showRing || placement.cutout == null) return false
+        if (!placement.showRing) return false
         val cx = placement.centerXInOverlay + overlayOriginScreenX
         val cy = placement.centerYInOverlay + overlayOriginScreenY
-        return kotlin.math.abs(cx - placement.cutout.centerX) <= 1f &&
-            kotlin.math.abs(cy - placement.cutout.centerY) <= 1f
+        return kotlin.math.abs(cx - placement.holeCenterWindowX) <= 1f &&
+            kotlin.math.abs(cy - placement.holeCenterWindowY) <= 1f
     }
 }

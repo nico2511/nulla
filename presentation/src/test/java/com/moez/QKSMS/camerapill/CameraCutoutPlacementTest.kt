@@ -17,7 +17,14 @@ class CameraCutoutPlacementTest {
   @Test
     fun centeredHole_ringCenterWithinOnePxOfCutout() {
         assertPlacementMatchesCutout(centeredHole)
-        assertEquals(70 + CameraCutoutPlacementCalculator.RING_MARGIN_PX, placement(centeredHole).ringDiameterPx)
+        val p = placement(centeredHole)
+        val expectedD = CameraCutoutPlacementCalculator.ringDiameterFromHole(
+            holeDiameterPx = 40f,
+            marginPerSidePx = CameraCutoutPlacementCalculator.RING_MARGIN_PX / 2,
+            minMarginPerSidePx = CameraCutoutPlacementCalculator.RING_MARGIN_PX / 2,
+            minTouchPx = CameraCutoutPlacementCalculator.PILL_MIN_TOUCH_PX_FALLBACK,
+        )
+        assertEquals(expectedD, p.ringDiameterPx)
     }
 
     @Test
@@ -89,7 +96,7 @@ class CameraCutoutPlacementTest {
         assertTrue(
             CameraCutoutPlacementCalculator.ringCenterMatchesCutout(p, originX, originY),
         )
-        assertEquals(cutout.centerX, p.centerXInOverlay + originX, 1f)
-        assertEquals(cutout.centerY, p.centerYInOverlay + originY, 1f)
+        assertEquals(cutout.centerX, p.holeCenterWindowX, 1f)
+        assertEquals(cutout.centerY, p.holeCenterWindowY, 1f)
     }
 }

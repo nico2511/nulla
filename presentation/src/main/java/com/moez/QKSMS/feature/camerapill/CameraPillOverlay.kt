@@ -24,6 +24,8 @@ import com.uber.autodispose.autoDisposable
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacement
 import dev.octoshrimpy.quik.camerapill.CameraCutoutPlacementCalculator
+import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
+import dev.octoshrimpy.quik.camerapill.CutoutRect
 import dev.octoshrimpy.quik.camerapill.CameraPillBridge
 import dev.octoshrimpy.quik.camerapill.CameraPillController
 import dev.octoshrimpy.quik.camerapill.CameraPillEvent
@@ -127,6 +129,40 @@ class CameraPillOverlay @JvmOverloads constructor(
         refreshPlacement(insets)
     }
 
+    /** Robolectric : pas de cutoutPath dans les insets synthétiques. */
+    internal fun applyPlacementForTest(
+        cutoutRects: List<CutoutRect>,
+        cutoutPathBounds: CutoutPathBounds?,
+        statusBarInsetTop: Int,
+        cutoutSource: String = "test",
+    ) {
+        val decor = rootView
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        val decorWidth = when {
+            decor.width > 0 -> decor.width
+            width > 0 -> width
+            else -> resources.displayMetrics.widthPixels
+        }
+        val density = resources.displayMetrics.density
+        val margin6Px = (6f * density).roundToInt()
+        val margin4Px = (4f * density).roundToInt()
+        val placement = CameraCutoutPlacementCalculator.compute(
+            cutoutRects = cutoutRects,
+            overlayOriginScreenX = location[0],
+            overlayOriginScreenY = location[1],
+            overlayWidthPx = decorWidth,
+            cutoutPathBounds = cutoutPathBounds,
+            statusBarInsetTop = statusBarInsetTop,
+            ringMarginPerSidePx = margin6Px,
+            ringMarginMinPerSidePx = margin4Px,
+            cutoutSource = cutoutSource,
+        )
+        latestPlacement = placement
+        positionPill(placement)
+        applyRestVisibility(placement)
+    }
+
     fun currentPlacement(): CameraCutoutPlacement? = latestPlacement
 
     internal fun diagnosticText(): String {
@@ -150,11 +186,14 @@ class CameraPillOverlay @JvmOverloads constructor(
             buildString {
                 appendLine("overlayOnScreen=(${overlayLoc[0]},${overlayLoc[1]}) size=${width}x${height}")
                 appendLine("overlayInWindow=(${overlayWin[0]},${overlayWin[1]})")
-                appendLine("touchOnScreen=($onScreen[0],$onScreen[1]) size=${touch.width}x${touch.height}")
-                appendLine("touchInWindow=($inWindow[0],$inWindow[1])")
+                appendLine("touchOnScreen=(${onScreen[0]},${onScreen[1]}) size=${touch.width}x${touch.height}")
+                appendLine("touchInWindow=(${inWindow[0]},${inWindow[1]})")
                 appendLine("ringCenterOnScreen=($ringCx,$ringCy)")
                 if (placement != null) {
                     appendLine("computedOverlayCenter=(${placement.centerXInOverlay},${placement.centerYInOverlay})")
+                    appendLine(
+                        "holeCenterWindow=(${placement.holeCenterWindowX},${placement.holeCenterWindowY})",
+                    )
                     appendLine("ringDiameterPx=${placement.ringDiameterPx} showRing=${placement.showRing}")
                     appendLine("cutoutUsed=${placement.cutout}")
                     appendLine("placementSource=${placement.cutoutSource}")
@@ -181,11 +220,18 @@ class CameraPillOverlay @JvmOverloads constructor(
             width > 0 -> width
             else -> resources.displayMetrics.widthPixels
         }
+        val density = resources.displayMetrics.density
+        val margin6Px = (6f * density).roundToInt()
+        val margin4Px = (4f * density).roundToInt()
         val placement = CameraCutoutPlacementCalculator.compute(
             cutoutRects = snapshot.rectsUsed,
             overlayOriginScreenX = location[0],
             overlayOriginScreenY = location[1],
             overlayWidthPx = width,
+            cutoutPathBounds = snapshot.cutoutPathBoundsDomain,
+            statusBarInsetTop = snapshot.statusBarInsetTop,
+            ringMarginPerSidePx = margin6Px,
+            ringMarginMinPerSidePx = margin4Px,
             cutoutSource = snapshot.source,
         )
         DisplayCutoutSource.logCutoutAndPlacement(
