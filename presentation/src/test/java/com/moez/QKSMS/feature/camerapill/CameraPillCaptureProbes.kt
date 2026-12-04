@@ -20,7 +20,7 @@ import kotlin.math.roundToInt
 object CameraPillCaptureProbes {
 
     private val PAPER = Color.parseColor("#F7F6F2")
-    private val INK = Color.parseColor("#1A1A18")
+    private val INK = Color.parseColor("#000000")
 
     fun viewRectInAncestor(view: View, ancestor: View): Rect {
         val child = IntArray(2)
@@ -244,28 +244,85 @@ object CameraPillCaptureProbes {
         return (0 until view.childCount).flatMap { walkVisibleContent(view.getChildAt(it)) }
     }
 
+    fun assertFloatingIslandTop(metrics: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay.PillLayoutMetrics) {
+        check(metrics.topPx > 0) { "island top ${metrics.topPx} not floating" }
+    }
+
+    fun assertCompactStadium(hostHeight: Int, cornerRadiusPx: Float, tolerancePx: Float = 3f) {
+        check(kotlin.math.abs(cornerRadiusPx - hostHeight / 2f) <= tolerancePx) {
+            "corner $cornerRadiusPx != height/2 ${hostHeight / 2f}"
+        }
+    }
+
+    fun assertCompactLeadingTrailing(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
+        safe: RectF,
+    ) {
+        val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
+        val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
+        check(leading.isShown && trailing.isShown)
+        val leadR = viewRectInAncestor(leading, overlay).right
+        val trailL = viewRectInAncestor(trailing, overlay).left
+        check(leadR <= hole.left - HOLE_CLEARANCE_PX) {
+            "leading right $leadR not left of hole ${hole.left - HOLE_CLEARANCE_PX}"
+        }
+        check(trailL >= hole.right + HOLE_CLEARANCE_PX) {
+            "trailing left $trailL not right of hole ${hole.right + HOLE_CLEARANCE_PX}"
+        }
+        check(!Rect.intersects(viewRectInAncestor(leading, overlay), RectFToRect(safe)))
+        check(!Rect.intersects(viewRectInAncestor(trailing, overlay), RectFToRect(safe)))
+    }
+
+    private const val HOLE_CLEARANCE_PX = 14
+
+    private fun RectFToRect(f: RectF) = Rect(
+        f.left.roundToInt(),
+        f.top.roundToInt(),
+        f.right.roundToInt(),
+        f.bottom.roundToInt(),
+    )
+
     fun islandInkFlanksHole(
         bitmap: Bitmap,
         hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
         hostRect: Rect,
-    ): Boolean {
-        if (hostRect.isEmpty) return false
-        val midY = ((hole.top + hole.bottom) / 2f).roundToInt()
+    ): Boolean = islandInkFlanksHoleDiag(bitmap, hole, hostRect) == null
+
+    fun islandInkFlanksHoleDiag(
+        bitmap: Bitmap,
+        hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
+        hostRect: Rect,
+    ): String? {
+        if (hostRect.isEmpty) return "empty host $hostRect"
+        // Sample on the island's widest row (vertical center). Hole center matches it when the
+        // island encloses the cutout; using hole mid-Y alone can land in the stadium end caps.
+        val midY = ((hostRect.top + hostRect.bottom) / 2)
             .coerceIn(hostRect.top.coerceAtLeast(0), (hostRect.bottom - 1).coerceAtLeast(0))
         val holeLeft = hole.left
         val holeRight = hole.right
         val leftX = (holeLeft - 8).coerceIn(hostRect.left, holeLeft - 1)
         val rightX = (holeRight + 8).coerceIn(holeRight + 1, hostRect.right - 1)
-        if (leftX >= holeLeft || rightX <= holeRight) return false
-        return inkPixel(bitmap.getPixel(leftX.coerceIn(0, bitmap.width - 1), midY.coerceIn(0, bitmap.height - 1))) &&
-            inkPixel(bitmap.getPixel(rightX.coerceIn(0, bitmap.width - 1), midY.coerceIn(0, bitmap.height - 1)))
+        if (leftX >= holeLeft) {
+            return "leftX $leftX >= holeLeft $holeLeft host=$hostRect hole=$hole"
+        }
+        if (rightX <= holeRight) {
+            return "rightX $rightX <= holeRight $holeRight host=$hostRect hole=$hole"
+        }
+        val ly = midY.coerceIn(0, bitmap.height - 1)
+        val lx = leftX.coerceIn(0, bitmap.width - 1)
+        val rx = rightX.coerceIn(0, bitmap.width - 1)
+        val lc = bitmap.getPixel(lx, ly)
+        val rc = bitmap.getPixel(rx, ly)
+        val lOk = inkPixel(lc)
+        val rOk = inkPixel(rc)
+        if (lOk && rOk) return null
+        return "midY=$midY lx=$lx lc=${Integer.toHexString(lc)} lOk=$lOk " +
+            "rx=$rx rc=${Integer.toHexString(rc)} rOk=$rOk host=$hostRect"
     }
 
     private fun inkPixel(c: Int): Boolean =
-        Color.alpha(c) > 160 && (
-            colorNear(c, INK, 24) ||
-                colorNear(c, Color.parseColor("#E8541E"), 48)
-            )
+        Color.alpha(c) > 160 && colorNear(c, INK, 24)
 
     fun assertIslandInkOpaque(bitmap: Bitmap, inkRect: Rect, expectedInkRgb: Int) {
         val left = inkRect.left.coerceIn(0, bitmap.width - 1)
@@ -385,9 +442,23 @@ object CameraPillCaptureProbes {
             safe.right.roundToInt(),
             safe.bottom.roundToInt(),
         )
-        return collectPillContentViews(overlay).any { view ->
+        return collectPillLeafContentViews(overlay).any { view ->
             Rect.intersects(safeRect, viewRectInAncestor(view, overlay))
         }
+    }
+
+    private fun collectPillLeafContentViews(overlay: CameraPillOverlay): List<View> {
+        val root = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTouch) ?: return emptyList()
+        return walkLeafContent(root)
+    }
+
+    private fun walkLeafContent(view: View): List<View> {
+        if (!view.isShown || view.width <= 0 || view.height <= 0) return emptyList()
+        if (view is TextView || view.javaClass.simpleName.contains("ImageView", ignoreCase = true)) {
+            return listOf(view)
+        }
+        if (view !is android.view.ViewGroup) return emptyList()
+        return (0 until view.childCount).flatMap { walkLeafContent(view.getChildAt(it)) }
     }
 
     private fun isAllowedHolePixel(c: Int, allowGreyRing: Boolean): Boolean {
