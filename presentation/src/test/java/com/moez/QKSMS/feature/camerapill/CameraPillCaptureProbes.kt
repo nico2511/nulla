@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.RectF
+import android.text.Layout
 import android.view.View
 import android.widget.TextView
 import kotlin.math.abs
@@ -137,6 +138,39 @@ object CameraPillCaptureProbes {
         return walkVisibleContent(root)
     }
 
+    fun collectPillTextViews(root: View): List<TextView> {
+        if (!root.isShown) return emptyList()
+        if (root is TextView && root.width > 0 && root.height > 0) return listOf(root)
+        if (root !is android.view.ViewGroup) return emptyList()
+        return (0 until root.childCount).flatMap { collectPillTextViews(root.getChildAt(it)) }
+    }
+
+    fun assertTextFullyLaidOut(
+        textView: TextView,
+        overlay: CameraPillOverlay,
+        bitmap: Bitmap,
+        innerRightPx: Int,
+    ) {
+        val layout = textView.layout ?: error("no layout for ${textView.text}")
+        for (line in 0 until layout.lineCount) {
+            check(layout.getEllipsisCount(line) == 0) {
+                "ellipsis on line $line for '${textView.text}'"
+            }
+            val lineWidth = layout.getLineWidth(line)
+            val available = textView.width - textView.paddingLeft - textView.paddingRight
+            check(lineWidth <= available + 1f) {
+                "lineWidth $lineWidth > available $available for '${textView.text}'"
+            }
+        }
+        val bounds = viewRectInAncestor(textView, overlay)
+        check(bounds.right <= innerRightPx + 2) {
+            "glyph right ${bounds.right} > innerRight $innerRightPx for '${textView.text}'"
+        }
+        check(glyphPixelsInRect(bitmap, bounds)) {
+            "no glyph pixels for '${textView.text}'"
+        }
+    }
+
     private fun walkVisibleContent(view: View): List<View> {
         if (!view.isShown || view.width <= 0 || view.height <= 0) return emptyList()
         if (view is TextView || view.javaClass.simpleName.contains("ImageView", ignoreCase = true)) {
@@ -145,6 +179,26 @@ object CameraPillCaptureProbes {
         if (view !is android.view.ViewGroup) return emptyList()
         return (0 until view.childCount).flatMap { walkVisibleContent(view.getChildAt(it)) }
     }
+
+    fun islandInkFlanksHole(
+        bitmap: Bitmap,
+        hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
+        hostRect: Rect,
+    ): Boolean {
+        if (hostRect.isEmpty) return false
+        val midY = ((hole.top + hole.bottom) / 2f).roundToInt()
+            .coerceIn(hostRect.top.coerceAtLeast(0), (hostRect.bottom - 1).coerceAtLeast(0))
+        val holeLeft = hole.left
+        val holeRight = hole.right
+        val leftX = (holeLeft - 8).coerceIn(hostRect.left, holeLeft - 1)
+        val rightX = (holeRight + 8).coerceIn(holeRight + 1, hostRect.right - 1)
+        if (leftX >= holeLeft || rightX <= holeRight) return false
+        return inkPixel(bitmap.getPixel(leftX.coerceIn(0, bitmap.width - 1), midY.coerceIn(0, bitmap.height - 1))) &&
+            inkPixel(bitmap.getPixel(rightX.coerceIn(0, bitmap.width - 1), midY.coerceIn(0, bitmap.height - 1)))
+    }
+
+    private fun inkPixel(c: Int): Boolean =
+        colorNear(c, INK, 24) && Color.alpha(c) > 160
 
     fun contentIntersectsHole(overlay: CameraPillOverlay, safe: RectF): Boolean {
         val safeRect = Rect(
