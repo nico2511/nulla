@@ -44,8 +44,13 @@ class TightTextView @JvmOverloads constructor(
         if (mode != MeasureSpec.UNSPECIFIED && width > specLimit) {
             width = specLimit
         }
-        if (width < measuredWidth) {
-            val widthSpec = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
+        val target = when {
+            mode == MeasureSpec.EXACTLY -> specLimit
+            mode == MeasureSpec.AT_MOST -> minOf(width, measuredWidth, specLimit)
+            else -> minOf(width, measuredWidth)
+        }
+        if (target != measuredWidth) {
+            val widthSpec = MeasureSpec.makeMeasureSpec(target, MeasureSpec.EXACTLY)
             super.onMeasure(widthSpec, heightMeasureSpec)
         }
     }

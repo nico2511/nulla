@@ -297,7 +297,7 @@ class Compose085AcceptanceScreenshotTest {
         SessionRowListLayout.attachRecyclerContentWidth(holder.itemView, list)
         adapter.onBindViewHolder(holder, position)
         SessionRowListLayout.applyMessageRowWidth(holder.itemView)
-        val w = SessionRowListLayout.recyclerContentWidth(list).takeIf { it > 0 } ?: W
+        val w = SessionRowListLayout.recyclerInnerWidth(list).takeIf { it > 0 } ?: W
         holder.itemView.measure(
             View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),

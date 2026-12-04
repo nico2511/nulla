@@ -10,24 +10,16 @@ import androidx.recyclerview.widget.RecyclerView
 /** Largeur des rangées séances = zone utile du RecyclerView (respecte le padding fin). */
 object SessionRowListLayout {
 
-    fun recyclerContentWidth(parent: ViewGroup): Int {
-        val rv = parent as? RecyclerView ?: return ViewGroup.LayoutParams.MATCH_PARENT
-        val measured = rv.measuredWidth.takeIf { it > 0 } ?: rv.width
-        val rvInner = measured - rv.paddingLeft - rv.paddingRight
-        val screenInner = rv.resources.displayMetrics.widthPixels - rv.paddingLeft - rv.paddingRight
-        return minOf(rvInner, screenInner).coerceAtLeast(0)
+    fun recyclerInnerWidth(list: RecyclerView): Int {
+        val outer = list.width.takeIf { it > 0 } ?: list.measuredWidth
+        return (outer - list.paddingLeft - list.paddingRight).coerceAtLeast(0)
     }
 
     fun attachRecyclerContentWidth(itemView: View, parent: ViewGroup) {
-        val w = recyclerContentWidth(parent)
-        if (w <= 0) {
-            itemView.layoutParams = RecyclerView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-            return
-        }
-        itemView.layoutParams = RecyclerView.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT)
+        itemView.layoutParams = RecyclerView.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+        )
     }
 
     fun applyMessageRowWidth(itemView: View) {

@@ -9,6 +9,8 @@
     android:baselineAligned="false"
     android:gravity="center_vertical"
     android:minHeight="56dp"
+    android:clipChildren="true"
+    android:clipToPadding="true"
     android:orientation="horizontal"
     android:paddingEnd="0dp">
 
