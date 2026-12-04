@@ -13,6 +13,7 @@ import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.util.DateFormatter
 import dev.octoshrimpy.quik.common.util.extensions.dpToPx
 import dev.octoshrimpy.quik.common.util.extensions.resolveThemeColor
+import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -27,6 +28,7 @@ class ThreadSessionRowBinder(
     fun bindHeader(
         view: View,
         header: ThreadSessionEngine.Row.SessionHeader,
+        accent: Int = ContextCompat.getColor(context, R.color.thread_session_header_today),
     ) {
         val square = view.findViewById<View>(R.id.sessionSquare)
         val title = view.findViewById<TextView>(R.id.sessionTitle)
@@ -34,6 +36,7 @@ class ThreadSessionRowBinder(
 
         if (header.isToday) {
             square.setBackgroundResource(R.drawable.thread_session_header_today)
+            square.setBackgroundTint(ThreadSessionAccent.headerTodaySquare(accent))
             title.text = context.getString(R.string.thread_day_today)
         } else {
             square.setBackgroundResource(R.drawable.thread_session_square_outline)
@@ -64,13 +67,17 @@ class ThreadSessionRowBinder(
         view.updateLayoutParams { height = minHeight }
     }
 
-    fun bindSansReponse(view: View, row: ThreadSessionEngine.Row.SansReponse) {
+    fun bindSansReponse(
+        view: View,
+        row: ThreadSessionEngine.Row.SansReponse,
+        accent: Int = ContextCompat.getColor(context, R.color.thread_session_header_today),
+    ) {
         view.findViewById<TextView>(R.id.sansReponseWait).text =
             ThreadSessionSansReponseFormat.formatWaitLabel(context, row.waitMillis)
         view.findViewById<TextView>(R.id.sansReponseLabel).text =
             context.getString(R.string.thread_sans_reponse_label)
         view.findViewById<TextView>(R.id.sansReponseWait).setTextColor(
-            ContextCompat.getColor(context, R.color.thread_session_header_today),
+            ThreadSessionAccent.sansReponseInk(accent),
         )
     }
 

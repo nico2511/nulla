@@ -210,6 +210,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
     private var selectionActive = false
     private var lastSendSlotMic: Boolean? = null
     private lateinit var voiceRecordTouch: ComposeVoiceRecordTouch
+    private var sessionAxisDecoration: ThreadSessionAxisLineDecoration? = null
 
     private val viewModel by lazy { ViewModelProviders.of(this, viewModelFactory)[ComposeViewModel::class.java] }
 
@@ -376,7 +377,9 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
         messageAdapter.emptyView = binding.messagesEmpty
 
         if (ThreadChrome.SESSIONS_LAYOUT) {
-            binding.messageList.addItemDecoration(ThreadSessionAxisLineDecoration(resources))
+            sessionAxisDecoration = ThreadSessionAxisLineDecoration(resources).also { decoration ->
+                binding.messageList.addItemDecoration(decoration)
+            }
             binding.messageList.addItemDecoration(
                 ThreadSessionStickyHeaderDecoration(
                     headerLayoutRes = R.layout.thread_list_session_header,
@@ -397,12 +400,16 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                     val surface = resolveThemeColor(R.attr.bubbleColor)
                     val onSurface = resolveThemeColor(android.R.attr.textColorPrimary)
                     binding.loading.setTint(onSurface)
-                    val accent = colors.accentForThread(threadId.blockingFirst())
-                    binding.send.setBackgroundTint(accent)
-                    binding.send.setTint(textColorOnAccent(accent))
-                    binding.scheduledSend.setBackgroundTint(accent)
-                    binding.scheduledSend.setTint(textColorOnAccent(accent))
-                    binding.scheduledAccentRule.setBackgroundTint(accent)
+                    val tid = threadId.blockingFirst()
+                    val ramsAccent = colors.threadRamsAccent(tid)
+                    sessionAxisDecoration?.setThreadAccent(ramsAccent, colors.accentNight())
+                    binding.messageList.invalidateItemDecorations()
+                    refreshSessionsToolbarAccent(ramsAccent)
+                    binding.send.setBackgroundTint(ramsAccent)
+                    binding.send.setTint(textColorOnAccent(ramsAccent))
+                    binding.scheduledSend.setBackgroundTint(ramsAccent)
+                    binding.scheduledSend.setTint(textColorOnAccent(ramsAccent))
+                    binding.scheduledAccentRule.setBackgroundTint(ramsAccent)
                     // Attach stays an outline. The menu behind it is monochrome.
                     // Red is reserved for send and failure.
                     binding.attach.backgroundTintList = null
@@ -666,6 +673,7 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
                 subtitle = binding.toolbarSubtitle,
                 displayName = binding.toolbarTitle.text?.toString().orEmpty(),
                 sessionsSubtitle = messageAdapter.sessionToolbarSubtitle.orEmpty(),
+                accent = colors.threadRamsAccent(state.threadId),
             )
         } else {
             binding.toolbarAvatar.setVisible(showAvatar)
@@ -1140,6 +1148,19 @@ class ComposeActivity : QkThemedActivity(), ComposeView {
             optionsItemIntent.onNext(R.id.reply)
         }
         return super.onCreateOptionsMenu(menu)
+    }
+
+    private fun refreshSessionsToolbarAccent(accent: Int) {
+        if (!ThreadChrome.SESSIONS_LAYOUT || !binding.toolbarAvatar.isVisible) return
+        if (messageAdapter.sessionToolbarSubtitle == null) return
+        ThreadSessionToolbar.applySessionsChrome(
+            avatar = binding.toolbarAvatar,
+            title = binding.toolbarTitle,
+            subtitle = binding.toolbarSubtitle,
+            displayName = binding.toolbarTitle.text?.toString().orEmpty(),
+            sessionsSubtitle = messageAdapter.sessionToolbarSubtitle.orEmpty(),
+            accent = accent,
+        )
     }
 
     private fun updateReplyActionView(locked: Boolean, accent: Int) {

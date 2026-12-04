@@ -70,9 +70,9 @@ abstract class QkThemedActivity : QkActivity() {
      */
     val theme: Observable<Colors.Theme> = threadId
             .distinctUntilChanged()
-            .switchMap { threadId ->
-                val conversation = conversationRepo.getConversation(threadId)
-                when {
+            .switchMap { tid ->
+                val conversation = conversationRepo.getConversation(tid)
+                val recipientObs: Observable<Optional<dev.octoshrimpy.quik.model.Recipient>> = when {
                     conversation == null -> Observable.just(Optional(null))
 
                     conversation.recipients.size == 1 -> Observable.just(Optional(conversation.recipients.first()))
@@ -90,8 +90,8 @@ abstract class QkThemedActivity : QkActivity() {
                             .startWith(Optional(conversation.recipients.firstOrNull()))
                             .distinctUntilChanged()
                 }
+                recipientObs.switchMap { opt -> colors.themeObservable(opt.value, threadId = tid) }
             }
-            .switchMap { colors.themeObservable(it.value) }
 
     @SuppressLint("InlinedApi")
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -31,6 +31,7 @@ import dev.octoshrimpy.quik.util.ProBillingHook
 import dev.octoshrimpy.quik.util.formatAccentHex
 import dev.octoshrimpy.quik.util.resolveEffectiveAccentForThread
 import dev.octoshrimpy.quik.util.resolveEffectiveAccentStored
+import dev.octoshrimpy.quik.util.accentReadableOnPaper
 import dev.octoshrimpy.quik.util.textColorOnAccent
 import io.reactivex.Observable
 import javax.inject.Inject
@@ -145,6 +146,17 @@ class Colors @Inject constructor(
             proUnlocked
         )
         return AccentPaint.display(snapAccent(effective), night())
+    }
+
+    /** Fond « papier » du fil Rams (bulles reçues et typo inchangés). */
+    fun composePaperColor(): Int = themeSurfaceColor()
+
+    /**
+     * Accent par fil pour avatar, marqueurs de session et envoi uniquement :
+     * assombri si besoin pour ≥ 4,5:1 sur le papier.
+     */
+    fun threadRamsAccent(threadId: Long, proUnlocked: Boolean = proBillingHook.isUnlocked()): Int {
+        return accentReadableOnPaper(accentForThread(threadId, proUnlocked), composePaperColor())
     }
 
     /** True when custom accents are painted (Pro on Play, or FOSS). */

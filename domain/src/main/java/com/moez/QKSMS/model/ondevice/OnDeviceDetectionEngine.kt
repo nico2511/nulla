@@ -41,7 +41,10 @@ object OnDeviceDetectionEngine {
             Kind.LINK -> pick.displayValue.take(40)
             else -> pick.displayValue.substringBefore(" ·").trim()
         }
-        val title = pick.threadSubtitle ?: pick.displayValue
+        val title = when (pick.kind) {
+            Kind.DIGICODE, Kind.OTP -> pick.threadSubtitle.orEmpty()
+            else -> pick.threadSubtitle ?: pick.displayValue
+        }
         return ThreadCard(messageId, time, title, pick)
     }
 

@@ -57,6 +57,36 @@ fun accentContrastTooLow(accent: Int, surface: Int, minRatio: Double = WCAG_ACCE
 /** Minimum contrast for accent fills against the page background (WCAG 1.4.11 non-text). */
 const val WCAG_ACCENT_SURFACE_MIN_RATIO = 3.0
 
+/** Marqueurs Rams sur papier : contraste WCAG AA (texte / UI fine). */
+const val WCAG_RAMS_MARKER_ON_PAPER_MIN_RATIO = 4.5
+
+/**
+ * Assombrit une couleur d'accent jusqu'à [minRatio] contre le fond papier, sans changer la teinte.
+ */
+fun accentReadableOnPaper(
+    accent: Int,
+    paper: Int,
+    minRatio: Double = WCAG_RAMS_MARKER_ON_PAPER_MIN_RATIO,
+): Int {
+    val bg = paper and 0xFFFFFF
+    var rgb = accent and 0xFFFFFF
+    if (accentContrastRatio(rgb, bg) >= minRatio) {
+        return 0xFF000000.toInt() or rgb
+    }
+    repeat(40) {
+        if (accentContrastRatio(rgb, bg) >= minRatio) {
+            return 0xFF000000.toInt() or rgb
+        }
+        rgb = darkenAccentRgb(rgb, 0.9)
+    }
+    return 0xFF000000.toInt() or rgb
+}
+
+private fun darkenAccentRgb(rgb: Int, factor: Double): Int {
+    fun ch(c: Int) = (c * factor).toInt().coerceIn(0, 255)
+    return (ch((rgb shr 16) and 0xFF) shl 16) or (ch((rgb shr 8) and 0xFF) shl 8) or ch(rgb and 0xFF)
+}
+
 /** Preset swatches shown on the theme screen (Signal first). */
 object AccentPresets {
     const val SIGNAL = 0xFFE8541E.toInt()

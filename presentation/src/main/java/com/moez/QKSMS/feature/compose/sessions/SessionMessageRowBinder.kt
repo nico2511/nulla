@@ -51,18 +51,21 @@ object SessionMessageRowBinder {
         chrome: ThreadSessionEngine.MessageChrome,
         isOutgoing: Boolean,
         outgoingPaper: Boolean = true,
+        outgoingPaperColor: Int? = null,
+        incomingGroupRuleColor: Int? = null,
     ) {
         val rowRoot = itemView.findViewById<View>(R.id.sessionRowRoot)
         SessionRowLayoutMetrics.storeChromeOnRow(rowRoot, chrome, isOutgoing)
         applyMarginTime(itemView.findViewById(R.id.sessionMarginTime), chrome.marginLabel)
-        itemView.findViewById<View>(R.id.sessionIncomingGroupRule)
-            .setVisible(!isOutgoing && chrome.showIncomingGroupRule)
+        val groupRule = itemView.findViewById<View>(R.id.sessionIncomingGroupRule)
+        groupRule.setVisible(!isOutgoing && chrome.showIncomingGroupRule)
+        incomingGroupRuleColor?.let { groupRule.setBackgroundColor(it) }
         val column = itemView.findViewById<View>(R.id.sessionContentColumn)
         val density = column.resources.displayMetrics.density
         val padH = (12f * density).toInt()
         val padV = (8f * density).toInt()
         if (isOutgoing && outgoingPaper) {
-            column.setBackgroundColor(Color.parseColor("#E4E2DC"))
+            column.setBackgroundColor(outgoingPaperColor ?: Color.parseColor("#E4E2DC"))
             column.setPadding(padH, padV, padH, padV)
         } else if (isOutgoing) {
             column.background = null

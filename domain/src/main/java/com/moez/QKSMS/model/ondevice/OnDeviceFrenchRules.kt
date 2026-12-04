@@ -147,12 +147,7 @@ object OnDeviceFrenchRules {
     }
 
     private fun extractOtp(text: String): DetectionEntity? {
-        val keywordAlnum = Regex(
-            "(?i)(?:otp|code\\s+de\\s+v[ée]rification|code\\s+verification|" +
-                "code\\s+de\\s+connexion)\\s*[:\\-]?\\s*([A-Z0-9]{4,12})\\b",
-        ).find(text) ?: return null
-        val code = keywordAlnum.groupValues[1]
-        if (code.all { it.isDigit() } && (code.length == 4 && code.toInt() in 1900..2100)) return null
+        val code = OtpMessageDetection.extractCode(text) ?: return null
         return entity(
             kind = Kind.OTP,
             key = "code",

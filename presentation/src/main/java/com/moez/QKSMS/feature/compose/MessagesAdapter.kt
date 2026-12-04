@@ -73,6 +73,7 @@ import dev.octoshrimpy.quik.feature.compose.BubbleUtils.canGroup
 import dev.octoshrimpy.quik.feature.compose.BubbleUtils.getBubble
 import dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic
 import dev.octoshrimpy.quik.feature.compose.part.PartsAdapter
+import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionAccent
 import dev.octoshrimpy.quik.feature.compose.sessions.ThreadSessionEngine
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionDetectedCompact
 import dev.octoshrimpy.quik.feature.compose.sessions.SessionMessageRowBinder
@@ -352,7 +353,11 @@ class MessagesAdapter @Inject constructor(
         if (ThreadChrome.SESSIONS_LAYOUT) {
             when (val row = sessionRowAt(position)) {
                 is ThreadSessionEngine.Row.SessionHeader -> {
-                    threadSessionRowBinder.bindHeader(holder.itemView, row)
+                    threadSessionRowBinder.bindHeader(
+                        holder.itemView,
+                        row,
+                        colors.threadRamsAccent(sessionThreadId()),
+                    )
                     return
                 }
                 is ThreadSessionEngine.Row.Silence -> {
@@ -360,7 +365,11 @@ class MessagesAdapter @Inject constructor(
                     return
                 }
                 is ThreadSessionEngine.Row.SansReponse -> {
-                    threadSessionRowBinder.bindSansReponse(holder.itemView, row)
+                    threadSessionRowBinder.bindSansReponse(
+                        holder.itemView,
+                        row,
+                        colors.threadRamsAccent(sessionThreadId()),
+                    )
                     return
                 }
                 is ThreadSessionEngine.Row.Message -> Unit
@@ -1020,8 +1029,10 @@ class MessagesAdapter @Inject constructor(
 
     fun bindSessionHeaderView(view: View, position: Int) {
         val header = sessionRows.getOrNull(position) as? ThreadSessionEngine.Row.SessionHeader ?: return
-        threadSessionRowBinder.bindHeader(view, header)
+        threadSessionRowBinder.bindHeader(view, header, colors.threadRamsAccent(sessionThreadId()))
     }
+
+    private fun sessionThreadId(): Long = conversation?.id ?: 0L
 
     /** Reconstruit les rangées séances quand le jeu Realm est prêt (fil ouvert). */
     fun refreshSessionLayout() {
@@ -1076,9 +1087,10 @@ class MessagesAdapter @Inject constructor(
         val isOutgoing = message.isMe()
         val rowSelected = isSelected(message.id) || highlight == message.id
         itemView.isActivated = rowSelected
-        val accent = colors.accentForThread(message.threadId)
+        val ramsAccent = colors.threadRamsAccent(message.threadId)
+        val linkAccent = colors.accentColor()
         itemView.foreground = if (rowSelected) {
-            AccentStartRuleDrawable(accent, 3.dpToPx(context))
+            AccentStartRuleDrawable(ramsAccent, 3.dpToPx(context))
         } else {
             null
         }
@@ -1116,11 +1128,15 @@ class MessagesAdapter @Inject constructor(
             if (quoted != null) displayText.isNotBlank() else message.isSms() || displayText.isNotBlank()
         val hasMmsPartsEarly = message.parts.any { !it.isSmil() && !it.isText() }
         val attachmentOnlyOutgoing = isOutgoing && !hasVisibleBody && hasMmsPartsEarly && quoted == null
+        val night = colors.accentNight()
+        val incomingRule =
+            if (!isOutgoing) ThreadSessionAccent.groupRule(ramsAccent, night) else null
         SessionMessageRowBinder.bindChromeShell(
             itemView,
             sessionChrome,
             isOutgoing,
             outgoingPaper = !attachmentOnlyOutgoing,
+            incomingGroupRuleColor = incomingRule,
         )
         SessionMessageRowBinder.bindAuthorLabel(
             itemView,
@@ -1136,7 +1152,7 @@ class MessagesAdapter @Inject constructor(
             body,
             message.id,
             displayText,
-            accent,
+            linkAccent,
             if (askBeforeOpenLinks) ({ uri -> messageLinkClicks.onNext(uri) }) else null,
         )
         body.setVisible(
@@ -1150,8 +1166,9 @@ class MessagesAdapter @Inject constructor(
             isOutgoing,
         )
 
+        val detection = threadDetections[message.id]
         val hasMmsParts = message.parts.any { !it.isSmil() && !it.isText() }
-        SessionMessageRowBinder.bindAttachmentsVisible(itemView, hasMmsParts)
+        SessionMessageRowBinder.bindAttachmentsVisible(itemView, hasMmsParts || detection != null)
 
         val parts = SessionMessageRowBinder.sessionParts(itemView)
         partsAdapterProvider.get().let { adapter ->
@@ -1165,12 +1182,11 @@ class MessagesAdapter @Inject constructor(
             }.onFailure { parts.adapter = null }
         }
 
-        val detection = threadDetections[message.id]
         SessionMessageRowBinder.detectedHost(itemView)?.let { host ->
             val show = detection != null
             host.setVisible(show)
             if (show && detection != null) {
-                runCatching { SessionDetectedCompact.bind(host, detection) }
+                runCatching { SessionDetectedCompact.bind(host, detection, ramsAccent) }
             }
         }
 

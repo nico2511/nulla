@@ -27,7 +27,10 @@ class SessionThreadScreenshotAdapter(
     nowMillis: Long = System.currentTimeMillis(),
     toolbarSubtitleOverride: String? = null,
     private val peerDisplayName: String = "Camille Roux",
+    threadAccent: Int = context.getColor(R.color.tools_theme),
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+    private val threadAccentColor = threadAccent
 
     data class SessionFakeMessage(
         val id: Long,
@@ -118,9 +121,9 @@ class SessionThreadScreenshotAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         SessionRowListLayout.applyMessageRowWidth(holder.itemView)
         when (val row = sessionRows[position]) {
-            is ThreadSessionEngine.Row.SessionHeader -> rowBinder.bindHeader(holder.itemView, row)
+            is ThreadSessionEngine.Row.SessionHeader -> rowBinder.bindHeader(holder.itemView, row, threadAccentColor)
             is ThreadSessionEngine.Row.Silence -> rowBinder.bindSilence(holder.itemView, row)
-            is ThreadSessionEngine.Row.SansReponse -> rowBinder.bindSansReponse(holder.itemView, row)
+            is ThreadSessionEngine.Row.SansReponse -> rowBinder.bindSansReponse(holder.itemView, row, threadAccentColor)
             is ThreadSessionEngine.Row.Message -> bindMessage(holder, row, position)
         }
     }
@@ -138,6 +141,8 @@ class SessionThreadScreenshotAdapter(
             row.chrome,
             isOutgoing,
             outgoingPaper = !attachmentOnlyOutgoing,
+            incomingGroupRuleColor =
+                if (!isOutgoing) ThreadSessionAccent.groupRule(threadAccentColor, false) else null,
         )
         val authorLabel = if (isOutgoing) {
             context.getString(R.string.thread_author_you)
@@ -155,8 +160,7 @@ class SessionThreadScreenshotAdapter(
         if (fake.inlineCode != null) {
             ThreadSessionMessageStyle.applyInlineCodeToken(body, fake.text, fake.inlineCode)
         } else {
-            val accent = context.getColor(R.color.tools_theme)
-            MessageBodyLinkBinder.bind(body, fake.id, fake.text, accent, null)
+            MessageBodyLinkBinder.bind(body, fake.id, fake.text, threadAccentColor, null)
         }
         body.setVisible(fake.text.isNotBlank() || fake.inlineCode != null)
 
@@ -238,6 +242,6 @@ class SessionThreadScreenshotAdapter(
             return
         }
         host.setVisible(true)
-        SessionDetectedCompact.bind(host, card)
+        SessionDetectedCompact.bind(host, card, threadAccentColor)
     }
 }

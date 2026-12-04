@@ -3,8 +3,6 @@
  */
 package dev.octoshrimpy.quik.feature.compose
 
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -47,7 +45,7 @@ class ThreadDetectedCardBinder @Inject constructor(
         slot.root.isVisible = true
         slot.detectedTime.text = card.timeLabel
         slot.detectedSubtitle.text = card.title
-        val copyTap = View.OnClickListener { copy(card.entity.copyPayload) }
+        val copyTap = View.OnClickListener { DetectedClipboard.copy(context, card.entity.copyPayload) }
         slot.detectedTime.setOnClickListener(copyTap)
         slot.detectedSubtitle.setOnClickListener(copyTap)
         val actions = OnDeviceDetectionEngine.cardActions(card.entity)
@@ -101,16 +99,10 @@ class ThreadDetectedCardBinder @Inject constructor(
                 ),
             )
             TapAction.OPEN_MAPS -> openMaps(card.entity.geoQuery ?: payload)
-            TapAction.COPY -> copy(payload)
+            TapAction.COPY -> DetectedClipboard.copy(context, payload)
             TapAction.DIAL -> dial(card.entity.phoneUri ?: "tel:$payload")
             TapAction.OPEN_LINK -> openLink(payload)
         }
-    }
-
-    private fun copy(text: String) {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("detected", text))
-        Toast.makeText(context, R.string.camera_pill_copied_cd, Toast.LENGTH_SHORT).show()
     }
 
     private fun openMaps(query: String) {
@@ -119,7 +111,7 @@ class ThreadDetectedCardBinder @Inject constructor(
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
-            copy(query)
+            DetectedClipboard.copy(context, query)
         }
     }
 
@@ -128,7 +120,7 @@ class ThreadDetectedCardBinder @Inject constructor(
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
-            copy(uri.removePrefix("tel:"))
+            DetectedClipboard.copy(context, uri.removePrefix("tel:"))
         }
     }
 
@@ -137,7 +129,7 @@ class ThreadDetectedCardBinder @Inject constructor(
         try {
             context.startActivity(intent)
         } catch (_: Exception) {
-            copy(url)
+            DetectedClipboard.copy(context, url)
         }
     }
 }

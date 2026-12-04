@@ -15,6 +15,18 @@ import dev.octoshrimpy.quik.R
 /** Axe, nœuds et filets sortants — une seule constante [R.dimen.thread_session_axis_x]. */
 class ThreadSessionAxisLineDecoration(private val resources: Resources) : RecyclerView.ItemDecoration() {
 
+    @Volatile
+    var threadAccent: Int = resources.getColor(R.color.thread_session_node_out, null)
+        private set
+
+    fun setThreadAccent(accent: Int, night: Boolean) {
+        threadAccent = accent
+        solidPaint.color = ThreadSessionAccent.axisLine(accent, night)
+        nodeOutPaint.color = ThreadSessionAccent.outgoingNode(accent)
+        nodeInPaint.color = ThreadSessionAccent.incomingNode(accent, night)
+        rulePaint.color = ThreadSessionAccent.outgoingRule(accent)
+    }
+
     private val density = resources.displayMetrics.density
     private val axisXDimen = resources.getDimensionPixelSize(R.dimen.thread_session_axis_x)
     private val nodeHalf = resources.getDimensionPixelSize(R.dimen.thread_session_node_size) / 2

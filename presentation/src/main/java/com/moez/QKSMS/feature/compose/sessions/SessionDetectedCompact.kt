@@ -4,17 +4,47 @@
 package dev.octoshrimpy.quik.feature.compose.sessions
 
 import android.view.View
+import android.widget.ImageView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import dev.octoshrimpy.quik.R
+import dev.octoshrimpy.quik.common.util.extensions.setBackgroundTint
+import dev.octoshrimpy.quik.common.util.extensions.setVisible
+import dev.octoshrimpy.quik.feature.compose.DetectedClipboard
+import dev.octoshrimpy.quik.model.ondevice.Kind
 import dev.octoshrimpy.quik.model.ondevice.ThreadCard
 
 object SessionDetectedCompact {
 
-    fun bind(host: View, card: ThreadCard) {
-        host.findViewById<TextView>(R.id.sessionDetectedTitle).text = card.timeLabel
+    fun bind(host: View, card: ThreadCard, accent: Int = ContextCompat.getColor(host.context, R.color.tools_theme)) {
+        val title = host.findViewById<TextView>(R.id.sessionDetectedTitle)
+        title.text = card.timeLabel
         val subtitle = host.findViewById<TextView>(R.id.sessionDetectedSubtitle)
         subtitle.text = card.title
         subtitle.visibility =
-            if (card.title.isBlank()) android.view.View.GONE else android.view.View.VISIBLE
+            if (card.title.isBlank()) View.GONE else View.VISIBLE
+        val copyPayload = card.entity.copyPayload
+        val isOtp = card.entity.kind == Kind.OTP || card.entity.kind == Kind.DIGICODE
+        val action = host.findViewById<TextView>(R.id.sessionDetectedAdd)
+        if (isOtp) {
+            host.findViewById<View>(R.id.sessionDetectedAccentBar)?.setBackgroundTint(accent)
+            host.findViewById<ImageView>(R.id.sessionDetectedIcon)?.apply {
+                setImageResource(R.drawable.ic_content_copy_black_24dp)
+                setColorFilter(accent)
+            }
+            action.setVisible(true)
+            action.text = host.context.getString(R.string.thread_detected_copy)
+            action.setBackgroundTint(accent)
+            val tapCopy = View.OnClickListener { DetectedClipboard.copy(host.context, copyPayload) }
+            action.setOnClickListener(tapCopy)
+            title.setOnClickListener(tapCopy)
+            host.setOnClickListener(tapCopy)
+        } else {
+            action.setVisible(true)
+            action.text = host.context.getString(R.string.thread_detected_add)
+            action.setOnClickListener(null)
+            title.setOnClickListener(null)
+            host.setOnClickListener(null)
+        }
     }
 }
