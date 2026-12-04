@@ -57,8 +57,21 @@ class CameraPillController(
             CameraPillEvent.Dismiss,
             CameraPillEvent.OutsideTap,
             -> {
-                if (model.phase == Phase.EXPANDED_CARD) {
-                    settleRest()
+                when (model.phase) {
+                    Phase.EXPANDED_CARD,
+                    Phase.INCOMING_EXPAND,
+                    -> settleRest()
+                    else -> Unit
+                }
+                return
+            }
+            CameraPillEvent.CompactTap -> {
+                if (model.phase == Phase.INCOMING_HOLD) {
+                    expandStartedAt = now()
+                    model = model.copy(
+                        phase = Phase.INCOMING_EXPAND,
+                        expandProgress = 0f,
+                    )
                 }
                 return
             }

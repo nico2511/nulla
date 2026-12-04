@@ -35,4 +35,7 @@ sealed class CameraPillEvent {
     object OtpCopied : CameraPillEvent()
 
     object OutsideTap : CameraPillEvent()
+
+    /** Compact island tapped (e.g. expand from [CameraPillController.Phase.INCOMING_HOLD]). */
+    object CompactTap : CameraPillEvent()
 }

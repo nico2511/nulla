@@ -41,6 +41,36 @@
             android:layout_gravity="center"
             android:background="@drawable/camera_pill_rest_ring" />
 
+        <FrameLayout
+            android:id="@+id/cameraPillCompactRow"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <FrameLayout
+                android:id="@+id/cameraPillLeading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|start" />
+
+            <View
+                android:id="@+id/cameraPillHoleGap"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="invisible"
+                tools:layout_width="48dp"
+                tools:layout_height="8dp" />
+
+            <FrameLayout
+                android:id="@+id/cameraPillTrailing"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical|end" />
+        </FrameLayout>
+
         <LinearLayout
             android:id="@+id/cameraPillIslandColumn"
             android:layout_width="match_parent"
