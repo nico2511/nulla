@@ -74,6 +74,26 @@ class CameraPillBridgeImpl @Inject constructor(
         publish()
     }
 
+    fun forceRest() {
+        controller.resetToRest()
+        publish()
+    }
+
+    fun forceIncomingHold(threadId: Long, initials: String, firstName: String, snippet: String) {
+        controller.showIncomingHoldForDebug(threadId, initials, firstName, snippet)
+        publish()
+    }
+
+    fun forceIncomingExpand(threadId: Long, initials: String, firstName: String, snippet: String) {
+        controller.showIncomingExpandForDebug(threadId, initials, firstName, snippet)
+        publish()
+    }
+
+    fun forceDispatch(event: CameraPillEvent) {
+        controller.dispatch(event)
+        publish()
+    }
+
     private fun isActive(): Boolean = hosts.get() > 0
 
     private fun publish() {

@@ -18,11 +18,14 @@
  */
 package dev.octoshrimpy.quik.feature.settings.about
 
+import androidx.appcompat.app.AppCompatActivity
 import dev.octoshrimpy.quik.common.base.QkViewContract
 import dev.octoshrimpy.quik.common.widget.PreferenceView
 import io.reactivex.Observable
 
 interface AboutView : QkViewContract<Unit> {
+
+    fun hostActivity(): AppCompatActivity?
 
     fun preferenceClicks(): Observable<PreferenceView>
 

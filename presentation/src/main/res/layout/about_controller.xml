@@ -49,6 +49,110 @@
             app:title="@string/about_memory_diagnostic_title"
             tools:visibility="visible" />
 
+        <LinearLayout
+            android:id="@+id/cameraPillDebugSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <dev.octoshrimpy.quik.common.widget.QkTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="8dp"
+                android:text="@string/about_camera_pill_debug_section"
+                android:textAppearance="?android:attr/textAppearanceSmall"
+                android:textColor="?android:attr/textColorSecondary" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugRest"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_rest_summary"
+                app:title="@string/about_camera_pill_debug_rest" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugSending"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_sending_summary"
+                app:title="@string/about_camera_pill_debug_sending" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugSent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_sent_summary"
+                app:title="@string/about_camera_pill_debug_sent" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugSendFailed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_send_failed_summary"
+                app:title="@string/about_camera_pill_debug_send_failed" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugIncomingHold"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_incoming_hold_summary"
+                app:title="@string/about_camera_pill_debug_incoming_hold" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugIncomingExpand"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_incoming_expand_summary"
+                app:title="@string/about_camera_pill_debug_incoming_expand" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugOtp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_otp_summary"
+                app:title="@string/about_camera_pill_debug_otp" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugOtpCopied"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_otp_copied_summary"
+                app:title="@string/about_camera_pill_debug_otp_copied" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugQuickReply"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_quick_reply_summary"
+                app:title="@string/about_camera_pill_debug_quick_reply" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugHide"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_hide_summary"
+                app:title="@string/about_camera_pill_debug_hide" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugCopyDiag"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_copy_summary"
+                app:title="@string/about_camera_pill_debug_copy" />
+
+            <dev.octoshrimpy.quik.common.widget.PreferenceView
+                android:id="@+id/cameraPillDebugPlayAll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:summary="@string/about_camera_pill_debug_play_all_summary"
+                app:title="@string/about_camera_pill_debug_play_all" />
+        </LinearLayout>
+
         <dev.octoshrimpy.quik.common.widget.PreferenceView
             android:id="@+id/version"
             android:layout_width="match_parent"

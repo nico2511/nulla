@@ -114,6 +114,53 @@ class CameraPillController(
 
     fun animationDurationMs(): Long = if (reduceMotion()) 0L else EXPAND_MS
 
+    fun resetToRest() {
+        settleRest()
+        queue.clear()
+    }
+
+    /** Debug / démo : pastille déjà dépliée. */
+    fun showIncomingHoldForDebug(
+        threadId: Long,
+        initials: String,
+        firstName: String,
+        snippet: String,
+    ) {
+        queue.clear()
+        model = UiModel(
+            phase = Phase.INCOMING_HOLD,
+            threadId = threadId,
+            initials = initials,
+            firstName = firstName,
+            preview = snippet,
+            expandProgress = 1f,
+            contentDescription = firstName,
+        )
+        phaseEndsAt = now() + INCOMING_HOLD_MS
+    }
+
+    /** Debug / démo : animation d’expansion en cours. */
+    fun showIncomingExpandForDebug(
+        threadId: Long,
+        initials: String,
+        firstName: String,
+        snippet: String,
+        expandProgress: Float = 0.35f,
+    ) {
+        queue.clear()
+        val progress = expandProgress.coerceIn(0.05f, 0.95f)
+        expandStartedAt = now() - (progress * EXPAND_MS).toLong()
+        model = UiModel(
+            phase = Phase.INCOMING_EXPAND,
+            threadId = threadId,
+            initials = initials,
+            firstName = firstName,
+            preview = snippet,
+            expandProgress = progress,
+            contentDescription = firstName,
+        )
+    }
+
     private fun apply(event: CameraPillEvent) {
         when (event) {
             is CameraPillEvent.IncomingMessage -> {

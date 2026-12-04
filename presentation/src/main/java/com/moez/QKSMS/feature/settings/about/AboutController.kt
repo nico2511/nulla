@@ -58,6 +58,7 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
         }
         refreshCrashReportSummary()
         binding.memoryDiagnostic.isVisible = BuildConfig.DEBUG
+        binding.cameraPillDebugSection.isVisible = AboutCameraPillDebugVisibility.showCameraPillDebugSection()
         val diag = dev.octoshrimpy.quik.feature.compose.ondevice.MemoryStripLastDiagnostic.last
         binding.memoryDiagnostic.summary = diag?.formatForDebug()?.lineSequence()?.firstOrNull()
             ?: binding.root.context.getString(R.string.about_memory_diagnostic_empty)
@@ -70,11 +71,20 @@ class AboutController : QkController<AboutControllerBinding, AboutView, Unit, Ab
         showBackButton(true)
     }
 
+    override fun hostActivity(): androidx.appcompat.app.AppCompatActivity? = activity as? androidx.appcompat.app.AppCompatActivity
+
     override fun preferenceClicks(): Observable<PreferenceView> = (0 until binding.preferences.childCount)
-            .map { index -> binding.preferences.getChildAt(index) }
-            .mapNotNull { view -> view as? PreferenceView }
-            .map { preference -> preference.clicks().map { preference } }
-            .let { preferences -> Observable.merge(preferences) }
+        .flatMap { index ->
+            val child = binding.preferences.getChildAt(index)
+            if (child is ViewGroup) {
+                (0 until child.childCount).map { child.getChildAt(it) }
+            } else {
+                listOf(child)
+            }
+        }
+        .mapNotNull { view -> view as? PreferenceView }
+        .map { preference -> preference.clicks().map { preference } }
+        .let { preferences -> Observable.merge(preferences) }
 
     override fun render(state: Unit) {
         // No special rendering required

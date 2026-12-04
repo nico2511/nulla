@@ -31,7 +31,17 @@ class CameraPillActivityDelegate @Inject constructor(
         overlay?.visibility = if (obscured) View.GONE else View.VISIBLE
     }
 
-    fun attach(activity: AppCompatActivity) {
+    fun attachForDebug(activity: AppCompatActivity) {
+        val decor = activity.window.decorView as ViewGroup
+        if (decor.findViewWithTag<View>(TAG_OVERLAY) != null) {
+            overlay = decor.findViewById(R.id.cameraPillOverlay)
+            overlay?.requestPlacementUpdate()
+            return
+        }
+        attach(activity, debug = true)
+    }
+
+    fun attach(activity: AppCompatActivity, debug: Boolean = false) {
         val decor = activity.window.decorView as ViewGroup
         decor.findViewWithTag<ViewGroup>(TAG_OVERLAY)?.let { decor.removeView(it) }
 
@@ -55,9 +65,17 @@ class CameraPillActivityDelegate @Inject constructor(
         pill.bind(
             bridge = bridge,
             scopeProvider = scope,
-            onOpenThread = { threadId -> navigator.showConversation(threadId) },
-            onReply = { threadId -> navigator.showConversation(threadId) },
-            onOtpCopied = { threadId -> conversationRepo.dismissMaintenantOtp(threadId) },
+            onOpenThread = { threadId ->
+                if (!debug) navigator.showConversation(threadId)
+            },
+            onReply = { threadId ->
+                if (!debug) navigator.showConversation(threadId)
+            },
+            onOtpCopied = { _ ->
+                if (!debug) {
+                    /* maquette debug : pas d’écriture Realm */
+                }
+            },
             onContentPadding = { /* EdgeToEdge only */ },
         )
         activity.lifecycle.addObserver(

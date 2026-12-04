@@ -20,13 +20,18 @@ package dev.octoshrimpy.quik.feature.settings.about
 
 import com.uber.autodispose.android.lifecycle.scope
 import com.uber.autodispose.autoDisposable
+import androidx.appcompat.app.AppCompatActivity
 import dev.octoshrimpy.quik.R
 import dev.octoshrimpy.quik.common.ExternalNavigator
 import dev.octoshrimpy.quik.common.base.QkPresenter
+import dev.octoshrimpy.quik.feature.camerapill.CameraCutoutDiagnostics
+import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugHarness
+import dev.octoshrimpy.quik.feature.camerapill.CameraPillDebugScenario
 import javax.inject.Inject
 
 class AboutPresenter @Inject constructor(
-    private val externalNavigator: ExternalNavigator
+    private val externalNavigator: ExternalNavigator,
+    private val cameraPillDebugHarness: CameraPillDebugHarness,
 ) : QkPresenter<AboutView, Unit>(Unit) {
 
     override fun bindIntents(view: AboutView) {
@@ -49,8 +54,54 @@ class AboutPresenter @Inject constructor(
                         R.id.crashReport -> view.showCrashReport()
 
                         R.id.memoryDiagnostic -> view.showMemoryDiagnostic()
+
+                        R.id.cameraPillDebugRest ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.REST_RING)
+
+                        R.id.cameraPillDebugSending ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.SENDING)
+
+                        R.id.cameraPillDebugSent ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.SENT)
+
+                        R.id.cameraPillDebugSendFailed ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.SEND_FAILED)
+
+                        R.id.cameraPillDebugIncomingHold ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.INCOMING_HOLD)
+
+                        R.id.cameraPillDebugIncomingExpand ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.INCOMING_EXPAND)
+
+                        R.id.cameraPillDebugOtp ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.OTP_RECEIVED)
+
+                        R.id.cameraPillDebugOtpCopied ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.OTP_COPIED)
+
+                        R.id.cameraPillDebugQuickReply ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.QUICK_REPLY_CARD)
+
+                        R.id.cameraPillDebugHide ->
+                            runCameraPillDebug(view, CameraPillDebugScenario.HIDE)
+
+                        R.id.cameraPillDebugCopyDiag -> {
+                            val act = view.hostActivity() ?: return@subscribe
+                            cameraPillDebugHarness.ensureHost(act)
+                            CameraCutoutDiagnostics.copyFromAbout(act)
+                        }
+
+                        R.id.cameraPillDebugPlayAll -> {
+                            val act = view.hostActivity() ?: return@subscribe
+                            cameraPillDebugHarness.playFullSequence(act)
+                        }
                     }
                 }
+    }
+
+    private fun runCameraPillDebug(view: AboutView, scenario: CameraPillDebugScenario) {
+        val act = view.hostActivity() ?: return
+        cameraPillDebugHarness.runScenario(act, scenario)
     }
 
 }
