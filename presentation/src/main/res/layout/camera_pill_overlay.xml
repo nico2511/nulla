@@ -20,7 +20,8 @@
         android:id="@+id/cameraPillTouch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:clipChildren="false"
+        android:clipChildren="true"
+        android:clipToOutline="true"
         android:clipToPadding="false"
         android:foreground="?attr/selectableItemBackgroundBorderless"
         tools:layout_gravity="center_horizontal">
@@ -29,9 +30,9 @@
             android:id="@+id/cameraPillIslandInk"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:background="@drawable/camera_pill_island_ink"
+            android:background="@android:color/transparent"
             android:visibility="gone"
-            tools:visibility="visible" />
+            tools:visibility="gone" />
 
         <View
             android:id="@+id/cameraPillRing"

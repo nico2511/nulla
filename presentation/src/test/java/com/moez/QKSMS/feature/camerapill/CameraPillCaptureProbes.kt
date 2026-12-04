@@ -298,6 +298,63 @@ object CameraPillCaptureProbes {
             colorNear(c, orange, 40) || colorNear(c, blue, 40)
     }
 
+    fun assertIslandCornerShape(
+        bitmap: Bitmap,
+        host: Rect,
+        inkRgb: Int,
+        paperRgb: Int,
+        allowErrorStroke: Boolean = false,
+    ) {
+        val errorStroke = Color.parseColor("#FFC41E24")
+        fun okTopInk(c: Int): Boolean =
+            colorNear(c, inkRgb, 28) || colorNear(c, INK, 32) ||
+                (allowErrorStroke && colorNear(c, errorStroke, 40))
+        val yTop = host.top.coerceIn(0, bitmap.height - 1)
+        val yBottomIn = (host.bottom - 2).coerceIn(0, bitmap.height - 1)
+        val xLeftTop = (host.left + 2).coerceIn(0, bitmap.width - 1)
+        val xRightTop = (host.right - 2).coerceIn(0, bitmap.width - 1)
+        val xCorner = (host.left + 2).coerceIn(0, bitmap.width - 1)
+        val xCornerR = (host.right - 2).coerceIn(0, bitmap.width - 1)
+        val topLeft = bitmap.getPixel(xLeftTop, yTop)
+        val topRight = bitmap.getPixel(xRightTop, yTop)
+        check(okTopInk(topLeft)) {
+            "top-left not ink ${Integer.toHexString(topLeft)}"
+        }
+        check(okTopInk(topRight)) {
+            "top-right not ink ${Integer.toHexString(topRight)}"
+        }
+        val bottomLeft = bitmap.getPixel(xCorner, yBottomIn)
+        val bottomRight = bitmap.getPixel(xCornerR, yBottomIn)
+        check(colorNear(bottomLeft, paperRgb, 28) || colorNear(bottomLeft, PAPER, 32)) {
+            "bottom-left not background (rounded) ${Integer.toHexString(bottomLeft)}"
+        }
+        check(colorNear(bottomRight, paperRgb, 28) || colorNear(bottomRight, PAPER, 32)) {
+            "bottom-right not background (rounded) ${Integer.toHexString(bottomRight)}"
+        }
+    }
+
+    fun assertSingleInkToneInBands(
+        bitmap: Bitmap,
+        host: Rect,
+        contentTopY: Int,
+        inkRgb: Int,
+        allowErrorStroke: Boolean,
+    ) {
+        val cx = ((host.left + host.right) / 2).coerceIn(0, bitmap.width - 1)
+        val holeY = (host.top + (contentTopY - host.top) / 2).coerceIn(host.top, bitmap.height - 1)
+        val contentY = (host.bottom - 24).coerceIn(contentTopY, bitmap.height - 1)
+        val holePx = bitmap.getPixel(cx, holeY)
+        val contentPx = bitmap.getPixel(cx, contentY)
+        fun ok(c: Int): Boolean =
+            colorNear(c, inkRgb, 32) || colorNear(c, INK, 36) ||
+                (allowErrorStroke && colorNear(c, Color.parseColor("#C41E24"), 48))
+        check(ok(holePx)) { "hole band tone ${Integer.toHexString(holePx)}" }
+        check(ok(contentPx)) { "content band tone ${Integer.toHexString(contentPx)}" }
+        check(colorNear(holePx, contentPx, 36) || (allowErrorStroke && ok(holePx) && ok(contentPx))) {
+            "two-tone hole=${Integer.toHexString(holePx)} content=${Integer.toHexString(contentPx)}"
+        }
+    }
+
     fun drawBusyPatternBackground(canvas: Canvas, width: Int, height: Int) {
         val tile = 24
         val colors = intArrayOf(

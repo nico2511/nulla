@@ -292,7 +292,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         return (0 until root.childCount).flatMap { collectPillTextViews(root.getChildAt(it)) }
     }
 
-    internal fun islandInkView(): View = binding.cameraPillIslandInk
+    internal fun islandInkView(): View = binding.cameraPillTouch
 
     internal fun phaseIconView(): View? = when (latest.phase) {
         CameraPillController.Phase.SENDING -> binding.cameraPillSendingIcon
@@ -778,23 +778,31 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun updateIslandChrome(phase: CameraPillController.Phase, placement: CameraCutoutPlacement) {
         val expanded = phase != CameraPillController.Phase.REST
-        binding.cameraPillIslandInk.isVisible = expanded
+        binding.cameraPillIslandInk.isVisible = false
         binding.cameraPillIslandColumn.isVisible = expanded
         binding.cameraPillRing.isVisible = !expanded && (latestPlacement?.showRing == true)
         if (expanded) {
-            binding.cameraPillIslandInk.alpha = 1f
             binding.cameraPillTouch.alpha = 1f
             binding.cameraPillTouch.foreground = null
-            val inkColor = if (phase == CameraPillController.Phase.SEND_FAILED) {
-                0xFFE8541E.toInt()
-            } else {
-                INK_COLOR_LIGHT
-            }
-            binding.cameraPillIslandInk.background = GradientDrawable().apply {
-                setColor(inkColor)
-                cornerRadius = ISLAND_CORNER_RADIUS_DP.dp.toFloat()
-            }
+            binding.cameraPillTouch.background = islandInkDrawable(phase)
+            binding.cameraPillTouch.clipToOutline = true
+            binding.cameraPillTouch.clipChildren = true
             binding.cameraPillRing.isVisible = false
+        } else {
+            binding.cameraPillTouch.background = null
+            binding.cameraPillTouch.clipToOutline = false
+            binding.cameraPillTouch.clipChildren = true
+        }
+    }
+
+    private fun islandInkDrawable(phase: CameraPillController.Phase): GradientDrawable {
+        val r = ISLAND_CORNER_RADIUS_DP.dp.toFloat()
+        return GradientDrawable().apply {
+            setColor(INK_COLOR_LIGHT)
+            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, r, r, r, r)
+            if (phase == CameraPillController.Phase.SEND_FAILED) {
+                setStroke(ERROR_STROKE_DP.dp, ERROR_STROKE_COLOR)
+            }
         }
     }
 
@@ -879,9 +887,9 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun ringFallback(): Int = latestPlacement?.ringDiameterPx?.coerceAtLeast(1) ?: 48
 
-    private fun showOpaqueSurface() {
+    private fun showSurfaceContent() {
         binding.cameraPillSurface.isVisible = true
-        binding.cameraPillSurface.setBackgroundColor(INK_COLOR_LIGHT)
+        binding.cameraPillSurface.setBackgroundColor(Color.TRANSPARENT)
     }
 
     private fun hideAllSurfaceChildren() {
@@ -948,7 +956,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.INCOMING_HOLD -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillIncomingCompact.isVisible = true
                 binding.cameraPillInitials.text = model.initials
                 binding.cameraPillFirstName.text = model.firstName
@@ -958,7 +966,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.INCOMING_EXPAND -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillIncomingExpand.isVisible = true
                 binding.cameraPillExpandName.text = model.firstName
                 binding.cameraPillExpandPreview.text = model.preview
@@ -967,7 +975,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.OTP -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillOtpRow.isVisible = true
                 binding.cameraPillOtpCode.text = model.otpCode
                 binding.cameraPillCopyIcon.isVisible = true
@@ -976,14 +984,14 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.OTP_COPIED -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillOtpCopiedRow.isVisible = true
                 binding.cameraPillTouch.contentDescription =
                     context.getString(R.string.camera_pill_copied_cd)
             }
             CameraPillController.Phase.SENDING -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillStatusRow.isVisible = true
                 binding.cameraPillStatusLabel.text =
                     context.getString(R.string.camera_pill_sending_label)
@@ -992,7 +1000,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.SENT -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillStatusRow.isVisible = true
                 binding.cameraPillStatusLabel.text =
                     context.getString(R.string.camera_pill_sent_label)
@@ -1001,7 +1009,7 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.SEND_FAILED -> {
                 binding.cameraPillTouch.isVisible = true
-                showOpaqueSurface()
+                showSurfaceContent()
                 binding.cameraPillStatusRow.isVisible = true
                 binding.cameraPillStatusLabel.text =
                     context.getString(R.string.camera_pill_send_failed_label)
@@ -1067,8 +1075,11 @@ class CameraPillOverlay @JvmOverloads constructor(
         private const val OPEN_CONTENT_FADE_DELAY_MS = 120L
         private const val SIDE_MARGIN_DP = 12
         private const val INCOMING_EXPAND_MAX_WIDTH_DP = 320
-        private const val ISLAND_CORNER_RADIUS_DP = 18
+        private const val ISLAND_CORNER_RADIUS_DP = 20
+        private const val ERROR_STROKE_DP = 2
         val INK_COLOR_LIGHT: Int = Color.parseColor("#FF1A1A18")
+        val ERROR_STROKE_COLOR: Int = Color.parseColor("#FFC41E24")
+        val PAPER_COLOR_LIGHT: Int = Color.parseColor("#FFF7F6F2")
         /** Marge sous le trou physique : contenu (îlot) commence en dessous. */
         const val HOLE_CLEARANCE_DP = 6
     }
