@@ -8,11 +8,12 @@ import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 internal class CameraPillSpringMorph(
     private val hostView: View,
-    private val onUpdate: (IslandFrame, Float, Float) -> Unit,
+    private val onUpdate: (IslandFrame, Float) -> Unit,
     private val onEnd: (IslandFrame) -> Unit,
 ) {
     private var left = 0f
@@ -21,7 +22,10 @@ internal class CameraPillSpringMorph(
     private var height = 1f
     private var radius = 0f
     private var scaleY = 1f
-    private var contentReveal = 1f
+
+    private var morphStartWidth = 1f
+    private var morphTargetWidth = 1f
+    private var profile: CameraPillMorphSpringConfig.Profile = CameraPillMorphSpringConfig.Profile.OPEN
 
     private val widthAnim = springChannel("width") { width = it; emit() }
     private val heightAnim = springChannel("height") { height = it; emit() }
@@ -29,9 +33,9 @@ internal class CameraPillSpringMorph(
     private val topAnim = springChannel("top") { top = it; emit() }
     private val radiusAnim = springChannel("radius") { radius = it; emit() }
     private val scaleYAnim = springChannel("scaleY") { scaleY = it; emit() }
-    private val contentAnim = springChannel("content") { contentReveal = it.coerceIn(0f, 1f); emit() }
 
-    private val springs = listOf(widthAnim, heightAnim, leftAnim, topAnim, radiusAnim, scaleYAnim, contentAnim)
+    private val frameSprings = listOf(widthAnim, heightAnim, leftAnim, topAnim, radiusAnim)
+    private val springs = frameSprings + scaleYAnim
 
     fun cancel() {
         springs.forEach { it.cancel() }
@@ -42,45 +46,66 @@ internal class CameraPillSpringMorph(
     fun snapTo(frame: IslandFrame) {
         cancel()
         setFrame(frame)
+        morphStartWidth = frame.width.toFloat()
+        morphTargetWidth = morphStartWidth
         scaleY = 1f
-        contentReveal = 1f
         emit()
     }
 
     fun animateTo(
         from: IslandFrame,
         to: IslandFrame,
+        profile: CameraPillMorphSpringConfig.Profile,
         expand: Boolean,
         slow: Boolean,
         animatorScaleZero: Boolean,
     ) {
         cancel()
+        this.profile = profile
         setFrame(from)
-        scaleY = if (expand) 0.96f else 1f
-        contentReveal = if (expand) 0f else 1f
+        morphStartWidth = from.width.toFloat()
+        morphTargetWidth = to.width.toFloat()
+        scaleY = if (expand && profile != CameraPillMorphSpringConfig.Profile.CLOSE) {
+            CameraPillMorphSpringConfig.SCALE_Y_START
+        } else {
+            1f
+        }
         emit()
         if (animatorScaleZero) {
             snapTo(to)
             onEnd(to)
             return
         }
-        configureSprings(expand, slow)
+        configureSprings(profile, slow)
         startFromCurrent(to, expand)
         widthAnim.addEndListener(endListener)
     }
 
-    fun retarget(to: IslandFrame, expand: Boolean, slow: Boolean) {
-        configureSprings(expand, slow)
+    fun retarget(to: IslandFrame, profile: CameraPillMorphSpringConfig.Profile, expand: Boolean, slow: Boolean) {
+        this.profile = profile
+        morphTargetWidth = to.width.toFloat()
+        configureSprings(profile, slow)
         startFromCurrent(to, expand)
-    }
-
-    fun applySquish(hostView: View) {
-        hostView.scaleY = scaleY
-        hostView.pivotY = hostView.height / 2f
     }
 
     internal fun doAnimationFrame(frameTimeNanos: Long) {
         springs.filter { it.isRunning }.forEach { it.doAnimationFrame(frameTimeNanos) }
+    }
+
+    fun widthMorphProgress(): Float {
+        val span = morphTargetWidth - morphStartWidth
+        if (abs(span) < 0.5f) return 1f
+        return ((width - morphStartWidth) / span).coerceIn(0f, 1f)
+    }
+
+    internal fun stiffnessForTest(): Float = frameSprings.first().spring.stiffness
+
+    internal fun dampingRatioForTest(): Float = frameSprings.first().spring.dampingRatio
+
+    internal fun profileForTest(): CameraPillMorphSpringConfig.Profile = profile
+
+    internal fun setProfileForTest(value: CameraPillMorphSpringConfig.Profile) {
+        profile = value
     }
 
     private val endListener = DynamicAnimation.OnAnimationEndListener { animation, canceled, _, _ ->
@@ -96,30 +121,23 @@ internal class CameraPillSpringMorph(
         heightAnim.setStartValue(height)
         radiusAnim.setStartValue(radius)
         scaleYAnim.setStartValue(scaleY)
-        if (expand) {
-            contentAnim.setStartValue(0f)
-        } else {
-            contentAnim.setStartValue(contentReveal)
-        }
         leftAnim.animateToFinalPosition(to.left.toFloat())
         topAnim.animateToFinalPosition(to.top.toFloat())
         widthAnim.animateToFinalPosition(to.width.toFloat())
         heightAnim.animateToFinalPosition(to.height.toFloat())
         radiusAnim.animateToFinalPosition(to.cornerRadiusPx)
         scaleYAnim.animateToFinalPosition(1f)
-        contentAnim.animateToFinalPosition(1f)
     }
 
-    private fun configureSprings(expand: Boolean, slow: Boolean) {
-        val stiffness = (if (expand) 450f else 520f) / (if (slow) 25f else 1f)
-        val damping = if (expand) 0.72f else 0.88f
-        springs.forEach {
+    private fun configureSprings(profile: CameraPillMorphSpringConfig.Profile, slow: Boolean) {
+        val stiffness = CameraPillMorphSpringConfig.stiffness(profile, slow)
+        val damping = CameraPillMorphSpringConfig.dampingRatio(profile)
+        frameSprings.forEach {
             it.spring.stiffness = stiffness
             it.spring.dampingRatio = damping
         }
-        scaleYAnim.spring.dampingRatio = 0.68f
-        contentAnim.spring.stiffness = stiffness * 1.1f
-        contentAnim.spring.dampingRatio = damping
+        scaleYAnim.spring.stiffness = stiffness
+        scaleYAnim.spring.dampingRatio = damping
     }
 
     private fun setFrame(frame: IslandFrame) {
@@ -139,7 +157,7 @@ internal class CameraPillSpringMorph(
     )
 
     private fun emit() {
-        onUpdate(currentFrame(), contentReveal, scaleY)
+        onUpdate(currentFrame(), scaleY)
     }
 
     private fun springChannel(
@@ -154,7 +172,6 @@ internal class CameraPillSpringMorph(
                 "top" -> top
                 "radius" -> radius
                 "scaleY" -> scaleY
-                "content" -> contentReveal
                 else -> 0f
             }
 
@@ -164,7 +181,7 @@ internal class CameraPillSpringMorph(
         }).apply {
             spring = SpringForce().apply {
                 dampingRatio = SpringForce.DAMPING_RATIO_NO_BOUNCY
-                stiffness = 450f
+                stiffness = CameraPillMorphSpringConfig.OPEN_STIFFNESS
             }
             minimumVisibleChange = 0.5f
         }

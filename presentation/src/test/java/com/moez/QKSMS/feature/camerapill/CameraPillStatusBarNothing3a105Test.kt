@@ -49,6 +49,7 @@ class CameraPillStatusBarNothing3a105Test {
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         AppComponentManager.init(app)
+        CameraPillNothing3aTestSupport.prepareDeviceDefaults(app)
         Settings.Global.putFloat(
             app.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -122,7 +123,12 @@ class CameraPillStatusBarNothing3a105Test {
             overlay,
             hole,
             overlay.holeSafeZoneInOverlay(),
+        )
+        val host = CameraPillCaptureProbes.viewRectInAncestor(overlay.islandInkView(), overlay)
+        CameraPillCaptureProbes.assertCompactIslandInkMeasuredOnBitmap(
+            bmp,
             maxWidthPx = CameraPillOverlay.COMPACT_DEFAULT_MAX_WIDTH_PX,
+            hostRectHint = host,
         )
         CameraPillCaptureProbes.assertCompactLobedInkSides(bmp, overlay)
         CameraPillCaptureProbes.assertNoPaperArcOnCompactStatusLabel(bmp, overlay)
@@ -148,6 +154,7 @@ class CameraPillStatusBarNothing3a105Test {
             View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY),
         )
         decor.layout(0, 0, W, H)
+        CameraPillNothing3aTestSupport.attachDefaultDebugCalibration(overlay, activity.applicationContext)
         overlay.applyPlacementForTest(
             cutoutRects = listOf(CutoutRect(coarseRect.left, coarseRect.top, coarseRect.right, coarseRect.bottom)),
             cutoutPathBounds = pathBounds,

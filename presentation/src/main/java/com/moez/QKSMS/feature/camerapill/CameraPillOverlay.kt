@@ -80,42 +80,76 @@ class CameraPillOverlay @JvmOverloads constructor(
     internal var statusBarHost: CameraPillStatusBarHost? = null
 
     private var committedHostRect: HostRect? = null
+    private var compactRelayoutGuard = false
+    private var layingOutCompactChildren = false
     private var committedCornerRadiusPx: Float = 0f
     private var previousPhase: CameraPillController.Phase = CameraPillController.Phase.REST
     private lateinit var springMorph: CameraPillSpringMorph
+    private lateinit var morphContent: CameraPillMorphContentTransition
+    private var morphLayoutFrozenWidthPx: Int? = null
+    private var morphSuppressIncomingLayout = false
 
     private fun ensureSpringMorph() {
         if (::springMorph.isInitialized) return
+        morphContent = CameraPillMorphContentTransition(
+            translationEnterDp = 4f,
+            density = resources.displayMetrics.density,
+        )
         springMorph = CameraPillSpringMorph(
-        hostView = binding.cameraPillTouch,
-        onUpdate = { frame, contentAlpha, scaleY ->
-            val placement = latestPlacement ?: return@CameraPillSpringMorph
-            committedCornerRadiusPx = frame.cornerRadiusPx
-            applyHostLayout(frame.toHostRect(), placement, latest.phase, requestLayoutPass = false)
-            binding.cameraPillTouch.pivotY = binding.cameraPillTouch.height / 2f
-            binding.cameraPillTouch.scaleY = scaleY
-            val reveal = contentAlpha.coerceIn(0f, 1f)
-            if (CameraPillIslandGeometry.isCompactPhase(latest.phase)) {
-                binding.cameraPillCompactRow.alpha = reveal
-            } else if (latest.phase != CameraPillController.Phase.REST) {
-                binding.cameraPillIslandColumn.alpha = reveal
-            }
-        },
-        onEnd = { frame ->
-            committedHostRect = frame.toHostRect()
-            committedCornerRadiusPx = frame.cornerRadiusPx
-            if (latest.phase == CameraPillController.Phase.REST) {
-                statusBarHost?.onCollapseAnimationFinished()
-            }
-        },
+            hostView = binding.cameraPillTouch,
+            onUpdate = { frame, scaleY ->
+                val placement = latestPlacement ?: return@CameraPillSpringMorph
+                committedCornerRadiusPx = frame.cornerRadiusPx
+                morphLayoutFrozenWidthPx = frame.width
+                applyHostLayout(frame.toHostRect(), placement, latest.phase, requestLayoutPass = false)
+                binding.cameraPillTouch.pivotY = binding.cameraPillTouch.height / 2f
+                binding.cameraPillTouch.scaleY = scaleY
+                morphContent.onWidthMorphProgress(springMorph.widthMorphProgress())
+                applyMorphContentLayerAlpha()
+            },
+            onEnd = { frame ->
+                morphLayoutFrozenWidthPx = null
+                morphSuppressIncomingLayout = false
+                morphContent.snapVisible()
+                applyMorphContentLayerAlpha()
+                committedHostRect = frame.toHostRect()
+                committedCornerRadiusPx = frame.cornerRadiusPx
+                if (latest.phase == CameraPillController.Phase.REST) {
+                    statusBarHost?.onCollapseAnimationFinished()
+                }
+            },
         )
     }
 
-    private enum class MorphKind {
-        OPEN,
-        CLOSE,
-        PHASE_CHANGE,
-        NONE,
+    private fun applyMorphContentLayerAlpha() {
+        contentContainerForPhase(latest.phase)?.let { incoming ->
+            morphContent.applyToContentContainer(incoming, isIncomingLayer = true)
+        }
+        if (previousPhase != latest.phase) {
+            contentContainerForPhase(previousPhase)?.let { outgoing ->
+                if (outgoing !== contentContainerForPhase(latest.phase)) {
+                    morphContent.applyToContentContainer(outgoing, isIncomingLayer = false)
+                }
+            }
+        }
+    }
+
+    private fun contentContainerForPhase(phase: CameraPillController.Phase): View? = when {
+        CameraPillIslandGeometry.isCompactPhase(phase) -> binding.cameraPillCompactRow
+        phase == CameraPillController.Phase.INCOMING_EXPAND ||
+            phase == CameraPillController.Phase.EXPANDED_CARD ||
+            phase == CameraPillController.Phase.OTP
+        -> binding.cameraPillIslandColumn
+        phase == CameraPillController.Phase.OTP_COPIED ||
+            phase == CameraPillController.Phase.SENDING ||
+            phase == CameraPillController.Phase.SENT ||
+            phase == CameraPillController.Phase.SEND_FAILED
+        -> if (CameraPillIslandGeometry.isCompactPhase(phase)) {
+            binding.cameraPillCompactRow
+        } else {
+            binding.cameraPillSurface
+        }
+        else -> null
     }
 
     internal data class HostRect(
@@ -210,7 +244,13 @@ class CameraPillOverlay @JvmOverloads constructor(
         val placement = latestPlacement ?: return
         val rect = committedHostRect ?: return
         if (!CameraPillIslandGeometry.isCompactPhase(latest.phase)) return
-        layoutCompactChildren(rect, placement)
+        if (layingOutCompactChildren) return
+        layingOutCompactChildren = true
+        try {
+            layoutCompactChildren(rect, placement)
+        } finally {
+            layingOutCompactChildren = false
+        }
     }
 
     fun onDebugCalibrationChanged() {
@@ -276,6 +316,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         to: HostRect,
         phase: CameraPillController.Phase,
     ) {
+        ensureSpringMorph()
         springMorph.cancel()
         val placement = latestPlacement ?: return
         val t = progress.coerceIn(0f, 1f)
@@ -306,7 +347,40 @@ class CameraPillOverlay @JvmOverloads constructor(
         previousPhase = CameraPillController.Phase.REST
         committedHostRect = null
         committedCornerRadiusPx = 0f
+        morphLayoutFrozenWidthPx = null
+        ensureSpringMorph()
         springMorph.cancel()
+        morphContent.cancel()
+    }
+
+    internal fun widthMorphProgressForTest(): Float {
+        ensureSpringMorph()
+        return springMorph.widthMorphProgress()
+    }
+
+    internal fun incomingContentAlphaForTest(): Float {
+        ensureSpringMorph()
+        return morphContent.incomingAlpha
+    }
+
+    internal fun outgoingContentAlphaForTest(): Float {
+        ensureSpringMorph()
+        return morphContent.outgoingAlpha
+    }
+
+    internal fun morphSpringProfileForTest(): CameraPillMorphSpringConfig.Profile {
+        ensureSpringMorph()
+        return springMorph.profileForTest()
+    }
+
+    internal fun morphSpringStiffnessForTest(): Float {
+        ensureSpringMorph()
+        return springMorph.stiffnessForTest()
+    }
+
+    internal fun morphSpringDampingForTest(): Float {
+        ensureSpringMorph()
+        return springMorph.dampingRatioForTest()
     }
 
     internal fun committedCornerRadiusPxForTest(): Float = committedCornerRadiusPx
@@ -601,13 +675,13 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun animSpeedMultiplier(): Float = if (slowAnimationsEnabled()) 5f else 1f
 
-    private fun morphDurationMs(kind: MorphKind): Long {
-        if (kind == MorphKind.NONE || systemAnimatorScale() == 0f) return 0L
+    private fun morphDurationMs(kind: CameraPillMorphSpringConfig.MorphKind): Long {
+        if (kind == CameraPillMorphSpringConfig.MorphKind.NONE || systemAnimatorScale() == 0f) return 0L
         val base = when (kind) {
-            MorphKind.OPEN -> OPEN_MORPH_MS
-            MorphKind.CLOSE -> CLOSE_MORPH_MS
-            MorphKind.PHASE_CHANGE -> PHASE_MORPH_MS
-            MorphKind.NONE -> 0L
+            CameraPillMorphSpringConfig.MorphKind.OPEN -> OPEN_MORPH_MS
+            CameraPillMorphSpringConfig.MorphKind.CLOSE -> CLOSE_MORPH_MS
+            CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE -> PHASE_MORPH_MS
+            CameraPillMorphSpringConfig.MorphKind.NONE -> 0L
         }
         return (base * animSpeedMultiplier()).toLong()
     }
@@ -615,69 +689,186 @@ class CameraPillOverlay @JvmOverloads constructor(
     private fun morphKind(
         from: CameraPillController.Phase,
         to: CameraPillController.Phase,
-    ): MorphKind = when {
-        from == CameraPillController.Phase.REST && to != CameraPillController.Phase.REST -> MorphKind.OPEN
-        from != CameraPillController.Phase.REST && to == CameraPillController.Phase.REST -> MorphKind.CLOSE
-        from != to -> MorphKind.PHASE_CHANGE
-        else -> MorphKind.NONE
+    ): CameraPillMorphSpringConfig.MorphKind = when {
+        from == CameraPillController.Phase.REST && to != CameraPillController.Phase.REST ->
+            CameraPillMorphSpringConfig.MorphKind.OPEN
+        from != CameraPillController.Phase.REST && to == CameraPillController.Phase.REST ->
+            CameraPillMorphSpringConfig.MorphKind.CLOSE
+        from != to -> CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE
+        else -> CameraPillMorphSpringConfig.MorphKind.NONE
     }
 
     private fun layoutPillForCurrentPhase(
         placement: CameraCutoutPlacement,
         animate: Boolean,
-        kind: MorphKind,
+        kind: CameraPillMorphSpringConfig.MorphKind,
+        fromPhase: CameraPillController.Phase,
     ) {
-        val targetFrame = computeIslandFrame(placement, latest)
+        val targetFrame = islandFrameForPhase(placement, latest.phase, latest)
         val target = targetFrame.toHostRect()
         val fromFrame = committedHostRect?.let { rect ->
             IslandFrame(rect.left, rect.top, rect.width, rect.height, committedCornerRadiusPx)
         } ?: targetFrame
         val from = fromFrame.toHostRect()
+        ensureSpringMorph()
         springMorph.cancel()
+        morphContent.cancel()
         val instant = !animate ||
-            kind == MorphKind.NONE ||
-            systemAnimatorScale() == 0f ||
-            from == target
-        if (instant || (from == target && kind != MorphKind.PHASE_CHANGE)) {
+            kind == CameraPillMorphSpringConfig.MorphKind.NONE ||
+            systemAnimatorScale() == 0f
+        if (
+            instant ||
+            (from == target && kind != CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE &&
+                !isSendingToSentCompact(fromPhase, latest.phase, fromFrame, targetFrame))
+        ) {
             springMorph.snapTo(targetFrame)
+            morphContent.snapVisible()
             applyHostLayout(target, placement, latest.phase)
             committedHostRect = target
             committedCornerRadiusPx = targetFrame.cornerRadiusPx
             binding.cameraPillCompactRow.alpha = 1f
             binding.cameraPillIslandColumn.alpha = 1f
+            binding.cameraPillCompactRow.translationY = 0f
+            binding.cameraPillCompactRow.scaleX = 1f
+            binding.cameraPillCompactRow.scaleY = 1f
             syncStatusBarForPhase(latest.phase, instant = true, kind = kind)
             return
         }
-        val expand = kind == MorphKind.OPEN || kind == MorphKind.PHASE_CHANGE
+        syncStatusBarForPhase(latest.phase, instant = false, kind = kind)
+        if (isSendingToSentCompact(fromPhase, latest.phase, fromFrame, targetFrame)) {
+            runSendingToSentCrossfade(placement, targetFrame, fromFrame)
+            maybeHapticForPhase(latest.phase)
+            return
+        }
+        val profile = CameraPillMorphSpringConfig.profile(kind, from.width, target.width)
+        springMorph.setProfileForTest(profile)
+        val expand = kind == CameraPillMorphSpringConfig.MorphKind.OPEN ||
+            (kind == CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE && target.width >= from.width)
+        val slow = slowAnimationsEnabled()
+        val scaleZero = systemAnimatorScale() == 0f
+        if (
+            kind == CameraPillMorphSpringConfig.MorphKind.CLOSE ||
+            (kind == CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE && target.width < from.width)
+        ) {
+            springMorph.setProfileForTest(profile)
+            morphContent.prepareOutgoingVisible()
+            applyPhaseContent(latest.copy(phase = fromPhase))
+            morphSuppressIncomingLayout = true
+            morphContent.fadeOutOutgoing(CameraPillMorphSpringConfig.CONTENT_EXIT_DURATION_MS) {
+                morphSuppressIncomingLayout = false
+                applyPhaseContent(latest)
+                morphContent.prepareIncomingHidden()
+                if (kind == CameraPillMorphSpringConfig.MorphKind.CLOSE &&
+                    latest.phase == CameraPillController.Phase.REST
+                ) {
+                    applyRestVisibility(placement)
+                }
+                startSpringMorph(
+                    fromFrame,
+                    targetFrame,
+                    profile,
+                    expand = false,
+                    slow = slow,
+                    scaleZero = scaleZero,
+                )
+            }
+            applyMorphContentLayerAlpha()
+            maybeHapticForPhase(latest.phase)
+            return
+        }
+        morphContent.prepareIncomingHidden()
+        applyMorphContentLayerAlpha()
+        startSpringMorph(fromFrame, targetFrame, profile, expand, slow, scaleZero)
+        if (kind == CameraPillMorphSpringConfig.MorphKind.CLOSE &&
+            latest.phase == CameraPillController.Phase.REST
+        ) {
+            applyRestVisibility(placement)
+        }
+        maybeHapticForPhase(latest.phase)
+    }
+
+    private fun islandFrameForPhase(
+        placement: CameraCutoutPlacement,
+        phase: CameraPillController.Phase,
+        model: CameraPillController.UiModel,
+    ): IslandFrame = if (CameraPillIslandGeometry.isCompactPhase(phase)) {
+        compactIslandFrame(placement, model)
+    } else {
+        computeIslandFrame(placement, model)
+    }
+
+    private fun startSpringMorph(
+        fromFrame: IslandFrame,
+        targetFrame: IslandFrame,
+        profile: CameraPillMorphSpringConfig.Profile,
+        expand: Boolean,
+        slow: Boolean,
+        scaleZero: Boolean,
+    ) {
         if (springMorph.isRunning()) {
-            springMorph.retarget(targetFrame, expand = expand, slow = slowAnimationsEnabled())
+            springMorph.retarget(targetFrame, profile, expand, slow)
         } else {
             springMorph.animateTo(
                 fromFrame,
                 targetFrame,
-                expand = expand,
-                slow = slowAnimationsEnabled(),
-                animatorScaleZero = systemAnimatorScale() == 0f,
+                profile,
+                expand,
+                slow,
+                scaleZero,
             )
         }
-        if (kind == MorphKind.CLOSE && latest.phase == CameraPillController.Phase.REST) {
-            applyRestVisibility(placement)
+    }
+
+    private fun isSendingToSentCompact(
+        fromPhase: CameraPillController.Phase,
+        toPhase: CameraPillController.Phase,
+        from: IslandFrame,
+        to: IslandFrame,
+    ): Boolean =
+        fromPhase == CameraPillController.Phase.SENDING &&
+            toPhase == CameraPillController.Phase.SENT &&
+            kotlin.math.abs(from.width - to.width) <= 2
+
+    private fun runSendingToSentCrossfade(
+        placement: CameraCutoutPlacement,
+        targetFrame: IslandFrame,
+        fromFrame: IslandFrame,
+    ) {
+        morphLayoutFrozenWidthPx = fromFrame.width
+        springMorph.snapTo(fromFrame)
+        applyHostLayout(fromFrame.toHostRect(), placement, latest.phase)
+        committedHostRect = fromFrame.toHostRect()
+        committedCornerRadiusPx = fromFrame.cornerRadiusPx
+        binding.cameraPillSendingIcon.isVisible = true
+        binding.cameraPillSentCheck.isVisible = true
+        binding.cameraPillSendingIcon.alpha = 1f
+        binding.cameraPillSentCheck.alpha = 0f
+        morphContent.crossfadeViews(
+            binding.cameraPillSendingIcon,
+            binding.cameraPillSentCheck,
+            CameraPillMorphSpringConfig.SENDING_SENT_CROSSFADE_MS,
+        ) {
+            morphLayoutFrozenWidthPx = null
+            applyPhaseContent(latest)
+            springMorph.snapTo(targetFrame)
+            applyHostLayout(targetFrame.toHostRect(), placement, latest.phase)
+            committedHostRect = targetFrame.toHostRect()
+            committedCornerRadiusPx = targetFrame.cornerRadiusPx
+            morphContent.snapVisible()
         }
-        syncStatusBarForPhase(latest.phase, instant = false, kind = kind)
-        maybeHapticForPhase(latest.phase)
     }
 
     private fun syncStatusBarForPhase(
         phase: CameraPillController.Phase,
         instant: Boolean,
-        kind: MorphKind,
+        kind: CameraPillMorphSpringConfig.MorphKind,
     ) {
         val host = statusBarHost ?: return
         if (phase != CameraPillController.Phase.REST) {
             host.onIslandActive()
             return
         }
-        if (instant || kind != MorphKind.CLOSE) {
+        if (instant || kind != CameraPillMorphSpringConfig.MorphKind.CLOSE) {
             host.onIslandIdle(immediate = true)
         } else {
             host.onIslandIdle(immediate = false)
@@ -776,7 +967,46 @@ class CameraPillOverlay @JvmOverloads constructor(
         }
         if (CameraPillIslandGeometry.isCompactPhase(phase)) {
             layoutCompactChildren(rect, placement)
+            maybeExpandCompactHostToFitContent(rect, placement, phase)
         }
+    }
+
+    private fun maybeExpandCompactHostToFitContent(
+        rect: HostRect,
+        placement: CameraCutoutPlacement,
+        phase: CameraPillController.Phase,
+    ) {
+        if (compactRelayoutGuard) return
+        val gap = holeZoneWidthPx(placement)
+        val slots = measureCompactSlotsForFrame()
+        val needed = compactWidthForHoleAlignedLayout(placement, slots)
+        if (needed <= rect.width) return
+        compactRelayoutGuard = true
+        val overlayW = if (width > 0) width else resources.displayMetrics.widthPixels
+        val frame = CameraPillIslandGeometry.computeFrame(
+            placement = placement,
+            phase = phase,
+            overlayWidthPx = overlayW,
+            density = resources.displayMetrics.density,
+            compactWidthPx = needed,
+            compactHeightPx = rect.height,
+            expandedWidthPx = 0,
+            expandedHeightPx = 0,
+            expandProgress = latest.expandProgress,
+        )
+        val newRect = frame.toHostRect()
+        hostWidthPx = newRect.width
+        hostHeightPx = newRect.height
+        committedHostRect = newRect
+        committedCornerRadiusPx = frame.cornerRadiusPx
+        binding.cameraPillTouch.updateLayoutParams<LayoutParams> {
+            width = newRect.width
+            height = newRect.height
+            leftMargin = newRect.left.coerceAtLeast(0)
+            topMargin = newRect.top.coerceAtLeast(0)
+        }
+        layoutCompactChildren(newRect, placement)
+        compactRelayoutGuard = false
     }
 
     private fun updateIslandChrome(
@@ -852,21 +1082,36 @@ class CameraPillOverlay @JvmOverloads constructor(
         model: CameraPillController.UiModel,
         placement: CameraCutoutPlacement,
     ): Pair<Int, Int> {
+        val frame = compactIslandFrame(placement, model)
+        return frame.width to frame.height
+    }
+
+    private fun compactIslandFrame(
+        placement: CameraCutoutPlacement,
+        model: CameraPillController.UiModel,
+    ): IslandFrame {
         syncCompactChrome(model)
-        val clearancePx = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
-        val gap = placement.holeRectInOverlay?.let { hole ->
-            hole.width + clearancePx * 2
-        } ?: CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
-        val (leadW, trailW) = measureCompactLeadTrailWidths(rectHeightForMeasure())
-        val rowPadL = binding.cameraPillCompactRow.paddingLeft
-        val rowPadR = binding.cameraPillCompactRow.paddingRight
-        val wing = compactWingPx(leadW, trailW)
-        var w = wing * 2 + gap + rowPadL + rowPadR
+        val gap = holeZoneWidthPx(placement)
+        val slots = measureCompactSlotsForFrame()
+        val w = compactWidthForHoleAlignedLayout(placement, slots)
         val h = CameraPillIslandGeometry.compactHeightPx(
             placement.ringDiameterPx,
             resources.displayMetrics.density,
         )
-        return w to h
+        val overlayW = if (width > 0) width else resources.displayMetrics.widthPixels
+        val frame = CameraPillIslandGeometry.computeFrame(
+            placement = placement,
+            phase = model.phase,
+            overlayWidthPx = overlayW,
+            density = resources.displayMetrics.density,
+            compactWidthPx = w,
+            compactHeightPx = h,
+            expandedWidthPx = 0,
+            expandedHeightPx = 0,
+            expandProgress = model.expandProgress,
+        )
+        val frozen = morphLayoutFrozenWidthPx
+        return if (frozen != null && frozen > 0) frame.copy(width = frozen) else frame
     }
 
     private fun measureExpandedContentSize(
@@ -987,26 +1232,58 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun compactLobeHoleGapPx(): Int = COMPACT_LOBE_HOLE_GAP_DP.dp
 
-    private fun compactWingPx(leadW: Int, trailW: Int): Int = max(
-        compactLobeOuterPadPx() + leadW + compactLobeHoleGapPx(),
-        compactLobeHoleGapPx() + trailW + compactLobeOuterPadPx(),
-    )
+    private fun compactTightWidthPx(
+        leadW: Int,
+        trailW: Int,
+        holeZoneWidthPx: Int,
+    ): Int {
+        val outer = compactLobeOuterPadPx()
+        val holeGap = compactLobeHoleGapPx()
+        val rowPadL = binding.cameraPillCompactRow.paddingLeft
+        val rowPadR = binding.cameraPillCompactRow.paddingRight
+        return outer + leadW + holeGap + holeZoneWidthPx + holeGap + trailW + outer + rowPadL + rowPadR
+    }
+
+    private fun compactWidthForHoleAlignedLayout(
+        placement: CameraCutoutPlacement,
+        slots: CompactSlotMeasure,
+    ): Int {
+        val gapW = holeZoneWidthPx(placement)
+        val symmetric = compactTightWidthPx(slots.leadW, slots.trailW, gapW)
+        val hole = placement.holeRectInOverlay
+        if (hole == null) return symmetric
+        val cx = placement.centerXInOverlay.roundToInt()
+        val clearance = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
+        val holeGap = compactLobeHoleGapPx()
+        val outer = compactLobeOuterPadPx()
+        val rowPadL = binding.cameraPillCompactRow.paddingLeft
+        val rowPadR = binding.cameraPillCompactRow.paddingRight
+        val trailMinHalf =
+            hole.left - clearance - cx + gapW + holeGap + slots.trailW + outer + rowPadR
+        val leadMinHalf =
+            outer + slots.leadW + holeGap - hole.left + clearance + cx + rowPadL
+        val holeAligned = (max(trailMinHalf, leadMinHalf) * 2).coerceAtLeast(symmetric)
+        return holeAligned.coerceAtMost(COMPACT_DEFAULT_MAX_WIDTH_PX + 1)
+    }
 
     private fun compactIslandWidthPx(
         leadW: Int,
         trailW: Int,
         holeZoneWidthPx: Int,
-    ): Int {
-        val rowPadL = binding.cameraPillCompactRow.paddingLeft
-        val rowPadR = binding.cameraPillCompactRow.paddingRight
-        return compactWingPx(leadW, trailW) * 2 + holeZoneWidthPx + rowPadL + rowPadR
-    }
+    ): Int = compactTightWidthPx(leadW, trailW, holeZoneWidthPx)
+
+    private data class CompactSlotMeasure(
+        val leadW: Int,
+        val leadH: Int,
+        val trailW: Int,
+        val trailH: Int,
+    )
 
     private fun applyOtpCopiedCompactLabelIfNeeded(placement: CameraCutoutPlacement) {
         val holeZone = holeZoneWidthPx(placement)
         remeasureCompactSlots(rectHeightForMeasure())
-        val (leadW, trailW) = measureCompactLeadTrailWidths(rectHeightForMeasure())
-        val w = compactIslandWidthPx(leadW, trailW, holeZone)
+        val slots = measureCompactSlots(rectHeightForMeasure())
+        val w = compactWidthForHoleAlignedLayout(placement, slots)
         if (w <= COMPACT_DEFAULT_MAX_WIDTH_PX) return
         binding.cameraPillOtpCopiedLabel.text = context.getString(R.string.camera_pill_copied_cd)
         remeasureCompactSlots(rectHeightForMeasure())
@@ -1017,9 +1294,9 @@ class CameraPillOverlay @JvmOverloads constructor(
         binding.cameraPillStatusLabel.text = full
         val holeZone = holeZoneWidthPx(placement)
         remeasureCompactSlots(rectHeightForMeasure())
-        val (leadW, trailW) = measureCompactLeadTrailWidths(rectHeightForMeasure())
-        val fullW = compactIslandWidthPx(leadW, trailW, holeZone)
-        if (fullW <= COMPACT_SEND_FAILED_MAX_WIDTH_PX) return
+        val slots = measureCompactSlots(rectHeightForMeasure())
+        val fullW = compactWidthForHoleAlignedLayout(placement, slots)
+        if (fullW <= COMPACT_DEFAULT_MAX_WIDTH_PX) return
         binding.cameraPillStatusLabel.text =
             context.getString(R.string.camera_pill_send_failed_compact_label)
         remeasureCompactSlots(rectHeightForMeasure())
@@ -1038,38 +1315,113 @@ class CameraPillOverlay @JvmOverloads constructor(
             resources.displayMetrics.density,
         )
 
-    private fun measureCompactLeadTrailWidths(heightPx: Int): Pair<Int, Int> {
+    private fun measureCompactSlotsForFrame(): CompactSlotMeasure {
+        val heightPx = rectHeightForMeasure()
+        val widthUnspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        val heightSpec = MeasureSpec.makeMeasureSpec(heightPx, MeasureSpec.AT_MOST)
+        var leadW = 0
+        var leadH = 0
+        var trailW = 0
+        var trailH = 0
+        for (i in 0 until binding.cameraPillLeading.childCount) {
+            val child = binding.cameraPillLeading.getChildAt(i)
+            child.measure(widthUnspec, heightSpec)
+            leadW = max(leadW, compactChildWidthPx(child))
+            leadH = max(leadH, child.measuredHeight)
+        }
+        for (i in 0 until binding.cameraPillTrailing.childCount) {
+            val child = binding.cameraPillTrailing.getChildAt(i)
+            if (child is TextView) {
+                child.maxWidth = Int.MAX_VALUE
+            }
+            child.measure(widthUnspec, heightSpec)
+            trailW = max(trailW, compactChildWidthPx(child))
+            trailH = max(trailH, child.measuredHeight)
+        }
+        return CompactSlotMeasure(leadW, leadH, trailW, trailH)
+    }
+
+    private fun measureCompactSlots(heightPx: Int): CompactSlotMeasure {
         val widthSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         val heightSpec = MeasureSpec.makeMeasureSpec(heightPx, MeasureSpec.AT_MOST)
         var leadW = 0
+        var leadH = 0
         var trailW = 0
+        var trailH = 0
         for (i in 0 until binding.cameraPillLeading.childCount) {
             val child = binding.cameraPillLeading.getChildAt(i)
             child.measure(widthSpec, heightSpec)
-            leadW = max(leadW, child.measuredWidth)
+            leadW = max(leadW, compactChildWidthPx(child))
+            leadH = max(leadH, child.measuredHeight)
         }
         for (i in 0 until binding.cameraPillTrailing.childCount) {
             val child = binding.cameraPillTrailing.getChildAt(i)
             child.measure(widthSpec, heightSpec)
-            trailW = max(trailW, child.measuredWidth)
+            trailW = max(trailW, compactChildWidthPx(child))
+            trailH = max(trailH, child.measuredHeight)
         }
-        return leadW to trailW
+        return CompactSlotMeasure(leadW, leadH, trailW, trailH)
     }
 
     private fun remeasureCompactSlots(heightPx: Int) {
-        measureCompactLeadTrailWidths(heightPx)
+        measureCompactSlots(heightPx)
+    }
+
+    private fun compactChildWidthPx(child: View): Int {
+        val lp = child.layoutParams
+        if (lp != null && lp.width > 0) return lp.width
+        var w = child.measuredWidth
+        if (child is TextView) {
+            val text = child.text
+            val layoutW = if (text.isNotEmpty()) {
+                android.text.Layout.getDesiredWidth(text, 0, text.length, child.paint)
+                    .toInt()
+            } else {
+                0
+            }
+            val intrinsic = layoutW + child.paddingLeft + child.paddingRight
+            w = max(max(w, intrinsic), child.measuredWidth)
+        }
+        return w
+    }
+
+    private fun layoutCompactSlot(
+        slot: FrameLayout,
+        left: Int,
+        top: Int,
+        widthPx: Int,
+        heightPx: Int,
+    ) {
+        val w = widthPx.coerceAtLeast(1)
+        val h = heightPx.coerceAtLeast(1)
+        val widthSpec = MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY)
+        val heightSpec = MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY)
+        slot.measure(widthSpec, heightSpec)
+        slot.layout(left, top, left + w, top + h)
+        for (i in 0 until slot.childCount) {
+            val child = slot.getChildAt(i)
+            val cw = compactChildWidthPx(child).coerceAtMost(w)
+            val ch = child.measuredHeight.coerceAtMost(h).coerceAtLeast(1)
+            child.measure(
+                MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(ch, MeasureSpec.EXACTLY),
+            )
+            child.layout(0, 0, cw, ch)
+        }
     }
 
     private fun layoutCompactChildren(rect: HostRect, placement: CameraCutoutPlacement) {
+        syncCompactChrome(latest)
+        binding.cameraPillCompactRow.clipChildren = false
+        binding.cameraPillLeading.clipChildren = false
+        binding.cameraPillTrailing.clipChildren = false
         val clearance = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
         val rowPadL = binding.cameraPillCompactRow.paddingLeft
-        var (leadW, trailW) = measureCompactLeadTrailWidths(rect.height)
-        val widthSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        val heightSpec = MeasureSpec.makeMeasureSpec(rect.height, MeasureSpec.AT_MOST)
-        binding.cameraPillLeading.measure(widthSpec, heightSpec)
-        binding.cameraPillTrailing.measure(widthSpec, heightSpec)
-        val leadH = binding.cameraPillLeading.measuredHeight
-        val trailH = binding.cameraPillTrailing.measuredHeight
+        var slots = measureCompactSlots(rect.height)
+        var leadW = slots.leadW
+        val leadH = slots.leadH
+        var trailW = slots.trailW
+        var trailH = slots.trailH
         val baseX = rowPadL
         val hole = placement.holeRectInOverlay
         val gapW = if (hole != null) {
@@ -1077,29 +1429,49 @@ class CameraPillOverlay @JvmOverloads constructor(
         } else {
             CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
         }
-        val wing = compactWingPx(leadW, trailW)
         val holeGap = compactLobeHoleGapPx()
         val outerPad = compactLobeOuterPadPx()
-        val gapLeft = wing
-        val leadLeft = outerPad
-        val trailLeft = wing + gapW + holeGap
+        val gapLeft = if (hole != null) {
+            hole.left - clearance - rect.left - baseX
+        } else {
+            outerPad + leadW + holeGap
+        }
+        val leadLeft = (gapLeft - holeGap - leadW).coerceAtLeast(outerPad)
+        val trailLeft = gapLeft + gapW + holeGap
+        val trailAvail = (rect.width - outerPad - baseX - trailLeft).coerceAtLeast(1)
+        val widthUnspec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        val heightSpec = MeasureSpec.makeMeasureSpec(rect.height, MeasureSpec.AT_MOST)
+        for (i in 0 until binding.cameraPillTrailing.childCount) {
+            val child = binding.cameraPillTrailing.getChildAt(i)
+            if (child is TextView) {
+                val intrinsic = compactChildWidthPx(child)
+                if (intrinsic > trailAvail) {
+                    child.maxWidth = trailAvail
+                    child.measure(
+                        MeasureSpec.makeMeasureSpec(trailAvail, MeasureSpec.AT_MOST),
+                        heightSpec,
+                    )
+                } else {
+                    child.maxWidth = Int.MAX_VALUE
+                    child.measure(widthUnspec, heightSpec)
+                }
+                trailW = max(trailW, child.measuredWidth)
+                trailH = max(trailH, child.measuredHeight)
+            }
+        }
+        for (i in 0 until binding.cameraPillLeading.childCount) {
+            val child = binding.cameraPillLeading.getChildAt(i)
+            child.measure(widthUnspec, heightSpec)
+            leadW = max(leadW, compactChildWidthPx(child))
+        }
+        slots = CompactSlotMeasure(leadW, leadH, trailW, trailH)
         val yLead = ((rect.height - leadH) / 2f).roundToInt()
         val yTrail = ((rect.height - trailH) / 2f).roundToInt()
         if (binding.cameraPillCompactRow.width != rect.width || binding.cameraPillCompactRow.height != rect.height) {
             binding.cameraPillCompactRow.layout(0, 0, rect.width, rect.height)
         }
-        binding.cameraPillLeading.layout(
-            baseX + leadLeft,
-            yLead,
-            baseX + leadLeft + leadW,
-            yLead + leadH,
-        )
-        binding.cameraPillTrailing.layout(
-            baseX + trailLeft,
-            yTrail,
-            baseX + trailLeft + trailW,
-            yTrail + trailH,
-        )
+        layoutCompactSlot(binding.cameraPillLeading, baseX + leadLeft, yLead, slots.leadW, leadH)
+        layoutCompactSlot(binding.cameraPillTrailing, baseX + trailLeft, yTrail, slots.trailW, trailH)
         binding.cameraPillHoleGap.layout(
             baseX + gapLeft,
             0,
@@ -1253,10 +1625,34 @@ class CameraPillOverlay @JvmOverloads constructor(
     private fun render(model: CameraPillController.UiModel, animate: Boolean) {
         binding.cameraPillDismissScrim.isVisible =
             model.phase == CameraPillController.Phase.EXPANDED_CARD
-        val kind = if (animate) morphKind(previousPhase, model.phase) else MorphKind.NONE
-        applyPhaseContent(model)
-        latestPlacement?.let { layoutPillForCurrentPhase(it, animate, kind) }
+        val fromPhase = previousPhase
+        val kind = if (animate) morphKind(fromPhase, model.phase) else CameraPillMorphSpringConfig.MorphKind.NONE
+        latest = model
+        if (!animate || kind == CameraPillMorphSpringConfig.MorphKind.NONE) {
+            applyPhaseContent(model)
+        } else if (fromPhase == CameraPillController.Phase.SENDING &&
+            model.phase == CameraPillController.Phase.SENT
+        ) {
+            applyPhaseContent(model)
+        } else if (kind == CameraPillMorphSpringConfig.MorphKind.CLOSE ||
+            (kind == CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE && islandShrinks(fromPhase, model))
+        ) {
+            // outgoing content kept until fade completes inside layoutPillForCurrentPhase
+        } else {
+            applyPhaseContent(model)
+        }
+        latestPlacement?.let { layoutPillForCurrentPhase(it, animate, kind, fromPhase) }
         previousPhase = model.phase
+    }
+
+    private fun islandShrinks(
+        fromPhase: CameraPillController.Phase,
+        model: CameraPillController.UiModel,
+    ): Boolean {
+        val placement = latestPlacement ?: return false
+        val from = committedHostRect ?: return false
+        val to = islandFrameForPhase(placement, model.phase, model).toHostRect()
+        return to.width < from.width
     }
 
     private fun applyPhaseContent(model: CameraPillController.UiModel) {
@@ -1409,8 +1805,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         private const val SIDE_MARGIN_DP = 12
         private const val COMPACT_LOBE_OUTER_PAD_DP = 14
         private const val COMPACT_LOBE_HOLE_GAP_DP = 8
-        const val COMPACT_SEND_FAILED_MAX_WIDTH_PX = 560
-        const val COMPACT_DEFAULT_MAX_WIDTH_PX = 520
+        const val COMPACT_DEFAULT_MAX_WIDTH_PX = 420
         private const val INCOMING_EXPAND_MAX_WIDTH_DP = 320
         val INK_COLOR_LIGHT: Int = CameraPillIslandGeometry.INK_COLOR
         val PAPER_COLOR_LIGHT: Int = Color.parseColor("#FFF7F6F2")

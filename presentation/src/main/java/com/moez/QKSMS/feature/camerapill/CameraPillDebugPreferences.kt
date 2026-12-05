@@ -5,6 +5,7 @@ package dev.octoshrimpy.quik.feature.camerapill
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
@@ -19,12 +20,32 @@ class CameraPillDebugPreferences @Inject constructor(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     var offsetX: Int
-        get() = prefs.getInt(KEY_OFFSET_X, 0).coerceIn(MIN_OFFSET, MAX_OFFSET)
+        get() = resolveStoredOffset(KEY_OFFSET_X, defaultWhenAbsent = 0)
         set(value) = prefs.edit().putInt(KEY_OFFSET_X, value.coerceIn(MIN_OFFSET, MAX_OFFSET)).apply()
 
     var offsetY: Int
-        get() = prefs.getInt(KEY_OFFSET_Y, 0).coerceIn(MIN_OFFSET, MAX_OFFSET)
+        get() = resolveStoredOffset(
+            KEY_OFFSET_Y,
+            defaultWhenAbsent = CameraPillNothing3aDevice.defaultHoleCalibrationOffsetYPx(),
+        )
         set(value) = prefs.edit().putInt(KEY_OFFSET_Y, value.coerceIn(MIN_OFFSET, MAX_OFFSET)).apply()
+
+    internal fun resolveStoredOffsetPx(
+        key: String,
+        defaultWhenAbsent: Int,
+        model: String,
+        device: String,
+    ): Int {
+        val absentDefault = when (key) {
+            KEY_OFFSET_Y -> CameraPillNothing3aDevice.defaultHoleCalibrationOffsetYPx(model, device)
+            else -> defaultWhenAbsent
+        }
+        val raw = if (prefs.contains(key)) prefs.getInt(key, absentDefault) else absentDefault
+        return raw.coerceIn(MIN_OFFSET, MAX_OFFSET)
+    }
+
+    private fun resolveStoredOffset(key: String, defaultWhenAbsent: Int): Int =
+        resolveStoredOffsetPx(key, defaultWhenAbsent, Build.MODEL, Build.DEVICE)
 
     var slowAnimations5x: Boolean
         get() = prefs.getBoolean(KEY_SLOW_ANIM_5X, false)

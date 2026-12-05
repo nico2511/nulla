@@ -388,17 +388,111 @@ object CameraPillCaptureProbes {
         maxWidthPx: Int? = null,
         debugLabel: String = "",
     ) {
-        val host = viewRectInAncestor(overlay.islandInkView(), overlay)
-        val centerX = (host.left + host.right) / 2f
-        check(abs(centerX - holeCenterX) <= symmetryTolerancePx) {
-            "$debugLabel island center $centerX not symmetric around $holeCenterX (host=$host)"
-        }
-        maxWidthPx?.let { maxW ->
-            check(host.width() <= maxW) {
-                "$debugLabel island width ${host.width()} > max $maxW (x=${host.left}..${host.right})"
+        assertCompactLeadingTrailing(overlay, hole, safe)
+    }
+
+    fun measureIslandInkExtentsOnBitmap(
+        bitmap: Bitmap,
+        maxScanYExclusive: Int = 500,
+        hostRectHint: Rect? = null,
+    ): Rect? {
+        var minX = Int.MAX_VALUE
+        var maxX = Int.MIN_VALUE
+        val yEnd = min(maxScanYExclusive.coerceAtLeast(1), bitmap.height)
+        val xStart = hostRectHint?.left?.coerceAtLeast(0) ?: 0
+        val xEnd = hostRectHint?.right?.coerceIn(xStart + 1, bitmap.width) ?: bitmap.width
+        for (y in 0 until yEnd) {
+            for (x in xStart until xEnd) {
+                if (!inkPixel(bitmap.getPixel(x, y))) continue
+                minX = min(minX, x)
+                maxX = max(maxX, x)
             }
         }
-        assertCompactLeadingTrailing(overlay, hole, safe)
+        if (minX > maxX) return null
+        return Rect(minX, 0, maxX + 1, yEnd)
+    }
+
+    fun assertCompactIslandInkMeasuredOnBitmap(
+        bitmap: Bitmap,
+        holeCenterX: Float = 540f,
+        maxWidthPx: Int,
+        maxScanYExclusive: Int = 500,
+        symmetryTolerancePx: Int = 2,
+        debugLabel: String = "",
+        hostRectHint: Rect? = null,
+    ) {
+        val ext = measureIslandInkExtentsOnBitmap(bitmap, maxScanYExclusive, hostRectHint)
+            ?: error("$debugLabel: no island ink in bitmap y<$maxScanYExclusive")
+        val centerX = (ext.left + ext.right - 1) / 2f
+        val width = ext.right - ext.left
+        check(abs(centerX - holeCenterX) <= symmetryTolerancePx) {
+            "$debugLabel ink center $centerX != $holeCenterX (x=${ext.left}..${ext.right - 1})"
+        }
+        check(width <= maxWidthPx + 1) {
+            "$debugLabel ink width $width > $maxWidthPx (x=${ext.left}..${ext.right - 1})"
+        }
+    }
+
+    fun assertCompactContentHugsHole(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
+        holeGapPx: Int,
+        hugTolerancePx: Int = 4,
+    ) {
+        val clearancePx = (CameraPillOverlay.HOLE_CLEARANCE_DP * overlay.resources.displayMetrics.density).roundToInt()
+        val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
+        val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
+        val iconRight = walkVisibleContent(leading).maxOfOrNull {
+            viewRectInAncestor(it, overlay).right
+        } ?: error("no leading content")
+        val textLeft = walkVisibleContent(trailing)
+            .filterIsInstance<TextView>()
+            .minOfOrNull { viewRectInAncestor(it, overlay).left }
+            ?: error("no trailing text")
+        val holeLeftEdge = hole.left - clearancePx
+        val holeRightEdge = hole.right + clearancePx
+        val expectedIconRight = holeLeftEdge - holeGapPx
+        val expectedTextLeft = holeRightEdge + holeGapPx
+        check(abs(iconRight - expectedIconRight) <= hugTolerancePx) {
+            "icon right $iconRight not ${holeGapPx}px before hole zone (expected $expectedIconRight)"
+        }
+        check(abs(textLeft - expectedTextLeft) <= hugTolerancePx) {
+            "text left $textLeft not ${holeGapPx}px after hole zone (expected $expectedTextLeft)"
+        }
+    }
+
+    fun assertAvatarAccentInkNotClipped(
+        bitmap: Bitmap,
+        avatar: View,
+        overlay: View,
+    ) {
+        val rect = viewRectInAncestor(avatar, overlay)
+        var minX = Int.MAX_VALUE
+        var maxX = Int.MIN_VALUE
+        var minY = Int.MAX_VALUE
+        var maxY = Int.MIN_VALUE
+        var accentCount = 0
+        val left = rect.left.coerceIn(0, bitmap.width - 1)
+        val top = rect.top.coerceIn(0, bitmap.height - 1)
+        val right = rect.right.coerceIn(left + 1, bitmap.width)
+        val bottom = rect.bottom.coerceIn(top + 1, bitmap.height)
+        for (y in top until bottom) {
+            for (x in left until right) {
+                if (!isAccentPixel(bitmap.getPixel(x, y))) continue
+                accentCount++
+                minX = min(minX, x)
+                maxX = max(maxX, x)
+                minY = min(minY, y)
+                maxY = max(maxY, y)
+            }
+        }
+        check(accentCount > 24) { "avatar accent ink too sparse ($accentCount px)" }
+        val w = maxX - minX + 1
+        val h = maxY - minY + 1
+        val ratio = w.toFloat() / h.coerceAtLeast(1)
+        check(ratio in 0.9f..1.1f) {
+            "avatar accent bbox not square: ${w}x$h ratio=$ratio"
+        }
     }
 
     fun assertCompactLobedInkSides(

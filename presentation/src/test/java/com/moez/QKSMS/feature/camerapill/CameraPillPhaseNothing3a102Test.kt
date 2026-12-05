@@ -66,12 +66,13 @@ class CameraPillPhaseNothing3a102Test {
         private val pathBounds = CutoutPathBounds(518.5f, 47.1f, 561.5f, 90.1f)
         private val coarseRect = android.graphics.Rect(454, 0, 540, 126)
 
-        private val storeDir = File("/opt/cursor/artifacts/0.2.106").apply { mkdirs() }
-        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.106").apply { mkdirs() }
+        private val storeDir = File("/opt/cursor/artifacts/0.2.107").apply { mkdirs() }
+        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.107").apply { mkdirs() }
         private val HOLE_CENTER_Y_PX = ((pathBounds.top + pathBounds.bottom) / 2f).roundToInt()
         private val COMPACT_LOBE_OUTER_PAD_PX = (14f * DENSITY).roundToInt()
-        private val COMPACT_MAX_WIDTH_PX = CameraPillOverlay.COMPACT_DEFAULT_MAX_WIDTH_PX
-        private val COMPACT_SEND_FAILED_MAX_WIDTH_PX = CameraPillOverlay.COMPACT_SEND_FAILED_MAX_WIDTH_PX
+        private val COMPACT_LOBE_HOLE_GAP_PX = (8f * DENSITY).roundToInt()
+        private val COMPACT_MAX_INK_WIDTH_PX = CameraPillOverlay.COMPACT_DEFAULT_MAX_WIDTH_PX
+        private val ISLAND_INK_SCAN_MAX_Y = 500
         private val AVATAR_EXPAND_PX = (40f * DENSITY).roundToInt()
         private val AVATAR_COMPACT_PX = (24f * DENSITY).roundToInt()
 
@@ -117,6 +118,7 @@ class CameraPillPhaseNothing3a102Test {
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<android.app.Application>()
         AppComponentManager.init(app)
+        CameraPillNothing3aTestSupport.prepareDeviceDefaults(app)
         Settings.Global.putFloat(
             app.contentResolver,
             Settings.Global.ANIMATOR_DURATION_SCALE,
@@ -650,7 +652,9 @@ class CameraPillPhaseNothing3a102Test {
             val placement = requireNotNull(overlay.currentPlacement())
             val hole = requireNotNull(placement.holeRectInOverlay)
             assertTrue("${slug}: island host visible", overlay.islandInkView().isShown)
-            if (model.phase != CameraPillController.Phase.OTP) {
+            if (model.phase != CameraPillController.Phase.OTP &&
+                !dev.octoshrimpy.quik.feature.camerapill.CameraPillIslandGeometry.isCompactPhase(model.phase)
+            ) {
                 val flankDiag = CameraPillCaptureProbes.islandInkFlanksHoleDiag(bmp, hole, hostRect)
                 assertTrue("${slug}: ink flanks hole in capture: $flankDiag", flankDiag == null)
             }
@@ -659,35 +663,25 @@ class CameraPillPhaseNothing3a102Test {
                     hostRect.height(),
                     overlay.committedCornerRadiusPxForTest(),
                 )
-                val compactMaxW = when (model.phase) {
-                    CameraPillController.Phase.SEND_FAILED -> COMPACT_SEND_FAILED_MAX_WIDTH_PX
-                    else -> COMPACT_MAX_WIDTH_PX
-                }
-                CameraPillCaptureProbes.assertCompactLobedLayout(
-                    overlay,
-                    hole,
-                    safe,
+                CameraPillCaptureProbes.assertCompactLobedLayout(overlay, hole, safe, debugLabel = slug)
+                CameraPillCaptureProbes.assertCompactIslandInkMeasuredOnBitmap(
+                    bmp,
                     holeCenterX = HOLE_CX,
-                    maxWidthPx = compactMaxW,
+                    maxWidthPx = COMPACT_MAX_INK_WIDTH_PX,
+                    maxScanYExclusive = ISLAND_INK_SCAN_MAX_Y,
                     debugLabel = slug,
+                    hostRectHint = hostRect,
                 )
                 CameraPillCaptureProbes.assertCompactLobedInkSides(bmp, overlay, HOLE_CX.roundToInt())
-                CameraPillCaptureProbes.assertCompactIconNearLeadingEdge(
+                CameraPillCaptureProbes.assertCompactContentHugsHole(
                     overlay,
-                    hostRect,
-                    COMPACT_LOBE_OUTER_PAD_PX,
-                )
-                CameraPillCaptureProbes.assertCompactTextNearTrailingEdge(
-                    overlay,
-                    hostRect,
-                    COMPACT_LOBE_OUTER_PAD_PX,
+                    hole,
+                    COMPACT_LOBE_HOLE_GAP_PX,
                 )
                 if (model.phase == CameraPillController.Phase.INCOMING_HOLD) {
-                    CameraPillCaptureProbes.assertRoundAvatar(
-                        requireNotNull(overlay.avatarViewForPhase(model.phase)),
-                        overlay,
-                        AVATAR_COMPACT_PX,
-                    )
+                    val avatar = requireNotNull(overlay.avatarViewForPhase(model.phase))
+                    CameraPillCaptureProbes.assertRoundAvatar(avatar, overlay, AVATAR_COMPACT_PX)
+                    CameraPillCaptureProbes.assertAvatarAccentInkNotClipped(bmp, avatar, overlay)
                 }
                 if (model.phase == CameraPillController.Phase.SENDING) {
                     CameraPillCaptureProbes.assertNoPaperArcOnCompactStatusLabel(bmp, overlay)
@@ -815,6 +809,7 @@ class CameraPillPhaseNothing3a102Test {
             View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY),
         )
         decor.layout(0, 0, W, H)
+        CameraPillNothing3aTestSupport.attachDefaultDebugCalibration(overlay, activity.applicationContext)
         overlay.applyPlacementForTest(
             cutoutRects = listOf(CutoutRect(coarseRect.left, coarseRect.top, coarseRect.right, coarseRect.bottom)),
             cutoutPathBounds = pathBounds,
