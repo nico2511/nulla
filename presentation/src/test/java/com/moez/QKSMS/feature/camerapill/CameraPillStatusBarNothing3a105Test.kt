@@ -91,8 +91,9 @@ class CameraPillStatusBarNothing3a105Test {
         assertEquals("no second hide", 1, coordinator.hideInvocations)
         overlay.renderModelAnimatedForTest(CameraPillController.UiModel(phase = CameraPillController.Phase.REST))
         var steps = 0
-        while (steps < 240 && (overlay.springsRunningForTest() || coordinator.statusBarsHiddenForTest())) {
+        while (steps < 480 && (overlay.springsRunningForTest() || coordinator.statusBarsHiddenForTest())) {
             ShadowSystemClock.advanceBy(16, TimeUnit.MILLISECONDS)
+            org.robolectric.shadows.ShadowLooper.idleMainLooper()
             overlay.advanceSpringFrameForTest(steps * 16_000_000L)
             steps++
         }
