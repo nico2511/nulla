@@ -32,6 +32,9 @@ internal class CameraPillMorphContentTransition(
     private var enterStarted = false
     private var exitFinished = false
 
+    fun isAnimating(): Boolean =
+        listOf(exitAnimator, enterAnimator, crossfadeAnimator).any { it?.isRunning == true }
+
     fun cancel() {
         exitAnimator?.cancel()
         enterAnimator?.cancel()

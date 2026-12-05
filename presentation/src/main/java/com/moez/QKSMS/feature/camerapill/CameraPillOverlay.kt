@@ -43,6 +43,7 @@ import dev.octoshrimpy.quik.camerapill.CameraPillEvent
 import dev.octoshrimpy.quik.camerapill.CutoutPathBounds
 import dev.octoshrimpy.quik.camerapill.CutoutRect
 import dev.octoshrimpy.quik.databinding.CameraPillOverlayBinding
+import kotlin.math.abs
 import io.reactivex.Observable
 import io.reactivex.android.schedulers.AndroidSchedulers
 import java.util.concurrent.TimeUnit
@@ -504,7 +505,12 @@ class CameraPillOverlay @JvmOverloads constructor(
     ) {
         if (!isAttachedToWindow) return
         ensureSpringMorph()
-        if (!forceRelayout && springMorph.isRunning()) return
+        if (
+            !forceRelayout &&
+            (springMorph.isRunning() || morphContent.isAnimating())
+        ) {
+            return
+        }
         val decor = rootView
         val decorInsets = ViewCompat.getRootWindowInsets(decor)
         val ownInsets = ViewCompat.getRootWindowInsets(this)
@@ -573,6 +579,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         bridge.setHostActive(true)
 
         bridge.state
+            .distinctUntilChanged()
             .observeOn(AndroidSchedulers.mainThread())
             .autoDisposable(scopeProvider)
             .subscribe { model ->
@@ -702,11 +709,35 @@ class CameraPillOverlay @JvmOverloads constructor(
         } ?: targetFrame
         val from = fromFrame.toHostRect()
         ensureSpringMorph()
-        springMorph.cancel()
-        morphContent.cancel()
+        val morphBusy = springMorph.isRunning() || morphContent.isAnimating()
+        if (morphBusy) {
+            if (kind == CameraPillMorphSpringConfig.MorphKind.NONE) {
+                layoutPillPreservedMorphForTest = true
+                val committedFrame = committedHostRect?.let { rect ->
+                    IslandFrame(rect.left, rect.top, rect.width, rect.height, committedCornerRadiusPx)
+                } ?: fromFrame
+                if (springMorph.isRunning() && !islandFramesClose(targetFrame, committedFrame)) {
+                    updateLayoutDuringActiveMorph(
+                        placement = placement,
+                        targetFrame = targetFrame,
+                        fromFrame = fromFrame,
+                        kind = kind,
+                    )
+                } else {
+                    applyMorphContentLayerAlpha()
+                }
+                return
+            }
+            if (!animate) {
+                applyMorphContentLayerAlpha()
+                return
+            }
+        }
         val instant = !animate ||
             kind == CameraPillMorphSpringConfig.MorphKind.NONE ||
             systemAnimatorScale() == 0f
+        springMorph.cancel()
+        morphContent.cancel()
         if (
             instant ||
             (from == target && kind != CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE &&
@@ -776,6 +807,47 @@ class CameraPillOverlay @JvmOverloads constructor(
             applyRestVisibility(placement)
         }
         maybeHapticForPhase(latest.phase)
+    }
+
+    private fun islandFramesClose(a: IslandFrame, b: IslandFrame): Boolean =
+        a.left == b.left && a.top == b.top && a.width == b.width && a.height == b.height &&
+            abs(a.cornerRadiusPx - b.cornerRadiusPx) <= 0.5f
+
+    private fun updateLayoutDuringActiveMorph(
+        placement: CameraCutoutPlacement,
+        targetFrame: IslandFrame,
+        fromFrame: IslandFrame,
+        kind: CameraPillMorphSpringConfig.MorphKind,
+    ) {
+        val committedFrame = committedHostRect?.let { rect ->
+            IslandFrame(rect.left, rect.top, rect.width, rect.height, committedCornerRadiusPx)
+        } ?: fromFrame
+        if (springMorph.isRunning() && !islandFramesClose(targetFrame, committedFrame)) {
+            val fromRect = committedFrame.toHostRect()
+            val morphKind = if (kind != CameraPillMorphSpringConfig.MorphKind.NONE) {
+                kind
+            } else if (targetFrame.width > fromRect.width) {
+                CameraPillMorphSpringConfig.MorphKind.OPEN
+            } else if (targetFrame.width < fromRect.width) {
+                CameraPillMorphSpringConfig.MorphKind.CLOSE
+            } else {
+                CameraPillMorphSpringConfig.MorphKind.PHASE_CHANGE
+            }
+            val profile = CameraPillMorphSpringConfig.profile(
+                morphKind,
+                fromRect.width,
+                targetFrame.width,
+            )
+            val expand = targetFrame.width >= fromRect.width
+            val slow = slowAnimationsEnabled()
+            val scaleZero = systemAnimatorScale() == 0f
+            startSpringMorph(fromFrame, targetFrame, profile, expand, slow, scaleZero)
+        }
+        if (morphContent.isAnimating()) {
+            applyMorphContentLayerAlpha()
+            return
+        }
+        applyMorphContentLayerAlpha()
     }
 
     private fun islandFrameForPhase(
@@ -1629,6 +1701,16 @@ class CameraPillOverlay @JvmOverloads constructor(
         return springMorph.isRunning()
     }
 
+    internal fun pillHostWidthPxForTest(): Int = binding.cameraPillTouch.width
+
+    /** Same render path as bridge.state subscription after an unchanged [CameraPillController.UiModel] publish. */
+    internal var layoutPillPreservedMorphForTest: Boolean = false
+
+    internal fun replayIdenticalUiModelPublishForTest() {
+        layoutPillPreservedMorphForTest = false
+        render(latest, animate = true)
+    }
+
     internal fun simulateCompactTapForTest(previewForExpand: String) {
         check(latest.phase == CameraPillController.Phase.INCOMING_HOLD) {
             "compact tap only from INCOMING_HOLD, was ${latest.phase}"
@@ -1685,7 +1767,27 @@ class CameraPillOverlay @JvmOverloads constructor(
         } else {
             applyPhaseContent(model)
         }
-        latestPlacement?.let { layoutPillForCurrentPhase(it, animate, kind, fromPhase) }
+        val placement = latestPlacement
+        if (placement != null) {
+            ensureSpringMorph()
+            if (
+                animate &&
+                kind == CameraPillMorphSpringConfig.MorphKind.NONE &&
+                springMorph.isRunning()
+            ) {
+                val targetFrame = islandFrameForPhase(placement, model.phase, model)
+                val committedFrame = committedHostRect?.let { rect ->
+                    IslandFrame(rect.left, rect.top, rect.width, rect.height, committedCornerRadiusPx)
+                }
+                if (committedFrame != null && islandFramesClose(targetFrame, committedFrame)) {
+                    layoutPillPreservedMorphForTest = true
+                    applyMorphContentLayerAlpha()
+                    previousPhase = model.phase
+                    return
+                }
+            }
+            layoutPillForCurrentPhase(placement, animate, kind, fromPhase)
+        }
         previousPhase = model.phase
     }
 

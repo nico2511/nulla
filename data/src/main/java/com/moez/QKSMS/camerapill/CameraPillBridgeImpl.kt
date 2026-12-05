@@ -127,7 +127,9 @@ class CameraPillBridgeImpl @Inject constructor(
     private fun isActive(): Boolean = hosts.get() > 0
 
     private fun publish() {
-        relay.onNext(controller.currentModel())
+        val next = controller.currentModel()
+        if (next == relay.value) return
+        relay.onNext(next)
     }
 
     private fun isReduceMotionEnabled(): Boolean =
