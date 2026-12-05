@@ -80,7 +80,7 @@ internal class CameraPillSpringMorph(
     }
 
     internal fun doAnimationFrame(frameTimeNanos: Long) {
-        springs.forEach { it.doAnimationFrame(frameTimeNanos) }
+        springs.filter { it.isRunning }.forEach { it.doAnimationFrame(frameTimeNanos) }
     }
 
     private val endListener = DynamicAnimation.OnAnimationEndListener { animation, canceled, _, _ ->

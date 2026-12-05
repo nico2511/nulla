@@ -75,7 +75,10 @@ internal object CameraPillIslandGeometry {
         }
 
         val hole = placement.holeRectInOverlay
-        val sideMargin = if (phase == CameraPillController.Phase.EXPANDED_CARD) {
+        val sideMargin = if (
+            phase == CameraPillController.Phase.EXPANDED_CARD ||
+            phase == CameraPillController.Phase.INCOMING_EXPAND
+        ) {
             dp(EXPANDED_CARD_SIDE_MARGIN_DP)
         } else {
             dp(EXPANDED_SIDE_MARGIN_DP)

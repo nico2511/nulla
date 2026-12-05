@@ -574,10 +574,18 @@ class CameraPillOverlay @JvmOverloads constructor(
     private fun sideMarginPx(): Int = SIDE_MARGIN_DP.dp
 
     private var animatorScaleOverrideForTest: Float? = null
+    private var slowAnimationsOverrideForTest: Boolean? = null
 
     internal fun setAnimatorScaleOverrideForTest(scale: Float?) {
         animatorScaleOverrideForTest = scale
     }
+
+    internal fun setSlowAnimationsOverrideForTest(enabled: Boolean?) {
+        slowAnimationsOverrideForTest = enabled
+    }
+
+    private fun slowAnimationsEnabled(): Boolean =
+        slowAnimationsOverrideForTest == true || debugPreferences?.slowAnimations5x == true
 
     private fun systemAnimatorScale(): Float = animatorScaleOverrideForTest ?: Settings.Global.getFloat(
         context.contentResolver,
@@ -585,10 +593,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         1f,
     )
 
-    private fun animSpeedMultiplier(): Float {
-        val slow = debugPreferences?.slowAnimations5x == true
-        return if (slow) 5f else 1f
-    }
+    private fun animSpeedMultiplier(): Float = if (slowAnimationsEnabled()) 5f else 1f
 
     private fun morphDurationMs(kind: MorphKind): Long {
         if (kind == MorphKind.NONE || systemAnimatorScale() == 0f) return 0L
@@ -638,13 +643,13 @@ class CameraPillOverlay @JvmOverloads constructor(
         }
         val expand = kind == MorphKind.OPEN || kind == MorphKind.PHASE_CHANGE
         if (springMorph.isRunning()) {
-            springMorph.retarget(targetFrame, expand = expand, slow = debugPreferences?.slowAnimations5x == true)
+            springMorph.retarget(targetFrame, expand = expand, slow = slowAnimationsEnabled())
         } else {
             springMorph.animateTo(
                 fromFrame,
                 targetFrame,
                 expand = expand,
-                slow = debugPreferences?.slowAnimations5x == true,
+                slow = slowAnimationsEnabled(),
                 animatorScaleZero = systemAnimatorScale() == 0f,
             )
         }
@@ -802,7 +807,8 @@ class CameraPillOverlay @JvmOverloads constructor(
     private val EXPANDED_CORNER_DP = 30
 
     private fun applyContentSlotLayout(phase: CameraPillController.Phase) {
-        val wideCard = phase == CameraPillController.Phase.EXPANDED_CARD
+        val wideCard = phase == CameraPillController.Phase.EXPANDED_CARD ||
+            phase == CameraPillController.Phase.INCOMING_EXPAND
         val expandRowW = min(maxContentWidth(), INCOMING_EXPAND_MAX_WIDTH_DP.dp)
         binding.cameraPillContentSlot.updateLayoutParams<LinearLayout.LayoutParams> {
             width = if (wideCard) LayoutParams.MATCH_PARENT else LayoutParams.WRAP_CONTENT
@@ -870,7 +876,14 @@ class CameraPillOverlay @JvmOverloads constructor(
     }
 
     private fun expandedSideMarginPx(phase: CameraPillController.Phase): Int =
-        if (phase == CameraPillController.Phase.EXPANDED_CARD) 8.dp else 10.dp
+        if (
+            phase == CameraPillController.Phase.EXPANDED_CARD ||
+            phase == CameraPillController.Phase.INCOMING_EXPAND
+        ) {
+            CameraPillIslandGeometry.EXPANDED_CARD_SIDE_MARGIN_DP.dp
+        } else {
+            CameraPillIslandGeometry.EXPANDED_SIDE_MARGIN_DP.dp
+        }
 
     private fun syncCompactChrome(model: CameraPillController.UiModel) {
         applyPhaseIconVisibility(model)
@@ -984,7 +997,10 @@ class CameraPillOverlay @JvmOverloads constructor(
         applyPhaseContent(model)
         applyPhaseIconVisibility(model)
         applyContentSlotLayout(model.phase)
-        if (model.phase == CameraPillController.Phase.EXPANDED_CARD) {
+        if (
+            model.phase == CameraPillController.Phase.EXPANDED_CARD ||
+            model.phase == CameraPillController.Phase.INCOMING_EXPAND
+        ) {
             binding.cameraPillContentSlot.measure(
                 MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
@@ -994,14 +1010,6 @@ class CameraPillOverlay @JvmOverloads constructor(
                 MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
             )
             return maxWidth to binding.cameraPillContentSlot.measuredHeight
-        }
-        if (model.phase == CameraPillController.Phase.INCOMING_EXPAND) {
-            val rowW = min(maxWidth, INCOMING_EXPAND_MAX_WIDTH_DP.dp)
-            binding.cameraPillIncomingExpand.measure(
-                MeasureSpec.makeMeasureSpec(rowW, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-            )
-            return rowW to binding.cameraPillIncomingExpand.measuredHeight
         }
         val widthSpec = MeasureSpec.makeMeasureSpec(maxWidth, MeasureSpec.AT_MOST)
         val heightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
@@ -1046,7 +1054,7 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun primaryTextView(): View? = when (latest.phase) {
         CameraPillController.Phase.INCOMING_HOLD -> binding.cameraPillFirstName
-        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillExpandPreview
+        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillPreview
         CameraPillController.Phase.OTP -> binding.cameraPillOtpCode
         CameraPillController.Phase.OTP_COPIED -> binding.cameraPillOtpCopiedLabel
         CameraPillController.Phase.SENDING,
@@ -1080,7 +1088,22 @@ class CameraPillOverlay @JvmOverloads constructor(
         return springMorph.isRunning()
     }
 
+    internal fun simulateCompactTapForTest(previewForExpand: String) {
+        check(latest.phase == CameraPillController.Phase.INCOMING_HOLD) {
+            "compact tap only from INCOMING_HOLD, was ${latest.phase}"
+        }
+        renderModelAnimatedForTest(
+            latest.copy(
+                phase = CameraPillController.Phase.INCOMING_EXPAND,
+                firstName = expandContactTitle(latest),
+                preview = previewForExpand,
+                expandProgress = 1f,
+            ),
+        )
+    }
+
     internal fun renderModelAnimatedForTest(model: CameraPillController.UiModel) {
+        latest = model
         render(model, animate = true)
         val w = if (width > 0) width else resources.displayMetrics.widthPixels
         val h = if (height > 0) height else resources.displayMetrics.heightPixels
@@ -1093,7 +1116,7 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     internal fun avatarViewForPhase(phase: CameraPillController.Phase): View? = when (phase) {
         CameraPillController.Phase.INCOMING_HOLD -> binding.cameraPillCompactAvatar
-        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillExpandAvatar
+        CameraPillController.Phase.INCOMING_EXPAND -> binding.cameraPillCardAvatar
         CameraPillController.Phase.EXPANDED_CARD -> binding.cameraPillCardAvatar
         else -> null
     }
@@ -1140,11 +1163,15 @@ class CameraPillOverlay @JvmOverloads constructor(
             }
             CameraPillController.Phase.INCOMING_EXPAND -> {
                 binding.cameraPillTouch.isVisible = true
-                showSurfaceContent()
-                binding.cameraPillIncomingExpand.isVisible = true
-                binding.cameraPillExpandAvatarInitials.text = model.initials
-                binding.cameraPillExpandName.text = expandContactTitle(model)
-                binding.cameraPillExpandPreview.text = model.preview
+                binding.cameraPillCard.isVisible = true
+                binding.cameraPillSurface.isVisible = false
+                val title = expandContactTitle(model)
+                binding.cameraPillCardName.isVisible = title.isNotBlank()
+                binding.cameraPillCardName.text = title
+                binding.cameraPillCardAvatarInitials.text = model.initials
+                binding.cameraPillPreview.text = model.preview
+                binding.cameraPillReply.isVisible = false
+                applyContentSlotLayout(model.phase)
                 binding.cameraPillTouch.contentDescription =
                     context.getString(R.string.camera_pill_incoming_cd, model.firstName)
             }
@@ -1202,6 +1229,7 @@ class CameraPillOverlay @JvmOverloads constructor(
                 binding.cameraPillCardName.text = title
                 binding.cameraPillCardAvatarInitials.text = model.initials
                 binding.cameraPillPreview.text = model.preview
+                binding.cameraPillReply.isVisible = true
                 binding.cameraPillReply.text = model.replyLabel
                 applyContentSlotLayout(model.phase)
             }

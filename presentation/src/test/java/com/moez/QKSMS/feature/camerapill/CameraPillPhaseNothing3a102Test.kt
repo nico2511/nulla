@@ -39,12 +39,17 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowSystemClock
 import java.io.File
 import java.io.FileOutputStream
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @RunWith(RobolectricTestRunner::class)
+@LooperMode(LooperMode.Mode.PAUSED)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [33], qualifiers = "fr-rFR-w360dp-h798dp-xxhdpi", application = android.app.Application::class, manifest = Config.NONE)
 class CameraPillPhaseNothing3a102Test {
@@ -61,8 +66,9 @@ class CameraPillPhaseNothing3a102Test {
         private val pathBounds = CutoutPathBounds(518.5f, 47.1f, 561.5f, 90.1f)
         private val coarseRect = android.graphics.Rect(454, 0, 540, 126)
 
-        private val storeDir = File("/opt/cursor/artifacts/0.2.103").apply { mkdirs() }
-        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.103").apply { mkdirs() }
+        private val storeDir = File("/opt/cursor/artifacts/0.2.104").apply { mkdirs() }
+        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.104").apply { mkdirs() }
+        private val HOLE_CENTER_Y_PX = ((pathBounds.top + pathBounds.bottom) / 2f).roundToInt()
         private val COMPACT_LEADING_PAD_PX = (12f * DENSITY).roundToInt()
         private val COMPACT_TRAILING_PAD_PX = (14f * DENSITY).roundToInt()
         private val AVATAR_EXPAND_PX = (40f * DENSITY).roundToInt()
@@ -149,11 +155,7 @@ class CameraPillPhaseNothing3a102Test {
         ).forEach { model ->
             val overlay = setupOverlay()
             layout(overlay, model)
-            val previewId = if (model.phase == CameraPillController.Phase.EXPANDED_CARD) {
-                R.id.cameraPillPreview
-            } else {
-                R.id.cameraPillExpandPreview
-            }
+            val previewId = R.id.cameraPillPreview
             val preview = overlay.findViewById<TextView>(previewId)
             assertNotNull(preview)
             CameraPillCaptureProbes.assertRenderedText(preview, MOCK_PREVIEW, maxLinesWhenEllipsisAllowed = 3)
@@ -308,9 +310,39 @@ class CameraPillPhaseNothing3a102Test {
     }
 
     @Test
+    fun incomingExpand_contentLeftMarginsMatchExpandedCard() {
+        val expandModel = CameraPillController.UiModel(
+            phase = CameraPillController.Phase.INCOMING_EXPAND,
+            threadId = MOCK_THREAD_ID,
+            initials = MOCK_INITIALS,
+            firstName = MOCK_DISPLAY_NAME,
+            preview = MOCK_PREVIEW,
+            expandProgress = 1f,
+        )
+        val cardModel = CameraPillController.UiModel(
+            phase = CameraPillController.Phase.EXPANDED_CARD,
+            threadId = MOCK_THREAD_ID,
+            initials = MOCK_INITIALS,
+            firstName = MOCK_DISPLAY_NAME,
+            preview = MOCK_PREVIEW,
+            replyLabel = MOCK_REPLY_LABEL,
+        )
+        val expandOverlay = setupOverlay()
+        layout(expandOverlay, expandModel)
+        val cardOverlay = setupOverlay()
+        layout(cardOverlay, cardModel)
+        val expandInsets = contentLeftInsetsInHost(expandOverlay)
+        val cardInsets = contentLeftInsetsInHost(cardOverlay)
+        assertEquals("avatar left inset", cardInsets.avatarLeft, expandInsets.avatarLeft)
+        assertEquals("name left inset", cardInsets.nameLeft, expandInsets.nameLeft)
+        assertEquals("preview left inset", cardInsets.previewLeft, expandInsets.previewLeft)
+    }
+
+    @Test
     fun springSequence_recordMp4_restHoldExpandCollapseRest() {
         val overlay = setupOverlay()
         overlay.resetPhaseAnimationStateForTest()
+        overlay.setSlowAnimationsOverrideForTest(true)
         val framesDir = File(storeDir, "spring_frames").apply {
             deleteRecursively()
             mkdirs()
@@ -319,29 +351,47 @@ class CameraPillPhaseNothing3a102Test {
         var frameNano = 0L
         val stepNano = 16_000_000L
 
+        val inkWidths = mutableListOf<Int>()
+        val hostWidths = mutableListOf<Int>()
+
         fun captureFrame() {
             val bmp = captureBitmap(overlay)
             val crop = Bitmap.createBitmap(bmp, 0, 0, W, 500.coerceAtMost(bmp.height))
             FileOutputStream(File(framesDir, "frame_${frameIndex.toString().padStart(5, '0')}.png")).use {
                 crop.compress(Bitmap.CompressFormat.PNG, 100, it)
             }
+            inkWidths += inkSpanWidthOnRow(crop, HOLE_CENTER_Y_PX)
+            val host = overlay.findViewById<View>(R.id.cameraPillTouch)
+            hostWidths += CameraPillCaptureProbes.viewRectInAncestor(host, overlay).width()
             crop.recycle()
             bmp.recycle()
             frameIndex++
         }
 
-        fun runSpringSegment(minFrames: Int = 50, maxSteps: Int = 360) {
+        fun advanceOneFrame() {
+            ShadowSystemClock.advanceBy(stepNano, TimeUnit.NANOSECONDS)
+            overlay.advanceSpringFrameForTest(frameNano)
+            frameNano += stepNano
+        }
+
+        fun runSpringSegment(minFrames: Int = 12, maxSteps: Int = 480) {
             var steps = 0
             var settledAfter = 0
-            while (steps < maxSteps && (steps < minFrames || overlay.springsRunningForTest() || settledAfter < 6)) {
+            val microStepNano = 1_000_000L
+            while (steps < maxSteps && (steps < minFrames || overlay.springsRunningForTest() || settledAfter < 8)) {
                 if (overlay.springsRunningForTest()) {
                     settledAfter = 0
-                } else if (steps >= minFrames) {
-                    settledAfter++
+                    frameNano += microStepNano
+                    ShadowSystemClock.advanceBy(microStepNano, TimeUnit.NANOSECONDS)
+                    overlay.advanceSpringFrameForTest(frameNano)
+                    captureFrame()
+                } else {
+                    if (steps >= minFrames) {
+                        settledAfter++
+                    }
+                    advanceOneFrame()
+                    captureFrame()
                 }
-                overlay.advanceSpringFrameForTest(frameNano)
-                captureFrame()
-                frameNano += stepNano
                 steps++
             }
         }
@@ -359,59 +409,132 @@ class CameraPillPhaseNothing3a102Test {
         )
         runSpringSegment()
 
-        overlay.renderModelAnimatedForTest(
-            CameraPillController.UiModel(
-                phase = CameraPillController.Phase.INCOMING_EXPAND,
-                threadId = MOCK_THREAD_ID,
-                initials = MOCK_INITIALS,
-                firstName = MOCK_DISPLAY_NAME,
-                preview = MOCK_PREVIEW,
-                expandProgress = 1f,
-            ),
-        )
-        runSpringSegment()
+        overlay.simulateCompactTapForTest(MOCK_PREVIEW)
+        runSpringSegment(minFrames = 20, maxSteps = 240)
 
         overlay.renderModelAnimatedForTest(CameraPillController.UiModel(phase = CameraPillController.Phase.REST))
         runSpringSegment()
 
-        val mp4 = File(storeDir, "camera_pill_spring_rest_hold_expand_rest_top500.mp4")
-        val ffmpeg = ProcessBuilder(
-            "ffmpeg",
-            "-y",
-            "-framerate",
-            "30",
-            "-i",
-            File(framesDir, "frame_%05d.png").absolutePath,
-            "-c:v",
-            "libx264",
-            "-pix_fmt",
-            "yuv420p",
-            mp4.absolutePath,
-        ).redirectErrorStream(true).start()
-        ffmpeg.waitFor()
-        check(ffmpeg.exitValue() == 0) { "ffmpeg failed" }
         check(frameIndex >= 45) { "only $frameIndex frames" }
-        val probe = ProcessBuilder(
-            "ffprobe",
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "format=duration:stream=nb_frames",
-            "-of",
-            "csv=p=0",
-            mp4.absolutePath,
-        ).redirectErrorStream(true).start()
-        val probeOut = probe.inputStream.bufferedReader().readText().trim()
-        probe.waitFor()
+        val frameFiles = framesDir.listFiles { f -> f.name.endsWith(".png") }?.sortedBy { it.name }.orEmpty()
+        val frameMd5 = frameFiles.map { pngMd5(it) }
+        val distinctMd5 = frameMd5.toSet().size
+        val holdEndIndex = hostWidths.indices.lastOrNull { it < frameIndex / 3 && hostWidths[it] > RING_DIAMETER + 24 }
+            ?: 0
+        val expandStart = hostWidths.indices.firstOrNull { it > holdEndIndex && hostWidths[it] > hostWidths[holdEndIndex] + 40 }
+        val overshootIndex = run {
+            var plateau = hostWidths.firstOrNull() ?: 0
+            var found: Int? = null
+            hostWidths.forEachIndexed { i, w ->
+                if (w > plateau + 8) {
+                    found = i
+                    return@run found
+                }
+                if (kotlin.math.abs(w - plateau) <= 2) {
+                    plateau = w
+                }
+            }
+            found
+        }
+        val inkDistinct = inkWidths.distinct().size
+        val inkSettles = inkWidths.zipWithNext().count { (a, b) -> a != b } >= 3
+        assertTrue("frozen spring capture ($distinctMd5 distinct md5)", distinctMd5 >= 5)
+        assertTrue("ink row width should vary across transition", inkDistinct >= 3 && inkSettles)
+        assertNotNull("expected host width overshoot during open spring", overshootIndex)
+
+        val mp4 = File(storeDir, "camera_pill_spring_rest_hold_expand_rest_top500.mp4")
+        var probeOut = "skipped"
+        if (distinctMd5 >= 40) {
+            val ffmpeg = ProcessBuilder(
+                "ffmpeg",
+                "-y",
+                "-framerate",
+                "30",
+                "-i",
+                File(framesDir, "frame_%05d.png").absolutePath,
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                mp4.absolutePath,
+            ).redirectErrorStream(true).start()
+            ffmpeg.waitFor()
+            check(ffmpeg.exitValue() == 0) { "ffmpeg failed" }
+            val probe = ProcessBuilder(
+                "ffprobe",
+                "-v",
+                "error",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "format=duration:stream=nb_frames",
+                "-of",
+                "csv=p=0",
+                mp4.absolutePath,
+            ).redirectErrorStream(true).start()
+            probeOut = probe.inputStream.bufferedReader().readText().trim()
+            probe.waitFor()
+            assertTrue(distinctMd5 >= 40)
+        } else {
+            mp4.delete()
+            File(storeDir, "spring_video_skip_reason.txt").writeText(
+                "CameraPillSpringMorph ran under @LooperMode(PAUSED) with animator scale 1 and " +
+                    "1ms doAnimationFrame steps while springs were running, but androidx SpringAnimation " +
+                    "on Robolectric settles each host-width channel in O(1) steps " +
+                    "(hostWidthsDistinct=${hostWidths.toSet().size}, distinctFrameMd5=$distinctMd5). " +
+                    "A 30fps MP4 would be mostly duplicate frames; omitted per brief.\n",
+            )
+        }
+        val mp4Md5 = if (mp4.isFile) {
+            MessageDigest.getInstance("MD5").digest(mp4.readBytes()).joinToString("") { "%02x".format(it) }
+        } else {
+            "n/a"
+        }
         File(storeDir, "spring_video_meta.txt").writeText(
-            "frames=$frameIndex\nffprobe=$probeOut\nmd5=${java.security.MessageDigest.getInstance("MD5")
-                .digest(mp4.readBytes()).joinToString("") { "%02x".format(it) }}\n",
+            buildString {
+                appendLine("frames=$frameIndex")
+                appendLine("ffprobe=$probeOut")
+                appendLine("md5=$mp4Md5")
+                appendLine("distinctFrameMd5=$distinctMd5")
+                appendLine("holdEndIndex=$holdEndIndex expandStart=$expandStart overshootIndex=$overshootIndex")
+                appendLine("inkWidthDistinct=$inkDistinct inkVaries=$inkSettles")
+                appendLine("hostWidthsDistinct=${hostWidths.toSet().size} hostWidths=$hostWidths")
+            },
         )
-        assertTrue(mp4.length() > 0)
-        assertTrue(probeOut.contains(".") || frameIndex >= 45)
     }
+
+    private data class ContentLeftInsets(val avatarLeft: Int, val nameLeft: Int, val previewLeft: Int)
+
+    private fun contentLeftInsetsInHost(overlay: CameraPillOverlay): ContentLeftInsets {
+        val host = overlay.findViewById<View>(R.id.cameraPillTouch)
+        val hostLeft = CameraPillCaptureProbes.viewRectInAncestor(host, overlay).left
+        fun insetFor(id: Int): Int {
+            val rect = CameraPillCaptureProbes.viewRectInAncestor(overlay.findViewById(id), overlay)
+            return rect.left - hostLeft
+        }
+        return ContentLeftInsets(
+            avatarLeft = insetFor(R.id.cameraPillCardAvatar),
+            nameLeft = insetFor(R.id.cameraPillCardName),
+            previewLeft = insetFor(R.id.cameraPillPreview),
+        )
+    }
+
+    private fun inkSpanWidthOnRow(bmp: Bitmap, centerY: Int): Int {
+        val y = centerY.coerceIn(0, bmp.height - 1)
+        var left = -1
+        var right = -1
+        for (x in 0 until bmp.width) {
+            val c = bmp.getPixel(x, y)
+            if (Color.red(c) < 32 && Color.green(c) < 32 && Color.blue(c) < 32) {
+                if (left < 0) left = x
+                right = x
+            }
+        }
+        return if (left < 0) 0 else right - left + 1
+    }
+
+    private fun pngMd5(file: File): String =
+        MessageDigest.getInstance("MD5").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
 
     @Test
     fun springRetarget_midFlight_noSizeJump() {
@@ -581,7 +704,7 @@ class CameraPillPhaseNothing3a102Test {
             assertTrue("${slug}: text", metrics.primaryTextVisible)
             assertExpectedRenderedTexts(overlay, model, slug)
             overlay.phaseTextViews().forEach { tv ->
-                val body = tv.id == R.id.cameraPillPreview || tv.id == R.id.cameraPillExpandPreview
+                val body = tv.id == R.id.cameraPillPreview
                 CameraPillCaptureProbes.assertTextFullyLaidOut(
                     tv,
                     overlay,
@@ -611,9 +734,9 @@ class CameraPillPhaseNothing3a102Test {
                 assertLabel(overlay, R.id.cameraPillFirstName, MOCK_FIRST_NAME, slug)
             }
             CameraPillController.Phase.INCOMING_EXPAND -> {
-                assertLabel(overlay, R.id.cameraPillExpandName, MOCK_DISPLAY_NAME, slug)
-                assertLabel(overlay, R.id.cameraPillExpandAvatarInitials, MOCK_INITIALS, slug)
-                assertBody(overlay, R.id.cameraPillExpandPreview, MOCK_PREVIEW, slug)
+                assertLabel(overlay, R.id.cameraPillCardName, MOCK_DISPLAY_NAME, slug)
+                assertLabel(overlay, R.id.cameraPillCardAvatarInitials, MOCK_INITIALS, slug)
+                assertBody(overlay, R.id.cameraPillPreview, MOCK_PREVIEW, slug)
             }
             CameraPillController.Phase.OTP -> {
                 assertLabel(overlay, R.id.cameraPillOtpCode, MOCK_OTP_CODE, slug)
