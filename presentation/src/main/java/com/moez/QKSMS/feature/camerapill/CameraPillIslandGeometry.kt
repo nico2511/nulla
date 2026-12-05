@@ -86,7 +86,7 @@ internal object CameraPillIslandGeometry {
         val fullW = expandedWidthPx.coerceIn(ringPx + dp(80), overlayWidthPx - sideMargin * 2)
         val fullH = expandedHeightPx.coerceAtLeast(ringPx + dp(48))
         val topExpanded = if (hole != null) {
-            (hole.top - dp(EXPANDED_TOP_ABOVE_HOLE_DP)).coerceAtLeast(1)
+            expandedIslandTopPx(placement, ringPx, density)
         } else {
             (cy - fullH / 2f).roundToInt().coerceAtLeast(1)
         }
@@ -131,6 +131,32 @@ internal object CameraPillIslandGeometry {
 
     fun compactHeightPx(ringDiameterPx: Int, density: Float): Int =
         ringDiameterPx + (COMPACT_VERTICAL_PAD_DP * 2 * density).roundToInt()
+
+    /**
+     * Top edge for compact pills: vertically centered on the calibrated hole center.
+     * Expanded cards use the same anchor so DEBUG offset Y shifts compacts and cards together.
+     */
+    fun compactAlignedIslandTopPx(placement: CameraCutoutPlacement, ringDiameterPx: Int, density: Float): Int {
+        val cy = placement.centerYInOverlay
+        val h = compactHeightPx(ringDiameterPx.coerceAtLeast(1), density)
+        return (cy - h / 2f).roundToInt().coerceAtLeast(1)
+    }
+
+    /** Pre-0.2.109 anchor: `hole.top − EXPANDED_TOP_ABOVE_HOLE_DP` (cards sat lower than compacts on 3a). */
+    internal fun legacyExpandedIslandTopPx(placement: CameraCutoutPlacement, density: Float): Int {
+        val holeTop = placement.holeRectInOverlay?.top
+            ?: placement.centerYInOverlay.roundToInt()
+        return (holeTop - (EXPANDED_TOP_ABOVE_HOLE_DP * density).roundToInt()).coerceAtLeast(1)
+    }
+
+    fun expandedIslandTopPx(placement: CameraCutoutPlacement, ringDiameterPx: Int, density: Float): Int =
+        if (placement.holeRectInOverlay != null) {
+            compactAlignedIslandTopPx(placement, ringDiameterPx, density)
+        } else {
+            (placement.centerYInOverlay - compactHeightPx(ringDiameterPx.coerceAtLeast(1), density) / 2f)
+                .roundToInt()
+                .coerceAtLeast(1)
+        }
 
     private fun sideMarginPx(density: Float, dp: Int): Int = (dp * density).roundToInt()
 

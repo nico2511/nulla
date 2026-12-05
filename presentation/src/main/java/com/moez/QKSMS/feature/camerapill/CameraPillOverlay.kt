@@ -1205,8 +1205,12 @@ class CameraPillOverlay @JvmOverloads constructor(
         maxWidth: Int,
         placement: CameraCutoutPlacement,
     ): Pair<Int, Int> {
-        val holeTop = placement.holeRectInOverlay?.top ?: placement.centerYInOverlay.roundToInt()
-        val islandTop = (holeTop - CameraPillIslandGeometry.EXPANDED_TOP_ABOVE_HOLE_DP.dp).coerceAtLeast(1)
+        val density = resources.displayMetrics.density
+        val islandTop = CameraPillIslandGeometry.expandedIslandTopPx(
+            placement,
+            placement.ringDiameterPx,
+            density,
+        )
         val reserve = expandedHoleReservePx(placement, islandTop)
         val content = measureExpandedBodyHeight(model, maxWidth)
         val w = (maxWidth - expandedSideMarginPx(model.phase) * 2).coerceAtLeast(placement.ringDiameterPx + 80.dp)
