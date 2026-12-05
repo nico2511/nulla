@@ -26,6 +26,7 @@ class CameraPillActivityDelegate @Inject constructor(
 ) {
 
     private var overlay: CameraPillOverlay? = null
+    private var statusBarCoordinator: CameraPillStatusBarCoordinator? = null
 
     fun currentOverlay(): CameraPillOverlay? = overlay
 
@@ -78,6 +79,9 @@ class CameraPillActivityDelegate @Inject constructor(
         }
         decor.addView(pill)
         overlay = pill
+        val statusBar = CameraPillStatusBarCoordinator(activity)
+        statusBarCoordinator = statusBar
+        pill.statusBarHost = statusBar
 
         val scope = AndroidLifecycleScopeProvider.from(activity, Lifecycle.Event.ON_DESTROY)
         pill.bind(
@@ -101,15 +105,23 @@ class CameraPillActivityDelegate @Inject constructor(
                 when (event) {
                     Lifecycle.Event.ON_DESTROY -> {
                         pill.unbind()
+                        pill.statusBarHost = null
+                        statusBarCoordinator?.forceShowForLifecycle()
+                        statusBarCoordinator = null
                         decor.removeView(pill)
                         overlay = null
                     }
+                    Lifecycle.Event.ON_PAUSE,
+                    Lifecycle.Event.ON_STOP,
+                    -> statusBarCoordinator?.forceShowForLifecycle()
                     Lifecycle.Event.ON_RESUME -> pill.requestPlacementUpdate()
                     else -> Unit
                 }
             },
         )
     }
+
+    internal fun statusBarCoordinatorForTest(): CameraPillStatusBarCoordinator? = statusBarCoordinator
 
     private companion object {
         const val TAG_OVERLAY = "nulla_camera_pill_overlay"

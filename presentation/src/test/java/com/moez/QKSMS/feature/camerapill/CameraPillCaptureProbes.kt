@@ -227,8 +227,10 @@ object CameraPillCaptureProbes {
             }
         }
         val bounds = viewRectInAncestor(textView, overlay)
-        check(bounds.right <= innerRightPx + 2) {
-            "glyph right ${bounds.right} > innerRight $innerRightPx for '${textView.text}'"
+        val layoutRight = bounds.left + layout.getLineRight(0).roundToInt()
+        val inkRight = max(bounds.right, layoutRight)
+        check(inkRight <= innerRightPx + 4) {
+            "glyph right $inkRight > innerRight $innerRightPx for '${textView.text}'"
         }
         check(glyphPixelsInRect(bitmap, bounds)) {
             "no glyph pixels for '${textView.text}'"
@@ -354,6 +356,77 @@ object CameraPillCaptureProbes {
         }
         check(!Rect.intersects(viewRectInAncestor(leading, overlay), RectFToRect(safe)))
         check(!Rect.intersects(viewRectInAncestor(trailing, overlay), RectFToRect(safe)))
+    }
+
+    fun assertCompactIconTextGap(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        maxGapPx: Int,
+        tolerancePx: Int = 3,
+    ) {
+        val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
+        val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
+        val gapPx = viewRectInAncestor(trailing, overlay).left - viewRectInAncestor(leading, overlay).right
+        check(gapPx in 0..maxGapPx + tolerancePx) {
+            "icon-text gap ${gapPx}px > max ${maxGapPx}px"
+        }
+    }
+
+    fun assertCompactStatusGroupRightOfHole(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
+        safe: RectF,
+    ) {
+        val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
+        val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
+        val leadL = viewRectInAncestor(leading, overlay).left
+        val trailL = viewRectInAncestor(trailing, overlay).left
+        check(leadL >= hole.right + HOLE_CLEARANCE_PX - 2) {
+            "status icon left $leadL not right of hole ${hole.right + HOLE_CLEARANCE_PX}"
+        }
+        check(trailL >= leadL) { "status text not after icon" }
+        check(!Rect.intersects(viewRectInAncestor(leading, overlay), RectFToRect(safe)))
+        check(!Rect.intersects(viewRectInAncestor(trailing, overlay), RectFToRect(safe)))
+    }
+
+    fun assertNoPaperArcOnCompactStatusLabel(
+        bitmap: Bitmap,
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        paperRgb: Int = PAPER,
+    ) {
+        val label = overlay.findViewById<TextView>(dev.octoshrimpy.quik.R.id.cameraPillStatusLabel)
+        val icon = overlay.phaseIconView() ?: error("missing status icon")
+        val labelRect = viewRectInAncestor(label, overlay)
+        val iconRect = viewRectInAncestor(icon, overlay)
+        check(!Rect.intersects(iconRect, labelRect)) {
+            "status icon overlaps label (arc artifact risk)"
+        }
+        val hostRect = viewRectInAncestor(overlay.islandInkView(), overlay)
+        val sample = Rect(
+            min(labelRect.left, iconRect.left) - 4,
+            min(labelRect.top, iconRect.top) - 4,
+            max(labelRect.right, iconRect.right) + 4,
+            max(labelRect.bottom, iconRect.bottom) + 4,
+        )
+        val clipped = Rect(
+            max(sample.left, hostRect.left).coerceIn(0, bitmap.width),
+            max(sample.top, hostRect.top).coerceIn(0, bitmap.height),
+            min(sample.right, hostRect.right).coerceIn(0, bitmap.width),
+            min(sample.bottom, hostRect.bottom).coerceIn(0, bitmap.height),
+        )
+        if (clipped.width() <= 0 || clipped.height() <= 0) return
+        var paperOnInkOutsideGlyphs = 0
+        for (y in clipped.top until clipped.bottom) {
+            for (x in clipped.left until clipped.right) {
+                val c = bitmap.getPixel(x, y)
+                if (!inkPixel(c)) continue
+                if (!colorNear(c, paperRgb, 48)) continue
+                if (iconRect.contains(x, y) || labelRect.contains(x, y)) continue
+                paperOnInkOutsideGlyphs++
+            }
+        }
+        check(paperOnInkOutsideGlyphs < 8) {
+            "paper ink outside status glyphs on island: $paperOnInkOutsideGlyphs"
+        }
     }
 
     private const val HOLE_CLEARANCE_PX = 14

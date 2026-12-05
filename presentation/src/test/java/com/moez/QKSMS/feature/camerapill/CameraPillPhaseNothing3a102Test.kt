@@ -66,8 +66,9 @@ class CameraPillPhaseNothing3a102Test {
         private val pathBounds = CutoutPathBounds(518.5f, 47.1f, 561.5f, 90.1f)
         private val coarseRect = android.graphics.Rect(454, 0, 540, 126)
 
-        private val storeDir = File("/opt/cursor/artifacts/0.2.104").apply { mkdirs() }
-        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.104").apply { mkdirs() }
+        private val storeDir = File("/opt/cursor/artifacts/0.2.105").apply { mkdirs() }
+        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.105").apply { mkdirs() }
+        private val COMPACT_ICON_TEXT_GAP_MAX_PX = (12f * DENSITY).roundToInt()
         private val HOLE_CENTER_Y_PX = ((pathBounds.top + pathBounds.bottom) / 2f).roundToInt()
         private val COMPACT_LEADING_PAD_PX = (12f * DENSITY).roundToInt()
         private val COMPACT_TRAILING_PAD_PX = (14f * DENSITY).roundToInt()
@@ -629,10 +630,16 @@ class CameraPillPhaseNothing3a102Test {
         val host = overlay.findViewById<View>(R.id.cameraPillTouch)!!
         val hostRect = CameraPillCaptureProbes.viewRectInAncestor(host, overlay)
         val slot = overlay.findViewById<View>(R.id.cameraPillContentSlot)
-        val innerRight = if (slot != null && slot.isShown) {
-            CameraPillCaptureProbes.viewRectInAncestor(slot, overlay).right
-        } else {
-            hostRect.right
+        val innerRight = when {
+            model.phase == CameraPillController.Phase.SENDING ||
+                model.phase == CameraPillController.Phase.SENT ||
+                model.phase == CameraPillController.Phase.SEND_FAILED ||
+                model.phase == CameraPillController.Phase.OTP_COPIED ||
+                model.phase == CameraPillController.Phase.INCOMING_HOLD
+            -> hostRect.right - COMPACT_TRAILING_PAD_PX
+            slot != null && slot.isShown ->
+                CameraPillCaptureProbes.viewRectInAncestor(slot, overlay).right
+            else -> hostRect.right
         }
 
         if (model.phase == CameraPillController.Phase.REST) {
@@ -652,23 +659,41 @@ class CameraPillPhaseNothing3a102Test {
                     hostRect.height(),
                     overlay.committedCornerRadiusPxForTest(),
                 )
-                CameraPillCaptureProbes.assertCompactLeadingTrailing(overlay, hole, safe)
-                CameraPillCaptureProbes.assertCompactIconNearLeadingEdge(
-                    overlay,
-                    hostRect,
-                    COMPACT_LEADING_PAD_PX,
-                )
-                CameraPillCaptureProbes.assertCompactTextNearTrailingEdge(
-                    overlay,
-                    hostRect,
-                    COMPACT_TRAILING_PAD_PX,
-                )
-                if (model.phase == CameraPillController.Phase.INCOMING_HOLD) {
-                    CameraPillCaptureProbes.assertRoundAvatar(
-                        requireNotNull(overlay.avatarViewForPhase(model.phase)),
-                        overlay,
-                        AVATAR_COMPACT_PX,
-                    )
+                when (model.phase) {
+                    CameraPillController.Phase.SENDING,
+                    CameraPillController.Phase.SENT,
+                    CameraPillController.Phase.SEND_FAILED,
+                    CameraPillController.Phase.OTP_COPIED,
+                    -> {
+                        CameraPillCaptureProbes.assertCompactStatusGroupRightOfHole(overlay, hole, safe)
+                        CameraPillCaptureProbes.assertCompactIconTextGap(
+                            overlay,
+                            COMPACT_ICON_TEXT_GAP_MAX_PX,
+                        )
+                        if (model.phase == CameraPillController.Phase.SENDING) {
+                            CameraPillCaptureProbes.assertNoPaperArcOnCompactStatusLabel(bmp, overlay)
+                        }
+                    }
+                    else -> {
+                        CameraPillCaptureProbes.assertCompactLeadingTrailing(overlay, hole, safe)
+                        CameraPillCaptureProbes.assertCompactIconNearLeadingEdge(
+                            overlay,
+                            hostRect,
+                            COMPACT_LEADING_PAD_PX,
+                        )
+                        CameraPillCaptureProbes.assertCompactTextNearTrailingEdge(
+                            overlay,
+                            hostRect,
+                            COMPACT_TRAILING_PAD_PX,
+                        )
+                        if (model.phase == CameraPillController.Phase.INCOMING_HOLD) {
+                            CameraPillCaptureProbes.assertRoundAvatar(
+                                requireNotNull(overlay.avatarViewForPhase(model.phase)),
+                                overlay,
+                                AVATAR_COMPACT_PX,
+                            )
+                        }
+                    }
                 }
             }
             when (model.phase) {
@@ -794,6 +819,7 @@ class CameraPillPhaseNothing3a102Test {
             statusBarInsetTop = 126,
         )
         overlay.setAnimatorScaleOverrideForTest(1f)
+        overlay.statusBarHost = CameraPillStatusBarCoordinator(activity)
         return overlay
     }
 

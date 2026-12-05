@@ -83,9 +83,11 @@ object EdgeToEdge {
         val baseStart = toolbar.paddingStart
         val baseEnd = toolbar.paddingEnd
         ViewCompat.setOnApplyWindowInsetsListener(toolbar) { view, insets ->
-            val top = insets.getInsets(
-                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            val liveTop = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout(),
             ).top
+            val override = statusBarInsetOverridePx(activity)
+            val top = override ?: liveTop
             view.updatePadding(
                 left = baseStart,
                 top = baseTop + top,
@@ -95,6 +97,18 @@ object EdgeToEdge {
         }
         ViewCompat.requestApplyInsets(toolbar)
     }
+
+    /** Garde le padding « barre d'état » figé pendant que l'île masque les status bars. */
+    fun setStatusBarInsetOverride(activity: Activity, insetTopPx: Int?) {
+        activity.window.decorView.setTag(
+            R.id.nulla_status_bar_inset_override_px,
+            insetTopPx,
+        )
+        activity.findViewById<View>(R.id.toolbar)?.let { ViewCompat.requestApplyInsets(it) }
+    }
+
+    fun statusBarInsetOverridePx(activity: Activity): Int? =
+        activity.window.decorView.getTag(R.id.nulla_status_bar_inset_override_px) as? Int
 
     fun applyMainDockChromeInsets(chrome: View, dock: View, navFill: View?) {
         ViewCompat.setOnApplyWindowInsetsListener(chrome) { _, insets ->
