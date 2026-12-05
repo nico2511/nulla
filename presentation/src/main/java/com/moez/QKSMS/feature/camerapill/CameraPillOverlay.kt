@@ -1323,9 +1323,6 @@ class CameraPillOverlay @JvmOverloads constructor(
             rightMargin = 0
             bottomMargin = 0
         }
-        if (trailing is TextView) {
-            trailing.setPadding(0, trailing.paddingTop, 0, trailing.paddingBottom)
-        }
     }
 
     private fun compactAvatarSizePx(): Int = COMPACT_AVATAR_DP.dp
@@ -1528,6 +1525,8 @@ class CameraPillOverlay @JvmOverloads constructor(
 
     private fun layoutCompactChildren(rect: HostRect, placement: CameraCutoutPlacement) {
         syncCompactChrome(latest)
+        val outerPad = compactLobeOuterPadPx()
+        binding.cameraPillCompactRow.setPadding(outerPad, 0, outerPad, 0)
         binding.cameraPillCompactRow.clipChildren = false
         binding.cameraPillLeading.clipChildren = false
         binding.cameraPillTrailing.clipChildren = false
@@ -1546,7 +1545,6 @@ class CameraPillOverlay @JvmOverloads constructor(
             CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
         }
         val holeGap = compactLobeHoleGapPx()
-        val outerPad = compactLobeOuterPadPx()
         val gapLeft = if (hole != null) {
             hole.left - clearance - rect.left - baseX
         } else {
@@ -1952,7 +1950,7 @@ class CameraPillOverlay @JvmOverloads constructor(
         private const val COMPACT_LOBE_OUTER_PAD_DP = 14
         private const val COMPACT_LOBE_HOLE_GAP_DP = 8
         private const val COMPACT_AVATAR_DP = 24
-        const val COMPACT_DEFAULT_MAX_WIDTH_PX = 420
+        const val COMPACT_DEFAULT_MAX_WIDTH_PX = 460
         private const val INCOMING_EXPAND_MAX_WIDTH_DP = 320
         val INK_COLOR_LIGHT: Int = CameraPillIslandGeometry.INK_COLOR
         val PAPER_COLOR_LIGHT: Int = Color.parseColor("#FFF7F6F2")

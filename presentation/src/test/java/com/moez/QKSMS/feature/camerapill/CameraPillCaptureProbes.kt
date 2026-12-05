@@ -138,6 +138,57 @@ object CameraPillCaptureProbes {
         return walkVisibleContent(root)
     }
 
+    /** Distance in px from island ink edge to leftmost/rightmost content glyph in [bitmap]. */
+    fun measureOuterInkMarginsOnBitmap(
+        bitmap: Bitmap,
+        overlay: CameraPillOverlay,
+        hostRectHint: Rect,
+    ): Pair<Int, Int> {
+        val ink = measureIslandInkExtentsOnBitmap(bitmap, hostRectHint.bottom.coerceAtMost(bitmap.height), hostRectHint)
+            ?: error("no island ink")
+        var glyphMinX = Int.MAX_VALUE
+        var glyphMaxX = Int.MIN_VALUE
+        marginMeasureViews(overlay).forEach { view ->
+            val bounds = viewRectInAncestor(view, overlay)
+            val scan = Rect(
+                bounds.left.coerceIn(hostRectHint.left, hostRectHint.right),
+                bounds.top.coerceIn(0, bitmap.height - 1),
+                bounds.right.coerceIn(hostRectHint.left, hostRectHint.right),
+                bounds.bottom.coerceIn(0, bitmap.height - 1),
+            )
+            if (scan.width() <= 0 || scan.height() <= 0) return@forEach
+            for (y in scan.top until scan.bottom) {
+                for (x in scan.left until scan.right) {
+                    if (!paperGlyphOnIslandInk(bitmap.getPixel(x, y))) continue
+                    glyphMinX = min(glyphMinX, x)
+                    glyphMaxX = max(glyphMaxX, x)
+                }
+            }
+        }
+        check(glyphMinX <= glyphMaxX) { "no glyph pixels for margin measure" }
+        val start = glyphMinX - ink.left
+        val end = ink.right - 1 - glyphMaxX
+        return start to end
+    }
+
+    private fun marginMeasureViews(overlay: CameraPillOverlay): List<View> {
+        val touch = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTouch) ?: return emptyList()
+        if (!touch.isShown) return emptyList()
+        val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
+        val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
+        val compact = leading?.isShown == true && trailing?.isShown == true
+        return if (compact) {
+            walkVisibleContent(leading!!) + walkVisibleContent(trailing!!)
+        } else {
+            collectPillContentViews(overlay)
+        }
+    }
+
+    private fun paperGlyphOnIslandInk(color: Int): Boolean {
+        if (Color.alpha(color) < 80) return false
+        return contrastRatio(color, INK) >= 2.8 && relativeLuminance(color) > relativeLuminance(INK) + 0.12
+    }
+
     fun collectPillTextViews(root: View): List<TextView> {
         if (!root.isShown) return emptyList()
         if (root is TextView && root.width > 0 && root.height > 0) return listOf(root)
