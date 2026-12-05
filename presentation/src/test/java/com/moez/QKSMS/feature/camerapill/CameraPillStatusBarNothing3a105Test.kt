@@ -118,11 +118,13 @@ class CameraPillStatusBarNothing3a105Test {
         layout(overlay, CameraPillController.UiModel(phase = CameraPillController.Phase.SENDING))
         val bmp = captureBitmap(overlay)
         val hole = requireNotNull(overlay.currentPlacement()?.holeRectInOverlay)
-        CameraPillCaptureProbes.assertCompactStatusGroupRightOfHole(overlay, hole, overlay.holeSafeZoneInOverlay())
-        CameraPillCaptureProbes.assertCompactIconTextGap(
+        CameraPillCaptureProbes.assertCompactLobedLayout(
             overlay,
-            (12f * overlay.resources.displayMetrics.density).toInt(),
+            hole,
+            overlay.holeSafeZoneInOverlay(),
+            maxWidthPx = CameraPillOverlay.COMPACT_DEFAULT_MAX_WIDTH_PX,
         )
+        CameraPillCaptureProbes.assertCompactLobedInkSides(bmp, overlay)
         CameraPillCaptureProbes.assertNoPaperArcOnCompactStatusLabel(bmp, overlay)
         bmp.recycle()
     }

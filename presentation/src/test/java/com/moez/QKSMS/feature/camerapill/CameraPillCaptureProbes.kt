@@ -376,16 +376,95 @@ object CameraPillCaptureProbes {
         hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
         safe: RectF,
     ) {
+        assertCompactLobedLayout(overlay, hole, safe)
+    }
+
+    fun assertCompactLobedLayout(
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        hole: dev.octoshrimpy.quik.camerapill.CutoutRect,
+        safe: RectF,
+        holeCenterX: Float = 540f,
+        symmetryTolerancePx: Int = 1,
+        maxWidthPx: Int? = null,
+        debugLabel: String = "",
+    ) {
+        val host = viewRectInAncestor(overlay.islandInkView(), overlay)
+        val centerX = (host.left + host.right) / 2f
+        check(abs(centerX - holeCenterX) <= symmetryTolerancePx) {
+            "$debugLabel island center $centerX not symmetric around $holeCenterX (host=$host)"
+        }
+        maxWidthPx?.let { maxW ->
+            check(host.width() <= maxW) {
+                "$debugLabel island width ${host.width()} > max $maxW (x=${host.left}..${host.right})"
+            }
+        }
+        assertCompactLeadingTrailing(overlay, hole, safe)
+    }
+
+    fun assertCompactLobedInkSides(
+        bitmap: Bitmap,
+        overlay: dev.octoshrimpy.quik.feature.camerapill.CameraPillOverlay,
+        splitX: Int = 540,
+    ) {
         val leading = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillLeading)
         val trailing = overlay.findViewById<View>(dev.octoshrimpy.quik.R.id.cameraPillTrailing)
-        val leadL = viewRectInAncestor(leading, overlay).left
-        val trailL = viewRectInAncestor(trailing, overlay).left
-        check(leadL >= hole.right + HOLE_CLEARANCE_PX - 2) {
-            "status icon left $leadL not right of hole ${hole.right + HOLE_CLEARANCE_PX}"
+        val iconRects = walkVisibleContent(leading).map { viewRectInAncestor(it, overlay) }
+        val textRects = walkVisibleContent(trailing)
+            .filterIsInstance<TextView>()
+            .map { viewRectInAncestor(it, overlay) }
+        val iconMaxX = iconRects.mapNotNull { maxLeadingInkX(bitmap, it) }.maxOrNull()
+            ?: iconRects.maxOfOrNull { it.right }?.takeIf { it < splitX }
+        val textMinX = textRects.mapNotNull { minPaperInkX(bitmap, it) }.minOrNull()
+        check(iconMaxX != null && iconMaxX < splitX) {
+            "icon ink maxX $iconMaxX not left of $splitX (rects=$iconRects)"
         }
-        check(trailL >= leadL) { "status text not after icon" }
-        check(!Rect.intersects(viewRectInAncestor(leading, overlay), RectFToRect(safe)))
-        check(!Rect.intersects(viewRectInAncestor(trailing, overlay), RectFToRect(safe)))
+        check(textMinX != null && textMinX > splitX) {
+            "text ink minX $textMinX not right of $splitX (rects=$textRects)"
+        }
+    }
+
+    private fun maxLeadingInkX(bitmap: Bitmap, rect: Rect): Int? {
+        var maxX: Int? = null
+        val left = rect.left.coerceIn(0, bitmap.width - 1)
+        val top = rect.top.coerceIn(0, bitmap.height - 1)
+        val right = rect.right.coerceIn(left + 1, bitmap.width)
+        val bottom = rect.bottom.coerceIn(top + 1, bitmap.height)
+        for (y in top until bottom) {
+            for (x in left until right) {
+                val c = bitmap.getPixel(x, y)
+                if (Color.alpha(c) < 100) continue
+                if (inkPixel(c)) continue
+                maxX = if (maxX == null) x else max(maxX!!, x)
+            }
+        }
+        return maxX
+    }
+
+    private fun minPaperInkX(bitmap: Bitmap, rect: Rect): Int? {
+        var minX: Int? = null
+        val left = rect.left.coerceIn(0, bitmap.width - 1)
+        val top = rect.top.coerceIn(0, bitmap.height - 1)
+        val right = rect.right.coerceIn(left + 1, bitmap.width)
+        val bottom = rect.bottom.coerceIn(top + 1, bitmap.height)
+        for (y in top until bottom) {
+            for (x in left until right) {
+                val c = bitmap.getPixel(x, y)
+                if (!colorNear(c, PAPER, 36) || Color.alpha(c) < 120) continue
+                minX = if (minX == null) x else min(minX!!, x)
+            }
+        }
+        return minX
+    }
+
+    private fun accentOrGlyphPixel(c: Int): Boolean {
+        if (Color.alpha(c) < 120) return false
+        if (inkPixel(c)) return false
+        return colorNear(c, PAPER, 36) || isAccentPixel(c)
+    }
+
+    private fun isAccentPixel(c: Int): Boolean {
+        val accent = Color.parseColor("#E8541E")
+        return colorNear(c, accent, 64)
     }
 
     fun assertNoPaperArcOnCompactStatusLabel(

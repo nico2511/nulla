@@ -527,6 +527,7 @@
     <string name="camera_pill_sending_label">Envoi…</string>
     <string name="camera_pill_sent_label">Envoyé</string>
     <string name="camera_pill_send_failed_label">Échec d\'envoi</string>
+    <string name="camera_pill_send_failed_compact_label">Échec</string>
     <string name="camera_pill_otp_label">Code</string>
     <string name="camera_pill_otp_tap_to_copy">Toucher pour copier</string>
     <string name="camera_pill_code_copied_label">Code copié</string>

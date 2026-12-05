@@ -66,12 +66,12 @@ class CameraPillPhaseNothing3a102Test {
         private val pathBounds = CutoutPathBounds(518.5f, 47.1f, 561.5f, 90.1f)
         private val coarseRect = android.graphics.Rect(454, 0, 540, 126)
 
-        private val storeDir = File("/opt/cursor/artifacts/0.2.105").apply { mkdirs() }
-        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.105").apply { mkdirs() }
-        private val COMPACT_ICON_TEXT_GAP_MAX_PX = (12f * DENSITY).roundToInt()
+        private val storeDir = File("/opt/cursor/artifacts/0.2.106").apply { mkdirs() }
+        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.106").apply { mkdirs() }
         private val HOLE_CENTER_Y_PX = ((pathBounds.top + pathBounds.bottom) / 2f).roundToInt()
-        private val COMPACT_LEADING_PAD_PX = (12f * DENSITY).roundToInt()
-        private val COMPACT_TRAILING_PAD_PX = (14f * DENSITY).roundToInt()
+        private val COMPACT_LOBE_OUTER_PAD_PX = (14f * DENSITY).roundToInt()
+        private val COMPACT_MAX_WIDTH_PX = CameraPillOverlay.COMPACT_DEFAULT_MAX_WIDTH_PX
+        private val COMPACT_SEND_FAILED_MAX_WIDTH_PX = CameraPillOverlay.COMPACT_SEND_FAILED_MAX_WIDTH_PX
         private val AVATAR_EXPAND_PX = (40f * DENSITY).roundToInt()
         private val AVATAR_COMPACT_PX = (24f * DENSITY).roundToInt()
 
@@ -636,7 +636,7 @@ class CameraPillPhaseNothing3a102Test {
                 model.phase == CameraPillController.Phase.SEND_FAILED ||
                 model.phase == CameraPillController.Phase.OTP_COPIED ||
                 model.phase == CameraPillController.Phase.INCOMING_HOLD
-            -> hostRect.right - COMPACT_TRAILING_PAD_PX
+            -> hostRect.right - COMPACT_LOBE_OUTER_PAD_PX
             slot != null && slot.isShown ->
                 CameraPillCaptureProbes.viewRectInAncestor(slot, overlay).right
             else -> hostRect.right
@@ -659,41 +659,38 @@ class CameraPillPhaseNothing3a102Test {
                     hostRect.height(),
                     overlay.committedCornerRadiusPxForTest(),
                 )
-                when (model.phase) {
-                    CameraPillController.Phase.SENDING,
-                    CameraPillController.Phase.SENT,
-                    CameraPillController.Phase.SEND_FAILED,
-                    CameraPillController.Phase.OTP_COPIED,
-                    -> {
-                        CameraPillCaptureProbes.assertCompactStatusGroupRightOfHole(overlay, hole, safe)
-                        CameraPillCaptureProbes.assertCompactIconTextGap(
-                            overlay,
-                            COMPACT_ICON_TEXT_GAP_MAX_PX,
-                        )
-                        if (model.phase == CameraPillController.Phase.SENDING) {
-                            CameraPillCaptureProbes.assertNoPaperArcOnCompactStatusLabel(bmp, overlay)
-                        }
-                    }
-                    else -> {
-                        CameraPillCaptureProbes.assertCompactLeadingTrailing(overlay, hole, safe)
-                        CameraPillCaptureProbes.assertCompactIconNearLeadingEdge(
-                            overlay,
-                            hostRect,
-                            COMPACT_LEADING_PAD_PX,
-                        )
-                        CameraPillCaptureProbes.assertCompactTextNearTrailingEdge(
-                            overlay,
-                            hostRect,
-                            COMPACT_TRAILING_PAD_PX,
-                        )
-                        if (model.phase == CameraPillController.Phase.INCOMING_HOLD) {
-                            CameraPillCaptureProbes.assertRoundAvatar(
-                                requireNotNull(overlay.avatarViewForPhase(model.phase)),
-                                overlay,
-                                AVATAR_COMPACT_PX,
-                            )
-                        }
-                    }
+                val compactMaxW = when (model.phase) {
+                    CameraPillController.Phase.SEND_FAILED -> COMPACT_SEND_FAILED_MAX_WIDTH_PX
+                    else -> COMPACT_MAX_WIDTH_PX
+                }
+                CameraPillCaptureProbes.assertCompactLobedLayout(
+                    overlay,
+                    hole,
+                    safe,
+                    holeCenterX = HOLE_CX,
+                    maxWidthPx = compactMaxW,
+                    debugLabel = slug,
+                )
+                CameraPillCaptureProbes.assertCompactLobedInkSides(bmp, overlay, HOLE_CX.roundToInt())
+                CameraPillCaptureProbes.assertCompactIconNearLeadingEdge(
+                    overlay,
+                    hostRect,
+                    COMPACT_LOBE_OUTER_PAD_PX,
+                )
+                CameraPillCaptureProbes.assertCompactTextNearTrailingEdge(
+                    overlay,
+                    hostRect,
+                    COMPACT_LOBE_OUTER_PAD_PX,
+                )
+                if (model.phase == CameraPillController.Phase.INCOMING_HOLD) {
+                    CameraPillCaptureProbes.assertRoundAvatar(
+                        requireNotNull(overlay.avatarViewForPhase(model.phase)),
+                        overlay,
+                        AVATAR_COMPACT_PX,
+                    )
+                }
+                if (model.phase == CameraPillController.Phase.SENDING) {
+                    CameraPillCaptureProbes.assertNoPaperArcOnCompactStatusLabel(bmp, overlay)
                 }
             }
             when (model.phase) {
@@ -753,7 +750,12 @@ class CameraPillPhaseNothing3a102Test {
             CameraPillController.Phase.SENT ->
                 assertLabel(overlay, R.id.cameraPillStatusLabel, ctx.getString(R.string.camera_pill_sent_label), slug)
             CameraPillController.Phase.SEND_FAILED ->
-                assertLabel(overlay, R.id.cameraPillStatusLabel, ctx.getString(R.string.camera_pill_send_failed_label), slug)
+                assertLabel(
+                    overlay,
+                    R.id.cameraPillStatusLabel,
+                    ctx.getString(R.string.camera_pill_send_failed_compact_label),
+                    slug,
+                )
             CameraPillController.Phase.INCOMING_HOLD -> {
                 assertLabel(overlay, R.id.cameraPillInitials, MOCK_INITIALS, slug)
                 assertLabel(overlay, R.id.cameraPillFirstName, MOCK_FIRST_NAME, slug)
@@ -773,7 +775,7 @@ class CameraPillPhaseNothing3a102Test {
                 )
             }
             CameraPillController.Phase.OTP_COPIED ->
-                assertLabel(overlay, R.id.cameraPillOtpCopiedLabel, ctx.getString(R.string.camera_pill_code_copied_label), slug)
+                assertLabel(overlay, R.id.cameraPillOtpCopiedLabel, ctx.getString(R.string.camera_pill_copied_cd), slug)
             CameraPillController.Phase.EXPANDED_CARD -> {
                 assertLabel(overlay, R.id.cameraPillCardName, MOCK_DISPLAY_NAME, slug)
                 assertLabel(overlay, R.id.cameraPillCardAvatarInitials, MOCK_INITIALS, slug)

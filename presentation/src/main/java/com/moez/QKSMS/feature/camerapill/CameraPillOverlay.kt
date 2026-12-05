@@ -684,12 +684,6 @@ class CameraPillOverlay @JvmOverloads constructor(
         }
     }
 
-    private fun compactIconTextGrouped(phase: CameraPillController.Phase): Boolean =
-        phase == CameraPillController.Phase.SENDING ||
-            phase == CameraPillController.Phase.SENT ||
-            phase == CameraPillController.Phase.SEND_FAILED ||
-            phase == CameraPillController.Phase.OTP_COPIED
-
     private fun lerpHostRect(from: HostRect, to: HostRect, t: Float): HostRect = HostRect(
         left = (from.left + (to.left - from.left) * t).roundToInt(),
         top = (from.top + (to.top - from.top) * t).roundToInt(),
@@ -859,44 +853,15 @@ class CameraPillOverlay @JvmOverloads constructor(
         placement: CameraCutoutPlacement,
     ): Pair<Int, Int> {
         syncCompactChrome(model)
-        val widthSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        val heightSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        binding.cameraPillLeading.measure(widthSpec, heightSpec)
-        binding.cameraPillTrailing.measure(widthSpec, heightSpec)
         val clearancePx = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
         val gap = placement.holeRectInOverlay?.let { hole ->
             hole.width + clearancePx * 2
         } ?: CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
-        val pad = compactLeadingPadPx() + compactTrailingPadPx()
-        val leadW = binding.cameraPillLeading.measuredWidth
-        val trailW = binding.cameraPillTrailing.measuredWidth
-        val iconTextGap = COMPACT_ICON_TEXT_GAP_DP.dp
+        val (leadW, trailW) = measureCompactLeadTrailWidths(rectHeightForMeasure())
         val rowPadL = binding.cameraPillCompactRow.paddingLeft
         val rowPadR = binding.cameraPillCompactRow.paddingRight
-        val hole = placement.holeRectInOverlay
-        var w = if (compactIconTextGrouped(model.phase)) {
-            val rightCluster = leadW + iconTextGap + trailW + compactTrailingPadPx()
-            val wing = if (hole != null) {
-                val clearancePx = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
-                max(
-                    (hole.width / 2f + clearancePx).roundToInt() + compactLeadingPadPx(),
-                    (hole.width / 2f + clearancePx).roundToInt() + rightCluster,
-                )
-            } else {
-                compactLeadingPadPx() + gap + rightCluster
-            }
-            wing * 2 + rowPadL + rowPadR
-        } else {
-            pad + leadW + gap + trailW
-        }
-        if (hole != null && !compactIconTextGrouped(model.phase)) {
-            val halfHole = hole.width / 2
-            val wing = max(
-                halfHole + clearancePx + leadW,
-                halfHole + clearancePx + trailW,
-            )
-            w = max(w, wing * 2 + pad)
-        }
+        val wing = compactWingPx(leadW, trailW)
+        var w = wing * 2 + gap + rowPadL + rowPadR
         val h = CameraPillIslandGeometry.compactHeightPx(
             placement.ringDiameterPx,
             resources.displayMetrics.density,
@@ -954,14 +919,19 @@ class CameraPillOverlay @JvmOverloads constructor(
                     context.getString(R.string.camera_pill_send_failed_label)
                 applyCompactStatusLabelStyle()
                 attachCompact(binding.cameraPillSendFailedIcon, binding.cameraPillStatusLabel)
+                currentPlacement()?.let { applySendFailedCompactLabelIfNeeded(it) }
             }
             CameraPillController.Phase.INCOMING_HOLD -> {
                 binding.cameraPillInitials.text = model.initials
                 binding.cameraPillFirstName.text = model.firstName
                 attachCompact(binding.cameraPillCompactAvatar, binding.cameraPillFirstName)
             }
-            CameraPillController.Phase.OTP_COPIED ->
+            CameraPillController.Phase.OTP_COPIED -> {
+                binding.cameraPillOtpCopiedLabel.text =
+                    context.getString(R.string.camera_pill_code_copied_label)
                 attachCompact(binding.cameraPillOtpCopiedIcon, binding.cameraPillOtpCopiedLabel)
+                currentPlacement()?.let { applyOtpCopiedCompactLabelIfNeeded(it) }
+            }
             else -> Unit
         }
     }
@@ -1013,20 +983,91 @@ class CameraPillOverlay @JvmOverloads constructor(
         }
     }
 
-    private fun compactLeadingPadPx(): Int = COMPACT_LEADING_PAD_DP.dp
+    private fun compactLobeOuterPadPx(): Int = COMPACT_LOBE_OUTER_PAD_DP.dp
 
-    private fun compactTrailingPadPx(): Int = COMPACT_TRAILING_PAD_DP.dp
+    private fun compactLobeHoleGapPx(): Int = COMPACT_LOBE_HOLE_GAP_DP.dp
+
+    private fun compactWingPx(leadW: Int, trailW: Int): Int = max(
+        compactLobeOuterPadPx() + leadW + compactLobeHoleGapPx(),
+        compactLobeHoleGapPx() + trailW + compactLobeOuterPadPx(),
+    )
+
+    private fun compactIslandWidthPx(
+        leadW: Int,
+        trailW: Int,
+        holeZoneWidthPx: Int,
+    ): Int {
+        val rowPadL = binding.cameraPillCompactRow.paddingLeft
+        val rowPadR = binding.cameraPillCompactRow.paddingRight
+        return compactWingPx(leadW, trailW) * 2 + holeZoneWidthPx + rowPadL + rowPadR
+    }
+
+    private fun applyOtpCopiedCompactLabelIfNeeded(placement: CameraCutoutPlacement) {
+        val holeZone = holeZoneWidthPx(placement)
+        remeasureCompactSlots(rectHeightForMeasure())
+        val (leadW, trailW) = measureCompactLeadTrailWidths(rectHeightForMeasure())
+        val w = compactIslandWidthPx(leadW, trailW, holeZone)
+        if (w <= COMPACT_DEFAULT_MAX_WIDTH_PX) return
+        binding.cameraPillOtpCopiedLabel.text = context.getString(R.string.camera_pill_copied_cd)
+        remeasureCompactSlots(rectHeightForMeasure())
+    }
+
+    private fun applySendFailedCompactLabelIfNeeded(placement: CameraCutoutPlacement) {
+        val full = context.getString(R.string.camera_pill_send_failed_label)
+        binding.cameraPillStatusLabel.text = full
+        val holeZone = holeZoneWidthPx(placement)
+        remeasureCompactSlots(rectHeightForMeasure())
+        val (leadW, trailW) = measureCompactLeadTrailWidths(rectHeightForMeasure())
+        val fullW = compactIslandWidthPx(leadW, trailW, holeZone)
+        if (fullW <= COMPACT_SEND_FAILED_MAX_WIDTH_PX) return
+        binding.cameraPillStatusLabel.text =
+            context.getString(R.string.camera_pill_send_failed_compact_label)
+        remeasureCompactSlots(rectHeightForMeasure())
+    }
+
+    private fun holeZoneWidthPx(placement: CameraCutoutPlacement): Int {
+        val clearancePx = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
+        val hole = placement.holeRectInOverlay
+        return hole?.let { it.width + clearancePx * 2 }
+            ?: CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
+    }
+
+    private fun rectHeightForMeasure(): Int =
+        if (hostHeightPx > 0) hostHeightPx else CameraPillIslandGeometry.compactHeightPx(
+            currentPlacement()?.ringDiameterPx ?: 71,
+            resources.displayMetrics.density,
+        )
+
+    private fun measureCompactLeadTrailWidths(heightPx: Int): Pair<Int, Int> {
+        val widthSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        val heightSpec = MeasureSpec.makeMeasureSpec(heightPx, MeasureSpec.AT_MOST)
+        var leadW = 0
+        var trailW = 0
+        for (i in 0 until binding.cameraPillLeading.childCount) {
+            val child = binding.cameraPillLeading.getChildAt(i)
+            child.measure(widthSpec, heightSpec)
+            leadW = max(leadW, child.measuredWidth)
+        }
+        for (i in 0 until binding.cameraPillTrailing.childCount) {
+            val child = binding.cameraPillTrailing.getChildAt(i)
+            child.measure(widthSpec, heightSpec)
+            trailW = max(trailW, child.measuredWidth)
+        }
+        return leadW to trailW
+    }
+
+    private fun remeasureCompactSlots(heightPx: Int) {
+        measureCompactLeadTrailWidths(heightPx)
+    }
 
     private fun layoutCompactChildren(rect: HostRect, placement: CameraCutoutPlacement) {
         val clearance = CameraPillIslandGeometry.HOLE_SIDE_CLEARANCE_DP.dp
         val rowPadL = binding.cameraPillCompactRow.paddingLeft
-        val innerW = rect.width - rowPadL - binding.cameraPillCompactRow.paddingRight
+        var (leadW, trailW) = measureCompactLeadTrailWidths(rect.height)
         val widthSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         val heightSpec = MeasureSpec.makeMeasureSpec(rect.height, MeasureSpec.AT_MOST)
         binding.cameraPillLeading.measure(widthSpec, heightSpec)
         binding.cameraPillTrailing.measure(widthSpec, heightSpec)
-        var leadW = binding.cameraPillLeading.measuredWidth
-        var trailW = binding.cameraPillTrailing.measuredWidth
         val leadH = binding.cameraPillLeading.measuredHeight
         val trailH = binding.cameraPillTrailing.measuredHeight
         val baseX = rowPadL
@@ -1036,29 +1077,12 @@ class CameraPillOverlay @JvmOverloads constructor(
         } else {
             CameraPillIslandGeometry.holeGapWidthPx(placement, resources.displayMetrics.density)
         }
-        val gapLeft = if (hole != null) {
-            hole.left - clearance - rect.left - rowPadL
-        } else {
-            ((innerW - gapW) / 2f).roundToInt().coerceAtLeast(compactLeadingPadPx())
-        }
-        val iconTextGap = COMPACT_ICON_TEXT_GAP_DP.dp
-        val leadLeft = if (compactIconTextGrouped(latest.phase)) {
-            gapLeft + gapW
-        } else {
-            compactLeadingPadPx()
-        }
-        var trailLeft = if (compactIconTextGrouped(latest.phase)) {
-            leadLeft + leadW + iconTextGap
-        } else {
-            max(
-                gapLeft + gapW,
-                rect.width - compactTrailingPadPx() - trailW - baseX,
-            )
-        }
-        if (compactIconTextGrouped(latest.phase)) {
-            binding.cameraPillTrailing.clipChildren = true
-            binding.cameraPillTrailing.clipToPadding = true
-        }
+        val wing = compactWingPx(leadW, trailW)
+        val holeGap = compactLobeHoleGapPx()
+        val outerPad = compactLobeOuterPadPx()
+        val gapLeft = wing
+        val leadLeft = outerPad
+        val trailLeft = wing + gapW + holeGap
         val yLead = ((rect.height - leadH) / 2f).roundToInt()
         val yTrail = ((rect.height - trailH) / 2f).roundToInt()
         if (binding.cameraPillCompactRow.width != rect.width || binding.cameraPillCompactRow.height != rect.height) {
@@ -1383,9 +1407,10 @@ class CameraPillOverlay @JvmOverloads constructor(
         private const val PHASE_MORPH_MS = 300L
         private const val OPEN_CONTENT_FADE_DELAY_MS = 120L
         private const val SIDE_MARGIN_DP = 12
-        private const val COMPACT_LEADING_PAD_DP = 12
-        private const val COMPACT_TRAILING_PAD_DP = 14
-        private const val COMPACT_ICON_TEXT_GAP_DP = 10
+        private const val COMPACT_LOBE_OUTER_PAD_DP = 14
+        private const val COMPACT_LOBE_HOLE_GAP_DP = 8
+        const val COMPACT_SEND_FAILED_MAX_WIDTH_PX = 560
+        const val COMPACT_DEFAULT_MAX_WIDTH_PX = 520
         private const val INCOMING_EXPAND_MAX_WIDTH_DP = 320
         val INK_COLOR_LIGHT: Int = CameraPillIslandGeometry.INK_COLOR
         val PAPER_COLOR_LIGHT: Int = Color.parseColor("#FFF7F6F2")
