@@ -728,15 +728,7 @@ class CameraPillOverlay @JvmOverloads constructor(
                 }
                 return
             }
-            if (!animate) {
-                applyMorphContentLayerAlpha()
-                return
-            }
-            if (morphContent.isAnimating()) {
-                applyMorphContentLayerAlpha()
-                return
-            }
-            if (springMorph.isRunning()) {
+            if (!animate && kind == CameraPillMorphSpringConfig.MorphKind.NONE) {
                 applyMorphContentLayerAlpha()
                 return
             }
@@ -1706,6 +1698,10 @@ class CameraPillOverlay @JvmOverloads constructor(
         ensureSpringMorph()
         return springMorph.isRunning()
     }
+
+    internal fun morphContentAnimatingForTest(): Boolean = morphContent.isAnimating()
+
+    internal fun currentPhaseForTest(): CameraPillController.Phase = latest.phase
 
     internal fun pillHostWidthPxForTest(): Int = binding.cameraPillTouch.width
 
