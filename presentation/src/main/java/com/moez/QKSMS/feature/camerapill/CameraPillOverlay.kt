@@ -732,6 +732,14 @@ class CameraPillOverlay @JvmOverloads constructor(
                 applyMorphContentLayerAlpha()
                 return
             }
+            if (morphContent.isAnimating()) {
+                applyMorphContentLayerAlpha()
+                return
+            }
+            if (springMorph.isRunning()) {
+                applyMorphContentLayerAlpha()
+                return
+            }
         }
         val instant = !animate ||
             kind == CameraPillMorphSpringConfig.MorphKind.NONE ||

@@ -66,8 +66,8 @@ class CameraPillPhaseNothing3a102Test {
         private val pathBounds = CutoutPathBounds(518.5f, 47.1f, 561.5f, 90.1f)
         private val coarseRect = android.graphics.Rect(454, 0, 540, 126)
 
-        private val storeDir = File("/opt/cursor/artifacts/0.2.107").apply { mkdirs() }
-        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.107").apply { mkdirs() }
+        private val storeDir = File("/opt/cursor/artifacts/0.2.108").apply { mkdirs() }
+        private val repoDir = File("/agent/repos/nulla/artifacts/0.2.108").apply { mkdirs() }
         private val HOLE_CENTER_Y_PX = ((pathBounds.top + pathBounds.bottom) / 2f).roundToInt()
         private val COMPACT_LOBE_OUTER_PAD_PX = (14f * DENSITY).roundToInt()
         private val COMPACT_LOBE_HOLE_GAP_PX = (8f * DENSITY).roundToInt()
