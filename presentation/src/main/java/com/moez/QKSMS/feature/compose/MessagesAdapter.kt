@@ -1186,7 +1186,11 @@ class MessagesAdapter @Inject constructor(
             val show = detection != null
             host.setVisible(show)
             if (show && detection != null) {
-                runCatching { SessionDetectedCompact.bind(host, detection, ramsAccent) }
+                runCatching {
+                    SessionDetectedCompact.bind(host, detection, ramsAccent) { action, card, payload ->
+                        threadDetectedCardBinder.performAction(action, card, payload)
+                    }
+                }
             }
         }
 

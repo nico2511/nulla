@@ -3,6 +3,7 @@
  */
 package dev.octoshrimpy.quik.feature.compose
 
+import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -130,18 +131,25 @@ class ConversationMemoryBinder @Inject constructor(
     }
 
     private fun openCalendar(capsule: ConversationMemoryExtractor.Capsule) {
-        val start = capsule.calendarStartMillis ?: return
+        val start = capsule.calendarStartMillis
+        if (start == null) {
+            Toast.makeText(context, R.string.thread_detected_calendar_missing_time, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val title = capsule.calendarTitle?.takeIf { it.isNotBlank() }
+            ?: capsule.valueText.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.thread_detected_calendar_default_title)
         val intent = Intent(Intent.ACTION_INSERT).apply {
             data = CalendarContract.Events.CONTENT_URI
-            putExtra(CalendarContract.Events.TITLE, capsule.calendarTitle ?: capsule.valueText)
+            putExtra(CalendarContract.Events.TITLE, title)
             putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start)
             putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start + 60 * 60 * 1000)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
             context.startActivity(intent)
-        } catch (_: Exception) {
-            copy(capsule.copyPayload)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(context, R.string.thread_detected_no_calendar_app, Toast.LENGTH_SHORT).show()
         }
     }
 }

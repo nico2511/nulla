@@ -96,6 +96,9 @@
     <string name="thread_detected_copy">Copy</string>
     <string name="thread_detected_code_copied">Code copied</string>
     <string name="thread_detected_call">Call</string>
+    <string name="thread_detected_no_calendar_app">No calendar app found</string>
+    <string name="thread_detected_calendar_missing_time">Could not resolve date for this event</string>
+    <string name="thread_detected_calendar_default_title">Appointment</string>
     <string name="settings_on_device_detection_title">On-device detection</string>
     <string name="settings_on_device_detection_summary">Dates, places, and codes stay on your phone — nothing is sent online.</string>
     <string name="crash_banner_title">Nulla crashed · Copy report</string>

@@ -85,6 +85,10 @@ class ThreadDetectedCardBinder @Inject constructor(
         ActionLabel.CALL -> context.getString(R.string.thread_detected_call)
     }
 
+    fun performAction(action: TapAction, card: ThreadCard, payload: String) {
+        dispatch(action, card, payload)
+    }
+
     private fun dispatch(action: TapAction, card: ThreadCard, payload: String) {
         when (action) {
             TapAction.OPEN_CALENDAR -> memoryBinder.openCalendarFor(
